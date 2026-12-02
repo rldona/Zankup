@@ -31,6 +31,7 @@ Conventions:
 - [ ] Hidden: `(tabs)/goals.tsx` is registered with `href: null` (no tab, no link). The screen still exists.
 - [ ] A tab opens at the top; pressing the tab you are on scrolls it up, animated (`src/scrollTop.ts`).
 - [ ] Off-screen tabs do not redraw (`freezeOnBlur`). Tab bar: surface colour, 76 dp + gesture inset, active tint = accent; Strava themes draw inactive tabs in the text colour and the bar without a top border.
+- [ ] **Android only:** the tab bar hides as the tab is scrolled down its list (finger up) and comes back scrolling the other way. Each tab's top bar hides with it, up behind the status bar; Activities' sport chips stay.
 - [ ] Over the tabs, the **latest activity sheet** (`src/LatestActivity.tsx`, OS-1135): once per new activity (when the app opens or a sync brings one), a sheet from below says a new activity arrived, with its figures; fields for name, description, gear (and the workout type for strength); add photos; "OK" saves (`PATCH /api/activities/{activity_id}`), "Advanced editing" opens the activity. On the first run it only remembers the newest, so older ones never pop up. Data: `GET /api/activities`, `GET /api/activities/{activity_id}`, `GET /api/gear`.
 
 ### Stack — `app/_layout.tsx` · OS-1112
@@ -382,6 +383,7 @@ Also in this area: the activity's AI summary and report (section 3), the AI and 
 
 - [ ] **Shows:** help (Strava export, Garmin export, FIT/TCX/GPX files); "Choose files"; upload progress; imports history with counts and problems (each opens its details); after a Strava export, the **comparison with Strava** (`CompareWithStrava`).
 - [ ] **Endpoints:** `POST /api/imports`, then each part `PUT /api/direct/uploads/{import_id}/{index}?token=` (outside the OpenAPI document, raw bytes), `POST /api/imports/{import_id}/finish`; `GET /api/imports`; `GET /api/stats/strava-comparison`.
+- [ ] **Android only:** files shared by another app (Google Health's “Share” of a TCX) open Import and upload at once.
 - [ ] **Interactions:** Android's file picker (several files, FIT/TCX/GPX/ZIP); retries a failed part.
 
 ### `app/sync.tsx` — Sync (from Settings › Your data)

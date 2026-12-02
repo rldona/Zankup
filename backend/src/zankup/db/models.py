@@ -31,7 +31,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from zankup.db.base import Base, Timestamps
 
-SOURCES = ("garmin", "strava", "file")
+SOURCES = ("garmin", "strava", "file", "google_health")
 SOURCE_KINDS = ("garmin", "google_health", "health_connect", "strava", "file")
 # Where health data comes from (OS-601), and what is kept from each one.
 HEALTH_SOURCES = ("garmin", "google_health", "health_connect")
@@ -218,7 +218,7 @@ class Activity(Timestamps, Base):
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     user_id: Mapped[int] = _user_fk()
-    source: Mapped[str] = mapped_column(String(10))
+    source: Mapped[str] = mapped_column(String(20))
     external_id: Mapped[str] = mapped_column(String(64), comment="Garmin activityId, Strava ID or file hash")
     name: Mapped[str | None] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)

@@ -1,5 +1,6 @@
 package com.zankup.android.tools
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -68,13 +69,15 @@ private const val MIN_COMPARED = 3
 /**
  * Import (OS-1163): what can be imported, "Choose files" (several at once: FIT, TCX, GPX or ZIP), the
  * upload's progress, the imports with their counts and problems and, after a Strava export, how
- * Zankup's metrics compare with Strava's.
+ * Zankup's metrics compare with Strava's. [shared] are files another app sent, uploaded as they arrive.
  */
 @Composable
 fun ImportScreen(
     onBack: () -> Unit,
     onOpenActivity: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    shared: List<Uri> = emptyList(),
+    onSharedTaken: () -> Unit = {},
     model: ImportModel = hiltViewModel()
 ) {
     LaunchedEffect(Unit) { model.refresh() }
@@ -82,6 +85,13 @@ fun ImportScreen(
     val comparison by model.comparison.collectAsStateWithLifecycle()
     val progress by model.progress.collectAsStateWithLifecycle()
     val failed by model.failed.collectAsStateWithLifecycle()
+    // After the upload under way, if there is one.
+    LaunchedEffect(shared, progress == null) {
+        if (shared.isNotEmpty() && progress == null) {
+            model.upload(shared)
+            onSharedTaken()
+        }
+    }
     val locale = LocalFormats.current.locale
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         model.upload(uris)

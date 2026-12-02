@@ -410,7 +410,7 @@ def _available(settings: AppSettings) -> str:
 
 @oauth.get("/start", operation_id="googleHealthStart", response_class=RedirectResponse, status_code=303)
 def google_start(request: Request, db: DbSession, settings: AppSettings) -> RedirectResponse:
-    """Off to Google to allow read-only access to sleep, health measurements and activity."""
+    """Off to Google to allow read-only access to sleep, health measurements, activity and location."""
     client_id = _available(settings)
     user = _signed_in(request, db, settings)
     verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(24)

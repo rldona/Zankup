@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zankup.android.designsystem.brand.Wordmark
 import com.zankup.android.designsystem.components.EmptyState
 import com.zankup.android.designsystem.components.ErrorState
+import com.zankup.android.designsystem.components.HidingBar
 import com.zankup.android.designsystem.components.ZIcon
 import com.zankup.android.designsystem.components.ZankupIcon
 import com.zankup.android.designsystem.components.ZankupPullToRefresh
@@ -99,54 +101,57 @@ internal fun HomeContent(
     // As Activities: the bar, then the list under it — the pull's indicator needs to be in sight, and
     // inside a Scaffold the content starts at the screen's edge, behind the bar.
     Column(modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                // A tap on the wordmark jumps back to the top of the day, as Android's own apps.
-                Box(
-                    Modifier
-                        .semantics { contentDescription = backToTop }
-                        .clickable(role = Role.Button) { scope.launch { list.animateScrollToItem(0) } }
-                ) { Wordmark(height = 15.dp) }
-            },
-            actions = {
-                IconButton(onClick = onCoach) {
-                    ZankupIcon(ZIcon.Coach, contentDescription = stringResource(R.string.home_coach))
-                }
-                IconButton(onClick = onNotifications) {
-                    Box {
-                        ZankupIcon(
-                            ZIcon.Notifications,
-                            contentDescription = stringResource(R.string.home_notifications)
-                        )
-                        if (unreadNotifications > 0) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.formNegative),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    if (unreadNotifications > 99) "99+" else unreadNotifications.toString(),
-                                    color = Color.White,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = 9.sp
-                                )
+        HidingBar {
+            TopAppBar(
+                windowInsets = WindowInsets(0),
+                title = {
+                    // A tap on the wordmark jumps back to the top of the day, as Android's own apps.
+                    Box(
+                        Modifier
+                            .semantics { contentDescription = backToTop }
+                            .clickable(role = Role.Button) { scope.launch { list.animateScrollToItem(0) } }
+                    ) { Wordmark(height = 15.dp) }
+                },
+                actions = {
+                    IconButton(onClick = onCoach) {
+                        ZankupIcon(ZIcon.Coach, contentDescription = stringResource(R.string.home_coach))
+                    }
+                    IconButton(onClick = onNotifications) {
+                        Box {
+                            ZankupIcon(
+                                ZIcon.Notifications,
+                                contentDescription = stringResource(R.string.home_notifications)
+                            )
+                            if (unreadNotifications > 0) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.formNegative),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (unreadNotifications > 99) "99+" else unreadNotifications.toString(),
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        lineHeight = 9.sp
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            },
-            colors =
-            TopAppBarDefaults.topAppBarColors(
-                // The tab bar's colour, so the two frames of the screen match.
-                containerColor = colors.surface,
-                titleContentColor = colors.fg,
-                actionIconContentColor = colors.fg
+                },
+                colors =
+                TopAppBarDefaults.topAppBarColors(
+                    // The tab bar's colour, so the two frames of the screen match.
+                    containerColor = colors.surface,
+                    titleContentColor = colors.fg,
+                    actionIconContentColor = colors.fg
+                )
             )
-        )
+        }
         val spacing = ZankupTheme.spacing
         val side = Modifier.padding(horizontal = spacing.gutter)
         // A pull from the top fetches everything again from the API (the kept copy is not asked for).

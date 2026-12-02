@@ -99,11 +99,13 @@ export function HealthSources() {
               </small>
             </span>
             <div className="actions">
-              {s.source === 'google_health' && s.available && (!s.connected || s.needs_reconnect) && (
-                <a className="button primary" href="/api/wellness/google/start">
-                  {t(s.connected ? 'health.google.reconnectButton' : 'health.google.connect')}
-                </a>
-              )}
+              {s.source === 'google_health' &&
+                s.available &&
+                (!s.connected || s.needs_reconnect || (s.missing ?? []).length > 0) && (
+                  <a className="button primary" href="/api/wellness/google/start">
+                    {t(s.connected ? 'health.google.reconnectButton' : 'health.google.connect')}
+                  </a>
+                )}
               {s.source === 'google_health' && s.connected && (
                 <button type="button" disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>
                   {t('health.google.disconnect')}

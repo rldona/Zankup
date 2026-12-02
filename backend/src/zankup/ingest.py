@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -26,7 +26,9 @@ from zankup.storage import RawStore, raw_key
 log = logging.getLogger("zankup.ingest")
 
 SAME_START = timedelta(minutes=2)  # two recordings starting this close are the same activity
-ADOPTABLE = ("strava", "file")  # a Garmin FIT replaces the file of an activity imported from these
+# A Garmin FIT replaces the file of an activity imported from these.
+ADOPTABLE = ("strava", "file", "google_health")
+LOOKBACK = timedelta(hours=24)  # how far back an activity that overlaps another can have started
 BEST_EFFORT_SPORTS = {"run"}  # running distances (400 m … marathon); cycling gets power curves in OS-306
 SPORT_NAMES = {
     "run": "Run",
@@ -159,6 +161,40 @@ def same_start(
     ).first()
 
 
+def overlapping(
+    session: Session, user_id: int, start: datetime, duration_s: float, sources: tuple[str, ...]
+) -> Activity | None:
+    """An activity of `sources` covering more than half of the same time (of the shorter of the two): two
+    devices recording one workout rarely start within seconds of each other."""
+    end = start + timedelta(seconds=duration_s)
+    rows = session.scalars(
+        select(Activity).where(
+            Activity.user_id == user_id,
+            Activity.source.in_(sources),
+            Activity.start_utc.between(start - LOOKBACK, end),
+        )
+    )
+    for other in rows:
+        other_end = other.start_utc + timedelta(seconds=other.duration_s)
+        shared = (min(end, other_end) - max(start, other.start_utc)).total_seconds()
+        if shared > 0.5 * min(duration_s, other.duration_s):
+            return other
+    return None
+
+
+def complete(parsed: ParsedActivity, meta: dict[str, Any] | None) -> None:
+    """What Google Health knows and its TCX does not say: the sport (TCX only tells running and biking
+    apart) and, when the file has none, the duration, calories and average heart rate."""
+    meta = meta or {}
+    if meta.get("sport"):
+        parsed.sport, parsed.sub_sport = str(meta["sport"]), None
+    if not parsed.duration_s and meta.get("duration_s"):
+        parsed.duration_s = parsed.timer_s = float(meta["duration_s"])
+    parsed.calories = parsed.calories or meta.get("calories")
+    parsed.avg_hr = parsed.avg_hr or meta.get("avg_hr")
+    parsed.distance_m = parsed.distance_m or meta.get("distance_m")
+
+
 def default_gear(session: Session, user_id: int, sport: str) -> int | None:
     """The gear that new activities of this sport get (OS-410), if any: of the active gear that is the
     default for this sport, the habitual one first, then the newest."""
@@ -232,7 +268,9 @@ def ingest_file(
     if existing is None:
         parsed = parsed or parse_file(data, fmt)
         if source == "garmin":
-            adopted = same_start(session, user_id, parsed, ADOPTABLE)
+            adopted = same_start(session, user_id, parsed, ADOPTABLE) or overlapping(
+                session, user_id, parsed.start_utc, parsed.duration_s, ("google_health",)
+            )
             if adopted is not None:
                 adopted.raw_meta = {**(adopted.raw_meta or {}), "replaced": adopted.source}
                 adopted.source, adopted.external_id = source, external_id
@@ -243,6 +281,8 @@ def ingest_file(
     if parsed is None or (existing is not None and not merged):
         parsed = parse_file(store.get(key, stored.sha256), fmt)
 
+    if source == "google_health":
+        complete(parsed, meta or (existing.raw_meta if existing else None))
     activity = existing or Activity(user_id=user_id, source=source, external_id=external_id)
     _apply(activity, parsed)
     if existing is None:

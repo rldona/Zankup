@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zankup.android.designsystem.components.HidingBar
 import com.zankup.android.designsystem.components.ZankupPullToRefresh
 import com.zankup.android.designsystem.components.ZankupSheet
 import com.zankup.android.designsystem.components.ZankupTopBar
@@ -74,7 +75,9 @@ fun ProgressScreen(
         containerColor = colors.page,
         // The tab bar already holds the navigation inset; keep the content's end gap like Home's.
         contentWindowInsets = WindowInsets(0),
-        topBar = { ZankupTopBar(stringResource(R.string.progress_nav_progress)) }
+        topBar = {
+            HidingBar { ZankupTopBar(stringResource(R.string.progress_nav_progress), windowInsets = WindowInsets(0)) }
+        }
     ) { padding ->
         val direction = LocalLayoutDirection.current
         val spacing = ZankupTheme.spacing

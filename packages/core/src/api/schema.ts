@@ -1283,7 +1283,7 @@ export interface paths {
     };
     /**
      * Google Start
-     * @description Off to Google to allow read-only access to sleep, health measurements and activity.
+     * @description Off to Google to allow read-only access to sleep, health measurements, activity and location.
      */
     get: operations['googleHealthStart'];
     put?: never;
