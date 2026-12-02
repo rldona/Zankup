@@ -46,6 +46,7 @@ import com.zankup.android.api.model.HealthDay
 import com.zankup.android.api.model.Night
 import com.zankup.android.api.model.Value
 import com.zankup.android.api.model.WeightOut
+import com.zankup.android.designsystem.components.HidingBar
 import com.zankup.android.designsystem.components.SectionHeader
 import com.zankup.android.designsystem.components.ZIcon
 import com.zankup.android.designsystem.components.ZankupCard
@@ -111,11 +112,13 @@ fun HealthScreen(
         // The tab bar already holds the navigation inset; keep the content's end gap like Home's.
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            ZankupTopBar(stringResource(R.string.health_title)) {
-                IconButton(onClick = onSettings) {
-                    ZankupIcon(ZIcon.Settings, contentDescription = stringResource(R.string.health_settings))
+            HidingBar {
+                ZankupTopBar(stringResource(R.string.health_title), windowInsets = WindowInsets(0)) {
+                    IconButton(onClick = onSettings) {
+                        ZankupIcon(ZIcon.Settings, contentDescription = stringResource(R.string.health_settings))
+                    }
+                    PeriodMenu(period, model::setPeriod)
                 }
-                PeriodMenu(period, model::setPeriod)
             }
         }
     ) { padding ->

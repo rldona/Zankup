@@ -3,11 +3,14 @@ package com.zankup.android.shell
 import android.animation.ValueAnimator
 import android.content.Intent
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -22,6 +25,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,13 +33,20 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -55,6 +66,7 @@ import com.zankup.android.Perf
 import com.zankup.android.R
 import com.zankup.android.api.endpoints.AiApi
 import com.zankup.android.data.Reachability
+import com.zankup.android.designsystem.components.LocalBarsShown
 import com.zankup.android.designsystem.components.OfflineNotice
 import com.zankup.android.designsystem.components.ZIcon
 import com.zankup.android.designsystem.components.ZankupIcon
@@ -255,7 +267,7 @@ fun AppShell(
         }
     }
     AskForNotifications()
-    androidx.compose.runtime.CompositionLocalProvider(com.zankup.android.ui.LocalFormats provides formats) {
+    CompositionLocalProvider(com.zankup.android.ui.LocalFormats provides formats) {
         Scaffold(
             // Test tags as resource ids, for the benchmarks' UI Automator (OS-1180).
             modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -605,12 +617,40 @@ private fun TabScreen(
     youAvatar: String?,
     content: @Composable (Modifier) -> Unit
 ) {
+    // Shown again whenever the tab is composed anew (another tab, back from a screen over it).
+    var barShown by remember { mutableStateOf(true) }
+    val slop = with(LocalDensity.current) { BAR_SLOP.toPx() }
+    val scrolling = remember(slop) {
+        val bar = BarScroll(slop)
+        object : NestedScrollConnection {
+            // After the content has scrolled: what it did not use only counts downwards, so a screen too
+            // short to scroll never hides the bar, and pulling down at the top always shows it.
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                val dy = if (consumed.y != 0f) consumed.y else available.y.coerceAtLeast(0f)
+                bar.scrolled(dy)?.let { barShown = it }
+                return Offset.Zero
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().background(ZankupTheme.colors.page)) {
-        content(Modifier.weight(1f))
+        CompositionLocalProvider(LocalBarsShown provides barShown) {
+            content(Modifier.weight(1f).nestedScroll(scrolling))
+        }
         if (offline) OfflineNotice()
-        TabBar(nav, tab, onSelect, youAvatar)
+        // The whole bar, gesture inset included, slides off the screen: anchored by its top edge, which
+        // travels down as the content takes the room, rather than being wiped away in place.
+        AnimatedVisibility(
+            barShown,
+            enter = expandVertically(expandFrom = Alignment.Top),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top)
+        ) {
+            TabBar(nav, tab, onSelect, youAvatar)
+        }
     }
 }
+
+/** How far the content scrolls one way before the tab bar hides or shows. */
+private val BAR_SLOP = 16.dp
 
 @Composable
 private fun TabBar(nav: NavHostController, current: Tab, onSelect: (Tab) -> Unit, youAvatar: String?) {

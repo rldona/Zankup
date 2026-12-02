@@ -1,6 +1,7 @@
 package com.zankup.android.designsystem.components
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,8 @@ fun ZankupTopBar(
     onBack: (() -> Unit)? = null,
     /** The bar's colour: the surface, or the page where the screen is all one dark colour. */
     containerColor: Color = ZankupTheme.colors.surface,
+    @OptIn(ExperimentalMaterial3Api::class)
+    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = ZankupTheme.colors
@@ -51,6 +54,7 @@ fun ZankupTopBar(
             }
         },
         actions = actions,
+        windowInsets = windowInsets,
         colors =
         TopAppBarDefaults.topAppBarColors(
             // The tab bar's colour, fixed: the content never slides under a tinted bar.

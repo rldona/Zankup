@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -62,6 +61,8 @@ import com.zankup.android.designsystem.R as DesignR
 import com.zankup.android.designsystem.components.ChipPicker
 import com.zankup.android.designsystem.components.EmptyState
 import com.zankup.android.designsystem.components.ErrorState
+import com.zankup.android.designsystem.components.HidingBar
+import com.zankup.android.designsystem.components.LocalBarsShown
 import com.zankup.android.designsystem.components.Skeleton
 import com.zankup.android.designsystem.components.ZIcon
 import com.zankup.android.designsystem.components.ZankupIcon
@@ -80,7 +81,7 @@ private const val LOAD_AHEAD = 6
 /**
  * Activities (OS-1131): the search integrated in the bar, with back and its filters and calendar,
  * the sport chips under it, then the feed or the search's results. A card opens its activity, prefetched
- * as it is pressed.
+ * as it is pressed. Scrolling down the list the bar slides away and the chips stay at the top.
  */
 @Composable
 fun FeedScreen(
@@ -111,6 +112,8 @@ fun FeedScreen(
     LaunchedEffect(ui.request) { if (ui.searching) resultsScroll.scrollToItem(0) }
     Column(modifier.fillMaxSize()) {
         FeedHeader(
+            // Never while typing: the field being written in does not leave.
+            shown = LocalBarsShown.current || ime,
             text = text,
             filtersOn = ui.filtersOn,
             onBack = onBack,
@@ -147,10 +150,12 @@ private val HEADER = 56.dp
 
 /**
  * The bar: back, the search field filling what is left, and its filters and calendar on the right.
- * The title is gone, as the React Native app's search screen.
+ * The title is gone, as the React Native app's search screen. Hidden, it slides up behind the status
+ * bar's strip, which stays.
  */
 @Composable
 private fun FeedHeader(
+    shown: Boolean,
     text: String,
     filtersOn: Boolean,
     onBack: () -> Unit,
@@ -160,11 +165,10 @@ private fun FeedHeader(
     onCalendar: () -> Unit
 ) {
     val colors = ZankupTheme.colors
-    Column(Modifier.fillMaxWidth().background(colors.surface)) {
+    HidingBar(shown = shown) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .height(HEADER)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

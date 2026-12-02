@@ -58,6 +58,7 @@ import com.zankup.android.api.model.Me
 import com.zankup.android.api.model.ProfileSummary
 import com.zankup.android.api.model.SportTotals
 import com.zankup.android.designsystem.components.ErrorState
+import com.zankup.android.designsystem.components.HidingBar
 import com.zankup.android.designsystem.components.ListRow
 import com.zankup.android.designsystem.components.Skeleton
 import com.zankup.android.designsystem.components.ZIcon
@@ -227,7 +228,8 @@ private val YOU_BAR = 56.dp
 
 /**
  * The fixed bar over the profile: transparent at the top, black as the list scrolls under it, with the
- * title fading in and the profile's actions on the right.
+ * title fading in and the profile's actions on the right. Scrolling down it slides away, leaving the status
+ * bar's strip.
  */
 @Composable
 private fun YouBar(
@@ -238,34 +240,33 @@ private fun YouBar(
     onSettings: () -> Unit
 ) {
     val colors = ZankupTheme.colors
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(colors.page.copy(alpha = solid))
-            .padding(top = top)
-            .height(YOU_BAR)
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            stringResource(R.string.you_title),
-            Modifier.weight(1f).padding(start = 8.dp).alpha(solid),
-            style = MaterialTheme.typography.titleLarge,
-            color = colors.fg,
-            fontWeight = FontWeight.Bold
-        )
-        IconButton(onClick = onEdit) {
-            ZankupIcon(ZIcon.Edit, contentDescription = stringResource(R.string.you_edit), tint = colors.fg)
-        }
-        IconButton(onClick = onImport) {
-            ZankupIcon(ZIcon.Upload, contentDescription = stringResource(R.string.you_import), tint = colors.fg)
-        }
-        IconButton(onClick = onAccount) {
-            ZankupIcon(ZIcon.Account, contentDescription = stringResource(R.string.you_account), tint = colors.fg)
-        }
-        IconButton(onClick = onSettings) {
-            ZankupIcon(ZIcon.Settings, contentDescription = stringResource(R.string.you_settings), tint = colors.fg)
+    HidingBar(color = colors.page.copy(alpha = solid)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(YOU_BAR)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.you_title),
+                Modifier.weight(1f).padding(start = 8.dp).alpha(solid),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.fg,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = onEdit) {
+                ZankupIcon(ZIcon.Edit, contentDescription = stringResource(R.string.you_edit), tint = colors.fg)
+            }
+            IconButton(onClick = onImport) {
+                ZankupIcon(ZIcon.Upload, contentDescription = stringResource(R.string.you_import), tint = colors.fg)
+            }
+            IconButton(onClick = onAccount) {
+                ZankupIcon(ZIcon.Account, contentDescription = stringResource(R.string.you_account), tint = colors.fg)
+            }
+            IconButton(onClick = onSettings) {
+                ZankupIcon(ZIcon.Settings, contentDescription = stringResource(R.string.you_settings), tint = colors.fg)
+            }
         }
     }
 }
