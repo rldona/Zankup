@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -20,7 +21,9 @@ from zankup.core.config import get_settings
 from zankup.db.models import Activity, DailyHealth, Job, SleepSession, Source
 from zankup.health import crypto, garmin, google, resolve, webhooks
 from zankup.health.store import DayIn, SleepIn, save_day, save_sleep, sleep_score
+from zankup.ingest import ingest_fit
 from zankup.jobs.scheduler import Scheduler
+from zankup.storage import LocalRawStore
 from zankup.sync.garmin import BASE_URL, TOKEN_PATH, GarminClient, MemoryTokenCache
 
 GOOGLE = SETTINGS.model_copy(
@@ -31,6 +34,7 @@ GOOGLE = SETTINGS.model_copy(
         "google_health_webhook_secret": SecretStr("hook-secret"),
     }
 )
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 NIGHT = datetime(2026, 11, 7, 22, 30, tzinfo=UTC)  # 23:30 in Madrid
 
 
@@ -438,6 +442,7 @@ def test_the_google_callback_keeps_the_tokens_and_queues_a_sync(
         assert sorted((source.sync_cursor or {})["missing"]) == [
             "activity_and_fitness",
             "health_metrics_and_measurements",
+            "location",
         ]
         assert db.scalar(select(func.count()).select_from(Job).where(Job.kind == "sync_google_health")) == 1
 
@@ -726,3 +731,138 @@ def test_the_migration_recomputes_scores_with_the_same_formula() -> None:
         (None, 3600, None, None),
     ]:
         assert module.score(asleep, in_bed, deep, rem) == sleep_score(asleep, in_bed, deep, rem)
+
+
+# --- activities from Google Health --------------------------------------------------------------------
+
+
+def exercise_point(
+    number: str, start: datetime, minutes: int, kind: str = "STRENGTH_TRAINING", name: str = "Strength"
+) -> dict[str, Any]:
+    return {
+        "name": f"users/me/dataTypes/exercise/dataPoints/{number}",
+        "exercise": {
+            "interval": {
+                "startTime": start.isoformat(),
+                "endTime": (start + timedelta(minutes=minutes)).isoformat(),
+            },
+            "exerciseType": kind,
+            "displayName": name,
+            "metricsSummary": {"caloriesKcal": 465, "averageHeartRateBeatsPerMinute": "143"},
+        },
+    }
+
+
+def strength_tcx(start: datetime) -> bytes:
+    """As Google Health exports a workout without GPS: heart rate only, sport "Other"."""
+    points = "".join(
+        f"<Trackpoint><Time>{(start + timedelta(seconds=s)).isoformat()}</Time>"
+        f"<HeartRateBpm><Value>{140 + s // 600}</Value></HeartRateBpm></Trackpoint>"
+        for s in range(0, 1921, 60)
+    )
+    return (
+        '<?xml version="1.0"?><TrainingCenterDatabase><Activities><Activity Sport="Other">'
+        f'<Id>{start.isoformat()}</Id><Lap StartTime="{start.isoformat()}">'
+        f"<TotalTimeSeconds>1922</TotalTimeSeconds><Track>{points}</Track></Lap>"
+        "</Activity></Activities></TrainingCenterDatabase>"
+    ).encode()
+
+
+WORKOUT = datetime(2026, 11, 8, 17, 15, tzinfo=UTC)
+
+
+def exercises(api: Any, *points: dict[str, Any]) -> Any:
+    base = google.BASE_URL + "/users/me/dataTypes/exercise/dataPoints"
+    api.get(base).respond(json={"dataPoints": list(points)})
+    return api.get(url__regex=r".*:exportExerciseTcx.*").respond(content=strength_tcx(WORKOUT))
+
+
+def sync_activities(context: Ctx, store: LocalRawStore, user: int | None = None) -> None:
+    day, who = date(2026, 11, 8), user or owner(context)
+    google.sync(context.sessions, GOOGLE, who, since=day, today=day, store=store)
+
+
+def google_activities(context: Ctx) -> list[Activity]:
+    with context.sessions() as db:
+        return list(db.scalars(select(Activity).where(Activity.source == "google_health")))
+
+
+def test_google_health_exercises_are_imported_once(
+    ctx: Ctx,  # noqa: F811
+    google_api: Any,
+    tmp_path: Path,
+) -> None:
+    connect_google(ctx, owner(ctx))
+    export = exercises(google_api, exercise_point("e1", WORKOUT, 32))
+    store = LocalRawStore(tmp_path)
+    for _ in range(2):
+        sync_activities(ctx, store)
+    [activity] = google_activities(ctx)
+    assert (activity.name, activity.sport, activity.external_id) == ("Strength", "strength", "e1")
+    assert activity.calories == 465 and activity.duration_s == 1920 and activity.avg_hr == 141
+    assert export.call_count == 1
+    params = export.calls.last.request.url.params
+    assert params["partialData"] == "true" and params["alt"] == "media"
+    with ctx.sessions() as db:
+        source = db.scalars(select(Source).where(Source.kind == "google_health")).one()
+        assert (source.sync_cursor or {})["exercise_until"] == "2026-11-08"
+
+
+def test_an_exercise_another_source_has_is_left_out_and_garmin_takes_its_place(
+    ctx: Ctx,  # noqa: F811
+    google_api: Any,
+    tmp_path: Path,
+) -> None:
+    user = owner(ctx)
+    connect_google(ctx, user)
+    store = LocalRawStore(tmp_path)
+    with ctx.sessions() as db:
+        run = db.get_one(Activity, ctx.ids["run"])
+        start, minutes = run.start_utc, int(run.duration_s // 60)
+    export = exercises(google_api, exercise_point("same", start + timedelta(minutes=4), minutes, "RUNNING"))
+    sync_activities(ctx, store)
+    assert not google_activities(ctx) and export.call_count == 0
+
+    # The other way round: Google's arrives first, and Garmin's file takes it over.
+    with ctx.sessions.begin() as db:
+        db.delete(db.get_one(Activity, ctx.ids["run"]))
+    export.respond(content=strength_tcx(start + timedelta(minutes=4)))
+    sync_activities(ctx, store, user)
+    [mine] = google_activities(ctx)
+    with ctx.sessions.begin() as db:
+        fit = (FIXTURES / "fit" / "run.fit").read_bytes()
+        result = ingest_fit(db, store, user_id=user, source="garmin", external_id="g1", fit=fit)
+    assert result.merged and result.activity_id == mine.id and not google_activities(ctx)
+
+
+def test_without_the_location_scope_the_rest_still_syncs(
+    ctx: Ctx,  # noqa: F811
+    google_api: Any,
+    tmp_path: Path,
+) -> None:
+    connect_google(ctx, owner(ctx))
+    export = exercises(google_api, exercise_point("e1", WORKOUT, 32))
+    export.respond(403, json={"error": {"details": [{"reason": "MISSING_OAUTH_SCOPE"}]}})
+    sync_activities(ctx, LocalRawStore(tmp_path))
+    with ctx.sessions() as db:
+        source = db.scalars(select(Source).where(Source.kind == "google_health")).one()
+        cursor = source.sync_cursor or {}
+    assert "location" in cursor["missing"] and "exercise_until" not in cursor
+    assert cursor["until"] == "2026-11-08" and not google_activities(ctx)
+
+
+@pytest.mark.parametrize(
+    ("kind", "sport"),
+    [
+        ("RUNNING", "run"),
+        ("TRAIL_RUN", "run"),
+        ("MOUNTAIN_BIKING", "ride"),
+        ("HIKING", "walk"),
+        ("WEIGHTLIFTING", "strength"),
+        ("ROWING_MACHINE", "row"),
+        ("CROSSFIT", "other"),
+        ("YOGA", "other"),
+    ],
+)
+def test_google_exercise_types_map_to_sports(kind: str, sport: str) -> None:
+    assert google.sport_of(kind) == sport

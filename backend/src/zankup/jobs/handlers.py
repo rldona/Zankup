@@ -143,8 +143,8 @@ def sync_garmin_health(sessions: sessionmaker[Session], api_key: str) -> Handler
     return handle
 
 
-def sync_google_health(sessions: sessionmaker[Session], settings: Settings) -> Handler:
-    """Sleep and daily figures from the Google Health API (OS-603). Payload: optional since."""
+def sync_google_health(sessions: sessionmaker[Session], store: RawStore, settings: Settings) -> Handler:
+    """Sleep, daily figures and activities from the Google Health API (OS-603). Payload: optional since."""
     from datetime import date
 
     from zankup.health.google import sync
@@ -156,7 +156,8 @@ def sync_google_health(sessions: sessionmaker[Session], settings: Settings) -> H
             log.info("Google Health sync skipped: turned off", extra={"job_id": job.id})
             return
         since = job.payload.get("since")
-        sync(sessions, current, job.user_id, since=date.fromisoformat(since) if since else None)
+        start = date.fromisoformat(since) if since else None
+        sync(sessions, current, job.user_id, since=start, store=store)
 
     return handle
 
@@ -219,7 +220,7 @@ def default_handlers(
         )
     if sessions is not None and settings is not None:
         # Registered always: Google Health can be turned on from the apps; the job checks at run time.
-        handlers["sync_google_health"] = sync_google_health(sessions, settings)
+        handlers["sync_google_health"] = sync_google_health(sessions, store, settings)
     if settings is not None:
         handlers["backup"] = backup(settings, alert)
         from zankup.notify import push_handler

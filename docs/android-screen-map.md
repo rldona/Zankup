@@ -382,6 +382,7 @@ Also in this area: the activity's AI summary and report (section 3), the AI and 
 
 - [ ] **Shows:** help (Strava export, Garmin export, FIT/TCX/GPX files); "Choose files"; upload progress; imports history with counts and problems (each opens its details); after a Strava export, the **comparison with Strava** (`CompareWithStrava`).
 - [ ] **Endpoints:** `POST /api/imports`, then each part `PUT /api/direct/uploads/{import_id}/{index}?token=` (outside the OpenAPI document, raw bytes), `POST /api/imports/{import_id}/finish`; `GET /api/imports`; `GET /api/stats/strava-comparison`.
+- [ ] **Android only:** files shared by another app (Google Health's “Share” of a TCX) open Import and upload at once.
 - [ ] **Interactions:** Android's file picker (several files, FIT/TCX/GPX/ZIP); retries a failed part.
 
 ### `app/sync.tsx` — Sync (from Settings › Your data)

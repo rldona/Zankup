@@ -24,9 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -98,6 +100,7 @@ import com.zankup.android.navigation.WeightRoute
 import com.zankup.android.navigation.YearsRoute
 import com.zankup.android.navigation.YouRoute
 import com.zankup.android.navigation.ZonesRoute
+import com.zankup.android.navigation.sharedFiles
 import com.zankup.android.network.ApiResult
 import com.zankup.android.network.ZankupApi
 import com.zankup.android.network.call
@@ -234,8 +237,17 @@ fun AppShell(
         remember(still, exitUnder) {
             { if (still || targetState.destination.isTab()) StillExit.invoke(this) else exitUnder.invoke(this) }
         }
+    // Files shared by another app, until Import takes them.
+    var shared by remember { mutableStateOf(emptyList<android.net.Uri>()) }
     LaunchedEffect(link) {
         if (link != null) {
+            val files = link.sharedFiles()
+            if (files.isNotEmpty()) {
+                shared = files
+                nav.navigate(ImportRoute) { launchSingleTop = true }
+                onLinkHandled()
+                return@LaunchedEffect
+            }
             // A notification carries the web path it is about; a link, the app's own address.
             val path = link.getStringExtra(Push.EXTRA_URL)
             if (path != null) nav.navigate(Links.routeForWebPath(path)) else nav.handleDeepLink(link)
@@ -555,7 +567,12 @@ fun AppShell(
                 }
                 composable<GearRoute> { com.zankup.android.tools.GearScreen(back) }
                 composable<ImportRoute> {
-                    com.zankup.android.tools.ImportScreen(back, onOpenActivity = { id -> go(ActivityRoute(id)) })
+                    com.zankup.android.tools.ImportScreen(
+                        back,
+                        onOpenActivity = { id -> go(ActivityRoute(id)) },
+                        shared = shared,
+                        onSharedTaken = { shared = emptyList() }
+                    )
                 }
                 composable<NotificationsRoute> {
                     com.zankup.android.tools.NotificationsScreen(back, onOpenActivity = { id -> go(ActivityRoute(id)) })

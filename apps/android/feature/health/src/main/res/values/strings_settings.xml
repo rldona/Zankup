@@ -28,7 +28,7 @@
     <string name="hs_google_disconnect">Disconnect</string>
     <string name="hs_google_off">Not set up on this server (GOOGLE_HEALTH_ENABLED and a Google OAuth client).</string>
     <string name="hs_google_reconnect">Google stopped sharing the data: connect it again.</string>
-    <string name="hs_google_missing">Some permissions were not granted, so part of the data is missing.</string>
+    <string name="hs_google_missing">Some permissions are not granted, so part of the data is missing: connect it again from the web app.</string>
     <string name="hs_google_on_web">Connect Google Health from the web app; on this phone, Health Connect reads it directly.</string>
     <string name="hs_hc_source_note">Read from this phone: Health Connect, above.</string>
     <string name="hs_garmin_off">No Garmin key: set GARMIN_PERSONAL_API_KEY on the server.</string>

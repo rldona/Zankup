@@ -370,7 +370,7 @@ class Importer:
         except FitParseError as error:
             self.counts.error(name, str(error))
             return
-        other = same_start(session, self.user_id, parsed, ("garmin", "strava", "file"))
+        other = same_start(session, self.user_id, parsed, ("garmin", "strava", "file", "google_health"))
         if other is not None and (not other.device or not parsed.device or other.device == parsed.device):
             self.counts.skipped += 1
             return
@@ -464,7 +464,7 @@ class Importer:
             select(Activity)
             .where(
                 Activity.user_id == self.user_id,
-                Activity.source.in_(("garmin", "file")),
+                Activity.source.in_(("garmin", "file", "google_health")),
                 Activity.start_utc.between(start - SAME_START, start + SAME_START),
             )
             .limit(1)

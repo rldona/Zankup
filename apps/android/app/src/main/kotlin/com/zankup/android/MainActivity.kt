@@ -16,6 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.zankup.android.data.Reachability
 import com.zankup.android.designsystem.theme.ZankupTheme
 import com.zankup.android.healthconnect.HealthConnect
+import com.zankup.android.navigation.sharedFiles
 import com.zankup.android.push.Push
 import com.zankup.android.session.Prompter
 import com.zankup.android.session.Session
@@ -53,7 +54,8 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Perf.install(window)
-        link = intent.takeIf { it.opensSomething() }
+        // Shared files are taken once: a recreated activity gets the same intent again.
+        link = intent.takeIf { it.opensSomething() && (savedInstanceState == null || it.sharedFiles().isEmpty()) }
         if (session.current.value == SessionState.Starting) {
             lifecycleScope.launch { session.unlock(Prompter(this@MainActivity)) }
         }
@@ -96,6 +98,6 @@ class MainActivity : FragmentActivity() {
         super.onPause()
     }
 
-    /** A link (`zankup-next://…`) or a notification's web path. */
-    private fun Intent.opensSomething() = data != null || hasExtra(Push.EXTRA_URL)
+    /** A link (`zankup-next://…`), a notification's web path or files shared by another app. */
+    private fun Intent.opensSomething() = data != null || hasExtra(Push.EXTRA_URL) || sharedFiles().isNotEmpty()
 }

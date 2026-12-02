@@ -1,9 +1,12 @@
 """The Google Health API (OS-603): Fitbit Air and Google's other devices.
 
-- Connecting: Google OAuth 2.0 (authorization code with PKCE), asking only for three read-only scopes.
+- Connecting: Google OAuth 2.0 (authorization code with PKCE), asking only for four read-only scopes.
   The refresh token is kept encrypted (`Source.secret`, zankup.health.crypto); the hour-long access
   token in `Source.access_token`. Each instance uses its own OAuth client (GOOGLE_CLIENT_ID), with
   `<origin>/api/wellness/google/callback` as an extra redirect URI and the Google Health API enabled.
+- Activities: each exercise is exported as TCX (which also needs the location scope, even without GPS)
+  and imported like a file, source `google_health`. One that another source already has (it covers the
+  same time) is left out, and a later Garmin file takes its place (zankup.ingest).
 - Syncing: incremental from the cursor's last day (fetching the last three days again: a night's data
   can arrive late). Sleep sessions with stages; the daily resting HR, HRV, SpO₂ and respiratory rate;
   steps from the daily roll-up; and the hours with heart-rate data (hourly roll-up), which is how much
@@ -27,9 +30,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from zankup.core.config import Settings
-from zankup.db.models import SleepSession, Source
+from zankup.db.models import Activity, SleepSession, Source
+from zankup.fit.files import parse_file
+from zankup.fit.parser import FitParseError
 from zankup.health import crypto
 from zankup.health.store import DayIn, SleepIn, Stage, save_day, save_sleep
+from zankup.ingest import complete, ingest_file, overlapping
+from zankup.storage import RawStore
 
 log = logging.getLogger("zankup.health.google")
 
@@ -41,11 +48,22 @@ SCOPES = (
     "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
     "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
     "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+    "https://www.googleapis.com/auth/googlehealth.location.readonly",
 )
 FIRST_DAYS = 30
 REFETCH = timedelta(days=3)
 EVERY = timedelta(hours=1)
 STAGE_TYPES: dict[str, Stage] = {"AWAKE": "awake", "LIGHT": "light", "DEEP": "deep", "REM": "rem"}
+# Google's exercise types → Zankup's sports; any other is `other`. Matched by the words in the name, in
+# this order, since Google has many variants (TRAIL_RUNNING, MOUNTAIN_BIKING, HIKING…).
+SPORT_WORDS = (
+    ("run", ("RUN", "JOG")),
+    ("ride", ("BIK", "CYCL", "SPINNING")),
+    ("walk", ("WALK", "HIK")),
+    ("row", ("ROWING",)),
+    ("swim", ("SWIM",)),
+    ("strength", ("STRENGTH", "WEIGHT")),
+)
 # Daily data types: (path name, filter name, JSON field, value field, DayIn field)
 DAILY = (
     (
@@ -214,6 +232,10 @@ class GoogleHealth:
     base_url: str = BASE_URL
 
     def request(self, method: str, path: str, **kwargs: Any) -> Any:
+        response = self.send(method, path, **kwargs)
+        return response.json() if response.content else {}
+
+    def send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         for attempt in range(2):
             token = self.tokens.get(force=attempt > 0)
             response = self.http.request(
@@ -228,8 +250,13 @@ class GoogleHealth:
                 raise MissingScope(path)
             if response.status_code >= 400:
                 raise GoogleHealthError(f"{method} {path}: HTTP {response.status_code} {response.text[:200]}")
-            return response.json() if response.content else {}
+            return response
         raise GoogleHealthError(f"{method} {path}: unauthorised")
+
+    def exercise_tcx(self, name: str) -> bytes:
+        """An exercise's TCX file, also when it has no GPS (`partialData`)."""
+        params = {"alt": "media", "partialData": "true"}
+        return self.send("GET", f"{name}:exportExerciseTcx", params=params).content
 
     def identity(self) -> str | None:
         value = self.request("GET", "users/me/identity").get("healthUserId")
@@ -390,6 +417,109 @@ def parse_daily(point: dict[str, Any], field: str, value: str) -> tuple[date, fl
     return (day, number) if day and number > 0 else None
 
 
+# --- activities ----------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Exercise:
+    name: str  # the data point's resource name
+    external_id: str
+    start: datetime
+    duration_s: float
+    title: str | None
+    meta: dict[str, Any]
+
+
+def sport_of(exercise_type: str) -> str:
+    kind = exercise_type.upper()
+    return next((sport for sport, words in SPORT_WORDS if any(w in kind for w in words)), "other")
+
+
+def parse_exercise(point: dict[str, Any]) -> Exercise | None:
+    exercise = point.get("exercise") or {}
+    interval = exercise.get("interval") or {}
+    start, end = _time(interval.get("startTime")), _time(interval.get("endTime"))
+    name = str(point.get("name") or "")
+    if not name or start is None or end is None or end <= start:
+        return None
+    summary = exercise.get("metricsSummary") or {}
+
+    def number(key: str, scale: float = 1.0) -> int | None:
+        try:
+            value = round(float(summary[key]) * scale)
+        except (KeyError, TypeError, ValueError):
+            return None
+        return value if value > 0 else None
+
+    kind = str(exercise.get("exerciseType") or "")
+    duration = (end - start).total_seconds()
+    return Exercise(
+        name=name,
+        external_id=name.rsplit("/", 1)[-1][:64],
+        start=start,
+        duration_s=duration,
+        title=str(exercise.get("displayName") or "")[:255] or None,
+        meta={
+            "exerciseType": kind,
+            "sport": sport_of(kind),
+            "duration_s": duration,
+            "calories": number("caloriesKcal"),
+            "avg_hr": number("averageHeartRateBeatsPerMinute"),
+            "distance_m": number("distanceMillimeters", 0.001),
+        },
+    )
+
+
+def import_exercises(
+    sessions: sessionmaker[Session], store: RawStore, api: GoogleHealth, user_id: int, since: date
+) -> tuple[int, int]:
+    """Import the exercises since `since` that are not in Zankup yet. Returns (imported, failed)."""
+    found = [
+        e
+        for p in api.points("exercise", f'exercise.interval.civil_start_time >= "{since}"', 25)
+        if (e := parse_exercise(p)) is not None
+    ]
+    imported = failed = 0
+    for item in sorted(found, key=lambda e: e.start):
+        with sessions() as session:
+            known = session.scalar(
+                select(Activity.id).where(
+                    Activity.user_id == user_id,
+                    Activity.source == SOURCE,
+                    Activity.external_id == item.external_id,
+                )
+            ) or overlapping(
+                session, user_id, item.start, item.duration_s, ("garmin", "strava", "file", SOURCE)
+            )
+        if known:
+            continue
+        try:
+            data = api.exercise_tcx(item.name)
+            parsed = parse_file(data, "tcx")
+            complete(parsed, item.meta)
+            with sessions.begin() as session:
+                ingest_file(
+                    session,
+                    store,
+                    user_id=user_id,
+                    source=SOURCE,
+                    external_id=item.external_id,
+                    data=data,
+                    fmt="tcx",
+                    meta=item.meta,
+                    parsed=parsed,
+                    name=item.title,
+                )
+        except (MissingScope, Reauthorise):
+            raise
+        except (GoogleHealthError, FitParseError) as error:
+            log.warning("Google Health exercise not imported", extra={"error": str(error)[:200]})
+            failed += 1
+            continue
+        imported += 1
+    return imported, failed
+
+
 # --- sync ----------------------------------------------------------------------------------------------
 
 
@@ -413,10 +543,13 @@ def sync(
     user_id: int,
     *,
     since: date | None = None,
+    store: RawStore | None = None,
     http: httpx.Client | None = None,
     today: date | None = None,
 ) -> int:
-    """Fetch and save from `since` (or the cursor) to today. Returns the number of items saved."""
+    """Fetch and save from `since` (or the cursor) to today. Returns the number of items saved.
+    Activities are only imported with a `store` for their files, from their own cursor, so that a
+    connection made before they were imported still brings the last `FIRST_DAYS`."""
     http = http or httpx.Client(timeout=30)
     api = GoogleHealth(Tokens(sessions, settings, user_id, http), http)
     today = today or datetime.now(UTC).date()
@@ -425,6 +558,12 @@ def sync(
         if source is None:
             return 0
         cursor = dict(source.sync_cursor or {})
+    exercises_since = since or (
+        date.fromisoformat(cursor["exercise_until"]) - REFETCH
+        if cursor.get("exercise_until")
+        else today - timedelta(days=FIRST_DAYS)
+    )
+    exercises_done = False
     if since is None:
         since = (
             date.fromisoformat(cursor["until"]) - REFETCH
@@ -484,6 +623,19 @@ def sync(
             for item in days.values():
                 save_day(session, user_id, SOURCE, item)
         saved += len(days)
+        if store is not None:
+            try:
+                imported, failed = import_exercises(sessions, store, api, user_id, exercises_since)
+                saved += imported
+                exercises_done = not failed  # one that failed is tried again next time
+            except MissingScope as error:
+                # The export needs the location scope; listing needs the activity one.
+                listing = "exportExerciseTcx" not in str(error)
+                missing.add("activity_and_fitness" if listing else "location")
+            except GoogleHealthError as error:
+                if isinstance(error, Reauthorise):
+                    raise
+                log.warning("Google Health exercises not read", extra={"error": str(error)[:200]})
     except Reauthorise as error:
         log.warning("Google Health needs to be connected again", extra={"error": str(error)[:200]})
         with sessions.begin() as session:
@@ -506,6 +658,8 @@ def sync(
                 "missing": sorted(missing),
                 "reauth": False,
             }
+            if exercises_done:
+                source.sync_cursor = {**source.sync_cursor, "exercise_until": today.isoformat()}
             source.last_sync_at = datetime.now(UTC)
     log.info("Google Health synced", extra={"user_id": user_id, "saved": saved, "missing": sorted(missing)})
     return saved

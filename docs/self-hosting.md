@@ -49,15 +49,21 @@ Google needs fixed redirect URLs, so it does not work on preview deployments.
 
 ### Google Health: Fitbit Air and other Google devices (optional)
 
-Sleep with stages, HRV, resting heart rate, SpO₂, respiration and steps, read-only. It uses the same
+Sleep with stages, HRV, resting heart rate, SpO₂, respiration and steps, and your activities, read-only. It uses the same
 OAuth client as Google sign-in.
 
 1. In the same Google Cloud project, **APIs & Services → Library → Google Health API → Enable**.
 2. **OAuth consent screen → Data access → Add or remove scopes**: add
-   `…/auth/googlehealth.sleep.readonly`, `…/auth/googlehealth.health_metrics_and_measurements.readonly`
-   and `…/auth/googlehealth.activity_and_fitness.readonly`.
+   `…/auth/googlehealth.sleep.readonly`, `…/auth/googlehealth.health_metrics_and_measurements.readonly`,
+   `…/auth/googlehealth.activity_and_fitness.readonly` and `…/auth/googlehealth.location.readonly`
+   (Google asks for the location one to export an activity's file, even one without GPS).
 3. In the OAuth client, add a second redirect URI: `https://your.domain/api/wellness/google/callback`.
 4. Set `GOOGLE_HEALTH_ENABLED=true` and restart. **Settings → Health → Connect Google Health.**
+
+Activities arrive with the same sync (the last 30 days the first time), each from its TCX file. One that
+Garmin or an imported file already has (it covers the same time) is left out, and a Garmin file that
+arrives later takes its place. A connection made before activities were imported has to be made again
+(**Connect again**) to grant the location scope.
 
 While the app is in **Testing** mode, Google makes the refresh token expire after **7 days**: Zankup then
 sends a notification and Settings shows **Connect again**. Publishing the app removes the limit, but
@@ -73,7 +79,7 @@ curl -X POST "https://health.googleapis.com/v4/projects/PROJECT_NUMBER/subscribe
   -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
   -d '{"endpointUri": "https://api.your.domain/api/webhooks/google-health",
        "subscriberConfigs": [{"dataTypes": ["sleep", "daily-resting-heart-rate",
-         "daily-heart-rate-variability", "daily-oxygen-saturation", "daily-respiratory-rate", "steps"],
+         "daily-heart-rate-variability", "daily-oxygen-saturation", "daily-respiratory-rate", "steps", "exercise"],
          "subscriptionCreatePolicy": "AUTOMATIC"}],
        "endpointAuthorization": {"secret": "THE_SAME_SECRET"}}'
 ```

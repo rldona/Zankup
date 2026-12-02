@@ -27,7 +27,7 @@
     <string name="hs_google_disconnect">Desconectar</string>
     <string name="hs_google_off">No está configurado en este servidor (GOOGLE_HEALTH_ENABLED y un cliente OAuth de Google).</string>
     <string name="hs_google_reconnect">Google ha dejado de compartir los datos: vuelve a conectarlo.</string>
-    <string name="hs_google_missing">No se concedieron algunos permisos, así que faltan parte de los datos.</string>
+    <string name="hs_google_missing">Faltan permisos, así que faltan parte de los datos: vuelve a conectarlo desde la web.</string>
     <string name="hs_google_on_web">Conecta Google Health desde la web; en este teléfono, Health Connect lo lee directamente.</string>
     <string name="hs_hc_source_note">Se lee desde este teléfono: Health Connect, arriba.</string>
     <string name="hs_garmin_off">No hay clave de Garmin: configura GARMIN_PERSONAL_API_KEY en el servidor.</string>
