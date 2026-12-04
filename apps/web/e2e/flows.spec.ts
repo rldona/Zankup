@@ -285,7 +285,7 @@ test('a screen opens at its top, and going back returns to where it was left', a
   await signIn(page, lang(info.project.name));
   await page.goto('/progress');
   const main = page.locator('main');
-  await expect(page.locator('main a.tap').first()).toBeVisible();
+  await expect(page.locator('main a.hrow').first()).toBeVisible();
   const top = () => main.evaluate((m) => m.scrollTop);
   const target = await main.evaluate((m) => {
     m.scrollTop = Math.min(400, m.scrollHeight - m.clientHeight);
@@ -293,7 +293,7 @@ test('a screen opens at its top, and going back returns to where it was left', a
   });
   expect(target).toBeGreaterThan(0);
   // A card lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
-  const card = page.locator('main a.tap[href="/progress/zones"]');
+  const card = page.locator('main a.hrow[href="/progress/zones"]');
   const open = () => card.evaluate((a: HTMLElement) => a.click());
   await open();
   await expect(page).toHaveURL(/\/progress\/zones$/);

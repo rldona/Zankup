@@ -1,103 +1,21 @@
-/* Monthly activities, Data sources and Goals on Progress (OS-1005), as the app's. */
+/* Monthly activities, Data sources and Goals on Progress (OS-1005), drawn flat for the web
+   (docs/web-redesign.md). Their rows on Progress use progress.css. */
 
-/* A card that opens its page: the whole card is the link. */
-.panel.morecard {
-  display: block;
-  color: var(--fg);
-  text-decoration: none;
-}
+/* --- Monthly activities' page --------------------------------------------------------------------- */
 
-.panel.morecard:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.morecard .ph h2,
-.sourcescard .ph h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.morecard .ph h2 svg.i {
-  width: 26px;
-  height: 26px;
-  color: var(--accent);
-}
-
-.morecard .ph > svg.i,
-.morehint svg.i {
-  width: 22px;
-  height: 22px;
-  color: var(--muted);
-}
-
-.morehint {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-/* Monthly activities: the figures beside the two lines. */
-.monthlybody {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 42%;
-  align-items: center;
-  gap: 12px;
-}
-
-.monthlyfigures {
-  display: grid;
-  gap: 2px;
-}
-
-.monthlyfigures small {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.monthlyfigures b {
-  font-size: 30px;
-  font-weight: 800;
-}
-
-.page.monthly .monthpanel {
-  display: grid;
-  gap: 18px;
-  padding: 20px;
-}
-
-.page.monthly .monthpanel h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
+.monthmain {
+  margin-bottom: var(--section-gap);
 }
 
 .monthfigures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
   margin: 0;
-}
-
-.monthfigures dt {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.monthfigures dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
 }
 
 /* Each sport's month: two by two where there is room. */
 .monthsports {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: 14px;
+  gap: var(--section-gap) 48px;
 }
 
 @media (min-width: 900px) {
@@ -106,67 +24,20 @@
   }
 }
 
-/* Data sources: the devices, then a way into the apps and devices. */
-.sourcescard .note {
-  margin-top: -4px;
-}
-
-.sourcerows {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+.monthsport {
   display: grid;
-  gap: 14px;
+  gap: 12px;
+  padding-top: var(--row-pad);
+  border-top: 1px solid var(--line);
 }
 
-.sourcerows li,
-.sourcerows a {
+.page h2.monthsporthead {
   display: flex;
   align-items: center;
-  gap: 16px;
+  margin: 0;
 }
 
-.sourcerows a {
-  flex: 1;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.sourcerows a:hover b {
-  color: var(--accent);
-}
-
-.sourcerows span {
-  display: grid;
-  min-width: 0;
-}
-
-.sourcerows b {
-  font-weight: 400;
-  font-size: 16px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sourcerows small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.sourcerows svg.i {
-  width: 26px;
-  height: 26px;
-  flex: none;
-}
-
-.sourcesmanage {
-  display: block;
-  width: fit-content;
-  margin: 12px 0 0 auto;
-  font-weight: 700;
-  text-decoration: none;
-}
+/* --- Data sources' page --------------------------------------------------------------------------- */
 
 .sourcegroups {
   display: grid;
@@ -187,7 +58,7 @@
 .panel.menu.sourcegroup h2 {
   margin: 0;
   padding-top: 14px;
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 
 .sourceon {
@@ -200,33 +71,9 @@
   height: 24px;
 }
 
-/* Goals: up to three rings, each with what is done and its target. */
-.goalrings {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-}
+/* --- Goals ---------------------------------------------------------------------------------------- */
 
-.goalrings li {
-  flex: 1;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.goalrings b {
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.goalrings small {
-  font-size: 13px;
-}
-
+/* A goal's ring: the activity's Context section still draws it (detail/Context.tsx). */
 .goalring {
   position: relative;
   display: inline-grid;
@@ -259,40 +106,20 @@
   color: var(--fg);
 }
 
-/* The Goals page: what is left (or extra) and the pace, then the goal over its weeks or months. */
-.goalstats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 32px;
-}
-
-.goalstats > span {
-  display: grid;
-}
-
-.goalstats small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.goalstats b {
-  font-size: 18px;
-  font-weight: 800;
-}
-
+/* The goal over its weeks or months: its totals, a key and the chart. */
 .goalhistory {
   display: grid;
   gap: 10px;
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
 }
 
 .goalhistory h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 
-.goalhistoryhead {
+.goalhistoryhead,
+.goalhistoryhead:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -307,14 +134,19 @@
 }
 
 .goalhistoryhead:hover:not(:disabled) {
-  background: none;
   color: var(--accent);
+}
+
+.goalhistoryhead svg.i {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }
 
 .goalhistorytotals {
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 
 .goalhistorykey {
@@ -323,7 +155,7 @@
   justify-content: space-between;
   gap: 6px 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 
 .goalhistorykey > span:last-child {
@@ -332,18 +164,18 @@
   gap: 6px;
 }
 
-.goalhistorykey i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
+/* The key's marks as the chart draws them: a dash for the target, a dot for what was done. */
 .goalhistorykey i.target {
+  width: 14px;
+  height: 1.5px;
   background: var(--muted);
 }
 
 .goalhistorykey i.actual {
+  width: 7px;
+  height: 7px;
   margin-left: 10px;
+  border-radius: 50%;
   background: var(--accent);
 }
 
