@@ -104,15 +104,3 @@ export function MuscleCover({ worked }: { worked: Map<Muscle, number> }) {
     </section>
   );
 }
-
-/** Both sides small, on a feed card's tile in place of a route. */
-export function BodyThumb({ worked }: { worked: Map<Muscle, number> }) {
-  const glow = useGlowId();
-  return (
-    <svg className="thumb bodythumb" viewBox="-30 -4 270 208" aria-hidden="true">
-      <Glow id={glow} />
-      <Side side="front" worked={worked} glow={glow} />
-      <Side side="back" worked={worked} glow={glow} x={110} />
-    </svg>
-  );
-}
