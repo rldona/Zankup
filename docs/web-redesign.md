@@ -135,7 +135,7 @@ Each line: what stays, then what changes. The prototype is the reference for lay
 | Training log | Weeks by days, totals, filters | A grid with a sport dot and the duration as text instead of coloured bubbles |
 | Relative effort | Week navigation, range, activities | No blue card: figure, day bars in accent, range as a neutral band |
 | Zones | Bars per zone, ranges, insight | One hue per scale; segmented sport filter |
-| Skills | Durations, levels, period switch | See "Open decisions" |
+| Skills | Durations, levels, period switch | Power curve, a table of durations and level bars |
 | Bests | Tabs, distances, record, list by year | Table list; neutral chart |
 | Goals | Goals, progress, last 12 weeks | Rows with a thin bar; one primary button |
 | Health | Period, last night, today, trends, weight | One row of figures for today; stages in one hue on thin lanes; trends as stacked small charts without dual axes |
@@ -187,10 +187,12 @@ the other seven themes, work at 390 and 834 px, and `make check` and the e2e flo
 
 To confirm with the owner before building them:
 
-- **Skills.** The prototype replaces the coloured radar with a power curve, a table of durations and
-  level bars. Alternative: keep the radar in one hue.
-- **Training log.** The prototype uses text and a dot per day instead of sized bubbles, which loses the
-  at-a-glance size of each session. Alternative: keep bubbles, in neutral with the sport's dot.
 - **Stats, freshness.** Removed from the chart as bars; confirm it reads well as figures.
 - **Default theme.** The brand guide's accent is the green of `light` and `dark`; the owner uses
   `strava`. Nothing changes here unless the default should.
+
+Decided by the owner (block 3):
+
+- **Skills.** As the prototype: a power curve, a table of durations and level bars; the radar goes.
+- **Training log.** As the prototype: a grid of weeks with the sport's dot and the duration as text per
+  day; the sized bubbles go.

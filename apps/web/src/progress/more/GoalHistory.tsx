@@ -62,17 +62,6 @@ export function GoalHistory({ goal, format }: { goal: GoalOut; format: Format })
           i === 0 || b.start.slice(5, 7) !== buckets[i - 1]?.start.slice(5, 7) ? when(b.start) : '',
         );
     const last = shown.length - 1;
-    const halo = (value: number) => [
-      {
-        type: 'scatter',
-        silent: true,
-        tooltip: { show: false },
-        data: [[last, value]],
-        symbolSize: 28,
-        itemStyle: { color: c.accent, opacity: 0.3 },
-        z: 4,
-      },
-    ];
     return {
       grid: { left: 14, right: 14, top: 18, bottom: 26 },
       tooltip: {
@@ -97,8 +86,8 @@ export function GoalHistory({ goal, format }: { goal: GoalOut; format: Format })
         data: year ? ['', ...labels] : labels,
         axisTick: { show: false },
         axisLine: { lineStyle: { color: c.line } },
-        axisLabel: { color: c.fg, interval: 0 },
-        splitLine: { show: true, lineStyle: { color: c.line } },
+        axisLabel: { color: c.muted, fontSize: 12, interval: 0 },
+        splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
@@ -113,26 +102,25 @@ export function GoalHistory({ goal, format }: { goal: GoalOut; format: Format })
               silent: true,
               symbol: 'none',
               data: [0, ...Array.from({ length: 12 }, (_, m) => (goal.target * (m + 1)) / 12)],
-              lineStyle: { color: c.muted, width: 2 },
+              lineStyle: { color: c.muted, width: 1.5 },
               tooltip: { show: false },
             },
             {
               type: 'line',
               symbol: 'none',
               data: [0, ...shown],
-              lineStyle: { color: c.accent, width: 3, join: 'round' },
+              lineStyle: { color: c.accent, width: 1.5, join: 'round' },
               itemStyle: { color: c.accent },
               z: 3,
             },
             ...(last >= 0
               ? [
-                  { ...halo(shown[last] ?? 0)[0], data: [[last + 1, shown[last]]] },
                   {
                     type: 'scatter',
                     silent: true,
                     tooltip: { show: false },
                     data: [[last + 1, shown[last]]],
-                    symbolSize: 14,
+                    symbolSize: 7,
                     itemStyle: { color: c.accent },
                     z: 5,
                   },
@@ -143,17 +131,17 @@ export function GoalHistory({ goal, format }: { goal: GoalOut; format: Format })
             {
               type: 'scatter',
               data: shown.map(() => goal.target),
-              symbolSize: 12,
+              symbol: 'rect',
+              symbolSize: [14, 1.5],
               itemStyle: { color: c.muted },
             },
             {
               type: 'scatter',
-              data: shown.map((v, i) => (i === last ? { value: v, symbolSize: 14 } : v)),
-              symbolSize: 12,
+              data: shown,
+              symbolSize: 7,
               itemStyle: { color: c.accent },
               z: 3,
             },
-            ...(last >= 0 ? halo(shown[last] ?? 0) : []),
           ],
     };
   }, [buckets, goal, metric, year, theme, format, today]);

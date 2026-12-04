@@ -1,4 +1,5 @@
-/* Volume, Series and the Training log (OS-1002), as the app's: every selector under their own classes. */
+/* Volume, the streak and the Training log (OS-1002), drawn flat for the web (docs/web-redesign.md):
+   every selector under their own classes; the shared pieces are in progress.css. */
 
 /* --- shared ------------------------------------------------------------------------------------- */
 
@@ -10,42 +11,17 @@
 }
 
 .vfigs dt {
-  font-size: 13px;
+  font-size: var(--fs-label);
+  color: var(--muted);
 }
 
 .vfigs dd {
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.vchips.chips {
-  margin: 0 0 12px;
-  padding: 0;
-  flex-wrap: wrap;
-  overflow: visible;
-}
-
-.vchips .chip {
-  border: 1.5px solid var(--line);
-  background: var(--surface);
-  padding: 6px 12px;
-}
-
-.vchips .chip svg.i {
-  fill: currentColor;
-}
-
-/* Chosen: the accent, as every other chip (this file's background above would otherwise win). */
-.vchips .chip[aria-pressed='true'],
-.vchips .chip[aria-pressed='true']:hover {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-color: transparent;
+  font-weight: 600;
 }
 
 .vchart {
-  border-radius: 8px;
+  border-radius: var(--r-control);
 }
 
 .vchart:focus-visible {
@@ -53,189 +29,72 @@
   outline-offset: 2px;
 }
 
-/* --- the Volume card ------------------------------------------------------------------------------ */
+/* --- Progress's top: this week ------------------------------------------------------------------- */
 
-.vcard {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.vcard .vchips.chips {
-  margin: 0;
-}
-
-.vcard .ph {
-  margin: 0;
-}
-
-.vcard .ph h2 {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.vsub {
-  margin: 4px 0 0;
-  font-size: 13px;
-}
-
-.vmore {
-  display: block;
-  text-align: center;
-  padding: 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--bg);
+/* The streak: a figure that opens its month. */
+.pfigs dd .pstreak,
+.pfigs dd .pstreak:hover:not(:disabled) {
+  font-size: var(--fs-title);
+  font-weight: 600;
   color: var(--fg);
-  font-size: 14px;
-  font-weight: 700;
   text-decoration: none;
 }
 
-.vmore:hover {
-  background: var(--surface-2);
+.pfigs dd .pstreak:hover:not(:disabled) {
+  color: var(--accent);
 }
 
 /* --- the Volume page ------------------------------------------------------------------------------ */
 
-.vlayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-
-.vlayout .panel {
-  margin: 0;
-}
-
-@media (min-width: 1024px) {
-  .vlayout {
-    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-    align-items: start;
-  }
-}
-
-.vmain {
-  display: grid;
-  gap: 10px;
-}
-
-.vlabel {
-  font-size: 15px;
-  font-weight: 700;
-  margin: 0;
-}
-
-.vtotals {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.vtotals .end {
-  text-align: right;
-}
-
-.vtotals .note {
-  margin: 2px 0 0;
-  display: flex;
+/* The sport, as a select that opens its dialog. */
+.vpick {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 9px 8px 9px 12px;
 }
 
-.vtotals .end .note {
-  justify-content: flex-end;
-}
-
-.vbig {
-  font-size: 30px;
-  font-weight: 800;
-}
-
-.vbig.small {
-  font-size: 22px;
+.vpick svg.i {
+  width: 18px;
+  height: 18px;
+  fill: var(--muted);
 }
 
 .vchange {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--fg);
-}
-
-.vchange.up {
-  color: var(--form-positive);
-}
-
-.vdot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dot);
+  font-weight: 600;
 }
 
 /* The box over the chart: what the pointer last read, a click away from its activities. */
 .vreadout {
-  min-height: 58px;
+  min-height: 44px;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
 }
 
 .vbox,
 .vbox:hover:not(:disabled) {
   display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 16px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 4px 6px 10px;
   text-align: left;
 }
 
-.vbox span {
-  display: grid;
-}
-
 .vbox b {
-  font-size: 18px;
+  font-weight: 600;
 }
 
 .vbox small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 
 .vbox svg.i {
+  align-self: center;
+  width: 18px;
+  height: 18px;
   fill: var(--muted);
-}
-
-.vranges {
-  display: flex;
-  gap: 6px;
-}
-
-.vranges button {
-  flex: 1;
-  border: 0;
-  border-radius: 999px;
-  padding: 8px 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.vranges button[aria-checked='true'],
-.vranges button[aria-checked='true']:hover {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-
-.vside {
-  display: grid;
-  gap: 14px;
 }
 
 .vcompare {
@@ -244,69 +103,21 @@
   gap: 8px;
 }
 
-.vcomparebtn,
-.vcomparebtn:hover:not(:disabled) {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 11px 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--bg);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.vcomparebtn:hover:not(:disabled) {
-  background: var(--surface-2);
-}
-
-.vcomparebtn svg.i {
-  fill: currentColor;
-}
-
-.vswatch {
-  width: 22px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--fatigue);
-}
-
 .vcompare .iconbtn {
-  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
 }
 
 .vcompare .iconbtn svg.i {
+  width: 18px;
+  height: 18px;
   fill: currentColor;
 }
 
-.vglance {
-  display: grid;
-  gap: 10px;
-}
-
-.vglance h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.vglance h2 svg.i {
-  fill: currentColor;
-}
-
-.vglance p {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-/* The dialogs' lists of choices (sport, comparison): a row each, the chosen one in the accent. */
+/* The dialogs' lists of choices (sport, comparison): a row each, the chosen one marked. */
 .vchoices {
   display: grid;
 }
@@ -315,13 +126,14 @@
 .vchoices button:hover:not(:disabled) {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   padding: 12px 4px;
   border: 0;
-  border-radius: 8px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
   background: transparent;
   text-align: left;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 
 .vchoices button:hover:not(:disabled) {
@@ -335,28 +147,24 @@
 
 .vchoices small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 
 .vchoices svg.i {
-  fill: currentColor;
-  width: 24px;
-  height: 24px;
+  fill: var(--accent);
+  width: 20px;
+  height: 20px;
 }
 
-.vchoices.sports button[aria-checked='true'] {
-  color: var(--accent);
-}
-
-.vchoices.sports button[aria-checked='true'] small {
-  color: inherit;
+.vchoices button[aria-checked='true'] {
+  font-weight: 600;
 }
 
 .vradio {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  border: 2px solid var(--fg);
+  border: 1px solid var(--muted);
   display: grid;
   place-items: center;
 }
@@ -367,8 +175,8 @@
 
 .vchoices button[aria-checked='true'] .vradio::after {
   content: '';
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -376,32 +184,29 @@
 .vsearch {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  margin-bottom: 6px;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  margin-bottom: 8px;
 }
 
 .vsearch svg.i {
   fill: var(--muted);
 }
 
-.vsearch input {
+.vsearch input,
+.vsearch input:hover {
   flex: 1;
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--fg);
-  font: inherit;
-  padding: 11px 0;
+  padding: 9px 0;
   outline: none;
 }
 
 .vbuckettotals {
-  background: var(--bg);
-  border-radius: 10px;
-  padding: 14px 16px;
+  padding-bottom: 14px;
 }
 
 .vacts {
@@ -413,14 +218,10 @@
 .vacts a {
   display: grid;
   gap: 10px;
-  padding: 14px 4px;
+  padding: var(--row-pad) 0;
   color: var(--fg);
   text-decoration: none;
-  border-bottom: 1px solid var(--line);
-}
-
-.vacts li:last-child a {
-  border-bottom: 0;
+  border-top: 1px solid var(--line);
 }
 
 .vacts a:hover b {
@@ -430,7 +231,6 @@
 .vacthead {
   display: flex;
   align-items: center;
-  gap: 12px;
 }
 
 .vacthead > span:last-child {
@@ -442,88 +242,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 600;
 }
 
 .vacthead small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 
-/* --- Series ------------------------------------------------------------------------------------- */
-
-.vseries {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-
-/* The flame and its weeks let the press through to the card's button below them. */
-.vseries .vflamebox {
-  pointer-events: none;
-}
-
-.vseries .ph svg.i {
-  fill: var(--muted);
-}
-
-/* The title's button stretches over the card, so the whole card opens the month. */
-.vstretch,
-.vstretch:hover:not(:disabled) {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-
-.vstretch::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius);
-}
-
-.vstretch:focus-visible {
-  outline: none;
-}
-
-.vstretch:focus-visible::after {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.vflamebox {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  color: var(--accent);
-  font-size: 18px;
-}
-
-.vflame {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-
-.vflame svg {
-  position: absolute;
-  inset: 0;
-  fill: var(--accent);
-}
-
-.vflame b {
-  position: relative;
-  top: 0.35em;
-  color: var(--accent-fg);
-  font-weight: 800;
-  line-height: 1;
-}
+/* --- the streak's month (a dialog) -------------------------------------------------------------- */
 
 .modal.vmonthmodal {
   width: min(520px, calc(100vw - 32px));
@@ -543,8 +270,8 @@
 .vmonthhead h3 {
   flex: 1;
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 .vmonthhead h3::first-letter {
@@ -552,14 +279,17 @@
 }
 
 .vmonthhead .iconbtn {
-  background: transparent;
-  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
 }
 
 .vmonthhead .iconbtn svg.i {
   fill: currentColor;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
 }
 
 .vmonthhead .iconbtn:disabled {
@@ -571,13 +301,14 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr)) 52px;
   align-items: center;
-  height: 50px;
+  height: 46px;
 }
 
 .vweek.head {
   height: auto;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: var(--fs-label);
+  color: var(--muted);
 }
 
 .vweek > span {
@@ -587,60 +318,47 @@
 
 .vday {
   position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-control);
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: var(--fs-small);
   color: var(--fg);
 }
 
-.vday.out {
+.vday.out,
+.vday.ahead {
   color: var(--muted);
 }
 
-.vday.past {
-  background: var(--surface-2);
-}
-
-.vday.ahead {
-  border: 1.5px solid var(--line);
-}
-
 .vday.today {
-  border: 2px solid var(--fg);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .vday.done {
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--surface-2);
   text-decoration: none;
 }
 
-.vday.done.today {
-  border-color: var(--accent);
-}
-
 .vday.done svg.i {
-  fill: currentColor;
-  width: 22px;
-  height: 22px;
+  fill: var(--fg);
+  width: 20px;
+  height: 20px;
 }
 
-.vday.done:hover {
-  background: color-mix(in srgb, var(--fg) 80%, var(--accent));
+.vday.done:hover svg.i {
+  fill: var(--accent);
 }
 
 .vplus {
   position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 12px;
-  height: 12px;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--fg);
-  border: 2px solid var(--surface);
 }
 
 .vmark {
@@ -648,41 +366,34 @@
   height: 100%;
 }
 
+/* The streak: a band through its weeks, in the second surface. */
 .vband {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 14px;
+  right: 14px;
   top: 4px;
   bottom: 4px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  background: var(--surface-2);
 }
 
 .vband.up {
   top: 0;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
 }
 
 .vband.down {
   bottom: 0;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
 }
 
-.vmark > .vflame,
 .vmark > .vtick {
   position: relative;
 }
 
 .vtick {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-fg);
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
+  color: var(--fg);
 }
 
 .vtick svg.i {
@@ -691,197 +402,115 @@
   height: 18px;
 }
 
-.vtick.empty {
-  background: transparent;
-  border: 2px solid var(--line);
-}
-
-/* --- the Training log card ----------------------------------------------------------------------- */
-
-.vlogcard {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.vtick.current {
+  font-size: var(--fs-small);
+  font-weight: 600;
   color: var(--fg);
-  text-decoration: none;
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
-.vlogcard .ph {
-  margin: 0;
-  flex-wrap: nowrap;
+.vtick.empty::after {
+  content: '·';
+  color: var(--muted);
 }
 
-.vlogcard .ph h2 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
+/* --- the Training log page: a grid of weeks ----------------------------------------------------- */
 
-.vlogcard .ph h2 svg.i {
-  fill: var(--accent);
-}
-
-.vlogcard .ph > svg.i {
-  fill: var(--muted);
-}
-
-.vline {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
-}
-
-.vdots {
-  display: flex;
-  height: 28px;
-  align-items: center;
-}
-
-.vdots > span {
-  flex: 1;
+.vlogpage .titlebar .iconbtn {
   display: grid;
   place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
 }
-
-.vdots i {
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.vdots i.on {
-  background: var(--dot);
-}
-
-.vdots i.today {
-  background: transparent;
-  border: 2px solid var(--muted);
-}
-
-/* --- the Training log page ----------------------------------------------------------------------- */
 
 .vlogpage .titlebar .iconbtn svg.i {
+  width: 20px;
+  height: 20px;
   fill: currentColor;
 }
 
-.vlogpage .titlebar a.iconbtn {
-  display: grid;
-  place-items: center;
-}
-
-.vfilters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-bottom: 14px;
-}
-
-.vfilters > div {
-  display: grid;
-  gap: 4px;
-  min-width: 180px;
-  flex: 1;
-  max-width: 280px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .vlog {
-  padding-top: 0;
+  overflow-x: auto;
+}
+
+.vgrid {
+  min-width: 860px;
+  border-bottom: 1px solid var(--line);
+}
+
+.vrow {
+  display: grid;
+  grid-template-columns: 130px repeat(7, minmax(84px, 1fr)) 110px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 44px;
+}
+
+.vrow > * {
+  min-width: 0;
+  padding: var(--row-pad) 10px;
 }
 
 .vletters {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding: 10px 0;
-  background: var(--surface);
-  text-align: center;
-  font-size: 13px;
-  border-bottom: 1px solid var(--line);
+  border-top: 0;
+  background: var(--canvas);
+  font-size: var(--fs-label);
+  color: var(--muted);
 }
 
-.vrow {
-  height: 124px;
-  display: flex;
-  flex-direction: column;
-  padding-top: 14px;
-  border-bottom: 1px solid var(--line);
-  scroll-margin-top: 48px;
+.vletters > * {
+  padding-block: 8px;
 }
 
-.vrow:last-child {
-  border-bottom: 0;
+.vletters > :last-child,
+.vtotal {
+  text-align: right;
 }
 
-.vrowhead {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
+.vweekname {
+  font-size: var(--fs-small);
+  color: var(--muted);
 }
 
-.vbubbles {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+.vtotal {
+  font-weight: 600;
 }
 
-.vcell {
-  position: relative;
-  display: grid;
-  place-items: center;
+.vcell.today {
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 
-.vbubble,
-.vbubble:hover:not(:disabled) {
-  position: relative;
-  display: grid;
-  place-items: center;
+.vlday,
+.vlday:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--dot);
-  color: white;
-  font-size: 11px;
+  background: none;
+  font-size: var(--fs-small);
+  text-align: left;
 }
 
-.vbubble:hover:not(:disabled) {
-  filter: brightness(1.1);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 35%, transparent);
+.vlday b {
+  font-weight: 600;
 }
 
-.vbubble.several {
-  color: var(--bg);
+.vlday small {
+  margin-left: 4px;
+  color: var(--muted);
 }
 
-.vbubble b {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 20px;
-  height: 20px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 11px;
+.vlday:hover b {
+  color: var(--accent);
 }
 
-.vspeck {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.vtoday {
-  position: absolute;
-  bottom: 6px;
-  font-size: 11px;
+.vrest {
+  color: var(--muted);
 }
 
 .vdaylist {
@@ -893,23 +522,15 @@
 .vdaylist a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
   color: var(--fg);
   text-decoration: none;
-  font-size: 14px;
 }
 
 .vdaylist a:hover span {
   color: var(--accent);
-}
-
-.vdaylist i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--dot);
-  flex: none;
 }
 
 .vdaylist span {
@@ -922,12 +543,13 @@
 
 .vdaylist small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 
 .vmonths h3 {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--muted);
   margin: 12px 0 8px;
 }
 
@@ -943,5 +565,4 @@
 
 .vmonths button {
   text-align: left;
-  padding: 10px 12px;
 }

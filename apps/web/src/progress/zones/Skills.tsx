@@ -1,9 +1,9 @@
 /**
- * Skills on Progress (OS-1004), as the app's and Strava's: the radar of a rider's best power over twelve
- * durations, each on the nine-level scale, ringed by sprint, attack and climb in their colours, the last
- * eight weeks over all time. The card shows the strongest skill beside the small radar; the page the
- * radar in full with each duration's watts (a click opens its nine levels for the rider's weight in a
- * dialog) and each skill's level, unfolding to its durations.
+ * Skills on Progress (OS-1004), as the app's and Strava's, drawn flat for the web
+ * (docs/web-redesign.md): a rider's best power over twelve durations as a power curve (the last eight
+ * weeks in the accent over all time in the muted colour, or all time alone), the same watts in a table
+ * (a click opens the duration's nine levels for the rider's weight in a dialog) and each skill's level
+ * as a thin bar, unfolding to its durations. The row on Progress shows the strongest skill.
  */
 import {
   DURATIONS,
@@ -12,221 +12,47 @@ import {
   levelAt,
   levelName,
   levelWatts,
-  RADAR_COLOURS,
-  radialShare,
-  SEGMENT_WIDTHS,
-  segments,
-  SKILL_COLOURS,
-  SKILL_TEXT,
   SKILLS,
   skillLevel,
-  skillOf,
   strongest,
   type MessageKey,
   type Skill,
 } from '@zankup/core';
-import { useId, useState } from 'react';
-import { Link } from 'react-router';
+import { useMemo, useState } from 'react';
 
+import { EChart } from '../../charts/EChart';
 import { Modal } from '../../detail/Tools';
 import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { Bone, CardSkeleton, Pulse } from '../../Skeleton';
-import { CardTitle, InfoTip } from '../../ui';
+import { Bone, ChartSkeleton, Pulse } from '../../Skeleton';
+import { useResolvedTheme } from '../../theme';
+import { InfoTip } from '../../ui';
+import { palette } from '../fitness/data';
+import { IndicatorRow, IndicatorSkeleton } from '../rows';
 import { useSkills } from './data';
 
 type Span = 'recent' | 'all';
-type Shape = { bests: Map<number, number>; colour: string; weight: number; dots?: boolean };
 
 const levelLabel = (level: number) => t(`progress.level.${level}` as MessageKey);
 const watts = (w: number) => `${Math.round(w).toLocaleString(locale)} W`;
 
-/**
- * The radar, drawn in SVG as the app's: rings for the levels (spaced as the level bar's segments), a
- * spoke per duration, the skills round it as a coloured ring with each duration written along it, and
- * one or two shapes. With labels, each duration's watts outside the ring, underlined, as buttons.
- */
-function SkillsRadar({
-  shapes,
-  labels = true,
-  onPick,
-}: {
-  /** Each shape's best power by duration and its colour, the first drawn first (under). */
-  shapes: Shape[];
-  labels?: boolean;
-  onPick?: (duration: number) => void;
-}) {
-  const id = useId();
-  const [hover, setHover] = useState<number | null>(null);
-  const size = 400;
-  const centre = size / 2;
-  const band = labels ? size * 0.042 : size * 0.06;
-  // With labels the ring leaves room round it for the watts (as Strava's, about a third of the width).
-  const outer = labels ? size * 0.33 : size / 2 - band / 2 - 1;
-  const inner = outer - band / 2 - 3;
-  const step = (Math.PI * 2) / DURATIONS.length;
-  const angle = (i: number) => -Math.PI / 2 + i * step;
-  const at = (i: number, r: number) => ({
-    x: centre + r * Math.cos(angle(i)),
-    y: centre + r * Math.sin(angle(i)),
-  });
-  const point = (s: Shape, i: number) => {
-    const d = DURATIONS[i] ?? 0;
-    return at(i, inner * radialShare(levelAt(s.bests.get(d) ?? 0, d, s.weight)));
-  };
-  const polygon = (s: Shape) =>
-    DURATIONS.map((_, i) => {
-      const p = point(s, i);
-      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    }).join(' ');
-  const arcPoint = (a: number, r: number) =>
-    `${(centre + r * Math.cos(a)).toFixed(2)} ${(centre + r * Math.sin(a)).toFixed(2)}`;
-  const arc = (from: number, to: number) => {
-    const gap = 0.014;
-    const a0 = angle(from) - step / 2 + gap;
-    const a1 = angle(to) + step / 2 - gap;
-    return `M${arcPoint(a0, outer)}A${outer} ${outer} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${arcPoint(a1, outer)}`;
-  };
-  const fontSize = band * 0.68;
-  // Each duration's words along the ring, centred on its spoke: clockwise on the top half; on the
-  // bottom half the other way round, so they read upright.
-  const labelPath = (i: number) => {
-    const a = angle(i);
-    const below = Math.sin(a) > 0.05;
-    const r = below ? outer + fontSize * 0.35 : outer - fontSize * 0.35;
-    const [s, e] = below ? [a + step / 2, a - step / 2] : [a - step / 2, a + step / 2];
-    return `M${arcPoint(s, r)}A${r} ${r} 0 0 ${below ? 0 : 1} ${arcPoint(e, r)}`;
-  };
-  const top = shapes.at(-1);
-  return (
-    <div className={`pk-radar${labels ? ' big' : ''}`}>
-      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        {Array.from({ length: LEVELS }, (_, k) => (
-          <circle key={k} className="pk-grid" cx={centre} cy={centre} r={inner * radialShare(k + 1)} />
-        ))}
-        {DURATIONS.map((_, i) => {
-          const p = at(i, inner);
-          return (
-            <line
-              key={i}
-              className={`pk-grid${hover === i ? ' on' : ''}`}
-              x1={centre}
-              y1={centre}
-              x2={p.x}
-              y2={p.y}
-            />
-          );
-        })}
-        {SKILLS.map(({ skill, durations }, k) => {
-          // Where the skill's first spoke is: after the durations of the skills before it.
-          const from = SKILLS.slice(0, k).reduce((n, x) => n + x.durations.length, 0);
-          return (
-            <path
-              key={skill}
-              d={arc(from, from + durations.length - 1)}
-              fill="none"
-              strokeWidth={band}
-              stroke={SKILL_COLOURS[skill]}
-            />
-          );
-        })}
-        {labels &&
-          DURATIONS.map((d, i) => (
-            <g key={d}>
-              <path id={`${id}-l${i}`} d={labelPath(i)} fill="none" />
-              <text fontSize={fontSize} className="pk-ringtext" fill={SKILL_TEXT[skillOf(i)]}>
-                <textPath href={`#${id}-l${i}`} startOffset="50%" textAnchor="middle">
-                  {durationLabel(d)}
-                </textPath>
-              </text>
-            </g>
-          ))}
-        {shapes.map((s) => (
-          <polygon key={s.colour} className="pk-shape" points={polygon(s)} fill={s.colour} />
-        ))}
-        {top?.dots &&
-          DURATIONS.map((_, i) => {
-            const p = point(top, i);
-            return <circle key={i} className="pk-dot" cx={p.x} cy={p.y} r={labels ? 3 : 1.5} />;
-          })}
-      </svg>
-      {labels &&
-        DURATIONS.map((d, i) => {
-          const p = at(i, outer + band / 2 + size * 0.075);
-          const w = top?.bests.get(d);
-          const level = w && top ? levelName(levelAt(w, d, top.weight)) : null;
-          return (
-            <button
-              key={d}
-              type="button"
-              className={`pk-watts num${w ? ' set' : ''}`}
-              style={{ left: `${(p.x / size) * 100}%`, top: `${(p.y / size) * 100}%` }}
-              aria-label={`${durationLabel(d)}: ${w ? watts(w) : '–'}`}
-              title={`${durationLabel(d)}${w ? ` · ${watts(w)}` : ''}${level ? ` · ${levelLabel(level)}` : ''}`}
-              disabled={!onPick}
-              onClick={() => onPick?.(d)}
-              onPointerEnter={() => setHover(i)}
-              onPointerLeave={() => setHover(null)}
-              onFocus={() => setHover(i)}
-              onBlur={() => setHover(null)}
-            >
-              {w ? watts(w) : '–'}
-            </button>
-          );
-        })}
-    </div>
-  );
-}
-
-function Legend({ spans }: { spans: readonly Span[] }) {
-  return (
-    <ul className="pk-legend">
-      {spans.map((s) => (
-        <li key={s}>
-          <i style={{ background: RADAR_COLOURS[s] }} />
-          {t(`progress.skillSpan.${s}`)}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function SkillsCard() {
   const skills = useSkills();
-  if (skills.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
+  if (skills.isPending) return <IndicatorSkeleton />;
   const best = strongest(skills.recent, skills.weight);
   return (
-    <Link to="/progress/skills" className="panel pk-card tap">
-      <CardTitle right={<MaterialIcon name="chevron_right" />}>
-        <MaterialIcon name="bolt" />
-        {t('progress.skills')}
-      </CardTitle>
-      {!best ? (
-        <p className="note">{t('progress.noSkills')}</p>
-      ) : (
-        <div className="pk-cardbody">
-          <div>
-            <span>
-              {t(`progress.skill.${best.skill}`)} · {durationLabel(best.duration)}
-            </span>
-            <b className="num pk-figure">{watts(best.watts)}</b>
-            <Legend spans={['recent', 'all']} />
-          </div>
-          <SkillsRadar
-            labels={false}
-            shapes={[
-              { bests: skills.all, colour: RADAR_COLOURS.all, weight: skills.weight },
-              { bests: skills.recent, colour: RADAR_COLOURS.recent, weight: skills.weight },
-            ]}
-          />
-        </div>
-      )}
-    </Link>
+    <IndicatorRow
+      to="/progress/skills"
+      name={t('progress.skills')}
+      note={best ? t('progress.last8Weeks') : t('progress.noSkills')}
+      value={best ? watts(best.watts) : '–'}
+      change={best ? `${t(`progress.skill.${best.skill}`)} · ${durationLabel(best.duration)}` : undefined}
+      values={DURATIONS.flatMap((d) => {
+        const w = skills.recent.get(d);
+        return w ? [w] : [];
+      })}
+      label={`${t('progress.skills')}${best ? `: ${watts(best.watts)}` : ''}`}
+    />
   );
 }
 
@@ -235,7 +61,6 @@ function SpanSwitch({ span, onChange }: { span: Span; onChange: (span: Span) => 
     <div className="seg pk-span" role="group" aria-label={t('progress.skills')}>
       {(['recent', 'all'] as const).map((s) => (
         <button key={s} type="button" aria-pressed={s === span} onClick={() => onChange(s)}>
-          {s === span && <MaterialIcon name="check" />}
           {t(`progress.skillSpan.${s}`)}
         </button>
       ))}
@@ -243,16 +68,122 @@ function SpanSwitch({ span, onChange }: { span: Span; onChange: (span: Span) => 
   );
 }
 
-/** Nine segments, narrower towards the top, filled up to the level. */
-function LevelBar({ level, colour, thin = false }: { level: number; colour: string; thin?: boolean }) {
+/**
+ * The power curve: the best watts at each duration, one point per duration evenly spaced (15 s to 1 h),
+ * the span shown in the accent and, for the last eight weeks, all time behind it in the muted colour.
+ */
+function PowerCurve({ shown, behind }: { shown: Map<number, number>; behind: Map<number, number> | null }) {
+  const theme = useResolvedTheme();
+  const option = useMemo(() => {
+    const c = palette(theme);
+    const line = (bests: Map<number, number>) => DURATIONS.map((d) => bests.get(d) ?? null);
+    return {
+      grid: { left: 8, right: 56, top: 14, bottom: 26 },
+      tooltip: {
+        trigger: 'axis',
+        valueFormatter: (v: number | null) => (v == null ? '–' : watts(v)),
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: DURATIONS.map((d) => durationLabel(d)),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: c.muted, fontSize: 12 },
+      },
+      yAxis: {
+        type: 'value',
+        position: 'right',
+        scale: true,
+        splitNumber: 2,
+        axisLabel: { color: c.muted, fontSize: 12, formatter: (v: number) => watts(v) },
+        splitLine: { lineStyle: { color: c.line } },
+      },
+      series: [
+        ...(behind
+          ? [
+              {
+                id: 'all',
+                name: t('progress.skillSpan.all'),
+                type: 'line',
+                data: line(behind),
+                symbol: 'none',
+                lineStyle: { color: c.muted, width: 1.5 },
+              },
+            ]
+          : []),
+        {
+          id: 'shown',
+          name: t(`progress.skillSpan.${behind ? 'recent' : 'all'}`),
+          type: 'line',
+          data: line(shown),
+          symbol: 'circle',
+          symbolSize: 6,
+          showSymbol: false,
+          lineStyle: { color: c.accent, width: 1.5 },
+          itemStyle: { color: c.accent },
+        },
+      ],
+    };
+  }, [theme, shown, behind]);
+  const first = DURATIONS[0] ?? 0;
+  const last = DURATIONS.at(-1) ?? 0;
   return (
-    <span className={`pk-bar${thin ? ' thin' : ''}`} aria-hidden="true">
-      {segments(level).map((fill, i) => (
-        <span key={i} style={{ flexGrow: SEGMENT_WIDTHS[i] }}>
-          <i style={{ width: `${fill * 100}%`, background: colour }} />
-        </span>
-      ))}
-    </span>
+    <EChart
+      option={option}
+      theme={theme}
+      height={220}
+      className="pk-curve"
+      summary={`${t('progress.powerCurve')}: ${durationLabel(first)} ${shown.get(first) ? watts(shown.get(first) ?? 0) : '–'} → ${durationLabel(last)} ${shown.get(last) ? watts(shown.get(last) ?? 0) : '–'}`}
+    />
+  );
+}
+
+/** Each duration's watts, six to a table; a duration opens its levels. */
+function PowerTable({
+  durations,
+  bests,
+  onPick,
+}: {
+  durations: readonly number[];
+  bests: Map<number, number>;
+  onPick: (duration: number) => void;
+}) {
+  return (
+    <div className="pscroll">
+      <table className="pk-table">
+        <thead>
+          <tr>
+            <th>{t('progress.duration')}</th>
+            {durations.map((d) => (
+              <th key={d} className="num">
+                {durationLabel(d)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="note">{t('progress.power')}</td>
+            {durations.map((d) => {
+              const w = bests.get(d);
+              return (
+                <td key={d} className="num">
+                  <button
+                    type="button"
+                    className="link pk-watts"
+                    aria-label={`${durationLabel(d)}: ${w ? watts(w) : '–'}`}
+                    onClick={() => onPick(d)}
+                  >
+                    {w ? watts(w) : '–'}
+                  </button>
+                </td>
+              );
+            })}
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -260,79 +191,82 @@ export function SkillsPage() {
   const skills = useSkills();
   const [span, setSpan] = useState<Span>('recent');
   const [open, setOpen] = useState<Skill | null>(null);
-  // The duration whose levels are open (clicking its watts on the radar), as Strava's.
+  // The duration whose levels are open (clicking its watts), as Strava's.
   const [picked, setPicked] = useState<number | null>(null);
   const bests = span === 'recent' ? skills.recent : skills.all;
-  const shapes: Shape[] = [
-    { bests: skills.all, colour: RADAR_COLOURS.all, weight: skills.weight },
-    ...(span === 'recent'
-      ? [{ bests: skills.recent, colour: RADAR_COLOURS.recent, weight: skills.weight, dots: true }]
-      : []),
-  ];
+  const half = Math.ceil(DURATIONS.length / 2);
 
   return (
     <section className="page pk-page">
       <div className="titlebar">
         <h1>{t('progress.skills')}</h1>
-        <InfoTip text={t('progress.skillsInfo')} />
+        <div className="pactions">
+          <SpanSwitch span={span} onChange={setSpan} />
+          <InfoTip text={t('progress.skillsInfo')} />
+        </div>
       </div>
-      <div className="pk-layout">
-        <div className="panel pk-chart">
+      <div className="ptwo">
+        <section aria-labelledby="pk-curve">
+          <h2 id="pk-curve">{t('progress.powerCurve')}</h2>
           {skills.isPending ? (
             <Pulse>
-              <Bone height={360} radius={180} />
+              <ChartSkeleton height={220} />
+              <Bone height={80} style={{ marginTop: 16 }} />
             </Pulse>
           ) : (
-            <SkillsRadar shapes={shapes} onPick={setPicked} />
+            <>
+              <PowerCurve shown={bests} behind={span === 'recent' ? skills.all : null} />
+              <div className="pk-tables">
+                <PowerTable durations={DURATIONS.slice(0, half)} bests={bests} onPick={setPicked} />
+                <PowerTable durations={DURATIONS.slice(half)} bests={bests} onPick={setPicked} />
+              </div>
+            </>
           )}
-          <Legend spans={span === 'recent' ? ['recent', 'all'] : ['all']} />
           {!skills.hasWeight && !skills.isPending && (
-            <p className="note">{t('progress.skillsNoWeight', { kg: skills.weight })}</p>
+            <p className="pfoot">{t('progress.skillsNoWeight', { kg: skills.weight })}</p>
           )}
-        </div>
-        <div className="panel pk-skills">
-          <SpanSwitch span={span} onChange={setSpan} />
-          {SKILLS.map(({ skill, durations }) => {
-            const levels = durations.map((d) => levelAt(bests.get(d) ?? 0, d, skills.weight));
-            const level = skillLevel(levels);
-            const unfolded = open === skill;
-            const colour = SKILL_COLOURS[skill];
-            return (
-              <div key={skill} className="pk-skill">
-                <button
-                  type="button"
-                  aria-expanded={unfolded}
-                  onClick={() => setOpen(unfolded ? null : skill)}
-                >
-                  <span className="pk-skillhead">
-                    <span>
-                      <b>{t(`progress.skill.${skill}`)}</b>
-                      <small className="note">
-                        {level > 0
-                          ? `${levelLabel(levelName(level))} · ${t('progress.levelN', { level: levelName(level) })}`
-                          : t('progress.noLevel')}
-                      </small>
+        </section>
+        <aside aria-labelledby="pk-levels">
+          <h2 id="pk-levels">{t('progress.levels')}</h2>
+          <div className="hrows">
+            {SKILLS.map(({ skill, durations }) => {
+              const levels = durations.map((d) => levelAt(bests.get(d) ?? 0, d, skills.weight));
+              const level = skillLevel(levels);
+              const unfolded = open === skill;
+              return (
+                <div key={skill} className="pk-skill">
+                  <button
+                    type="button"
+                    className="hrow pk-skillrow"
+                    aria-expanded={unfolded}
+                    onClick={() => setOpen(unfolded ? null : skill)}
+                  >
+                    <b>{t(`progress.skill.${skill}`)}</b>
+                    <span className="note">
+                      {level > 0
+                        ? `${levelLabel(levelName(level))} · ${t('progress.levelN', { level: levelName(level) })}`
+                        : t('progress.noLevel')}
                     </span>
                     <MaterialIcon name={unfolded ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
-                  </span>
-                  <LevelBar level={level} colour={colour} />
-                </button>
-                {unfolded && (
-                  <ul className="pk-durations">
-                    {durations.map((d, i) => (
-                      <li key={d}>
-                        <span>{durationLabel(d)}</span>
-                        <span className="num">{bests.get(d) ? watts(bests.get(d) ?? 0) : '–'}</span>
-                        <LevelBar level={levels[i] ?? 0} colour={colour} thin />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-          <p className="note">{t('progress.skillsScale', { levels: LEVELS })}</p>
-        </div>
+                    <LevelBar level={level} />
+                  </button>
+                  {unfolded && (
+                    <ul className="pk-durations">
+                      {durations.map((d, i) => (
+                        <li key={d}>
+                          <span>{durationLabel(d)}</span>
+                          <span className="num">{bests.get(d) ? watts(bests.get(d) ?? 0) : '–'}</span>
+                          <LevelBar level={levels[i] ?? 0} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="pfoot">{t('progress.skillsScale', { levels: LEVELS })}</p>
+        </aside>
       </div>
       {picked != null && (
         <Modal
@@ -350,6 +284,15 @@ export function SkillsPage() {
         </Modal>
       )}
     </section>
+  );
+}
+
+/** A level as a thin bar: the share of the nine levels reached, in the accent. */
+function LevelBar({ level }: { level: number }) {
+  return (
+    <span className="thinbar pk-bar" aria-hidden="true">
+      <i style={{ width: `${(Math.min(level, LEVELS) / LEVELS) * 100}%` }} />
+    </span>
   );
 }
 

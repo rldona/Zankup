@@ -2197,8 +2197,7 @@ a.button.block {
   text-transform: uppercase;
 }
 
-.estimate h3,
-.goal h3 {
+.estimate h3 {
   margin: 0 0 4px;
 }
 
@@ -2352,38 +2351,6 @@ button.panel.estimate.on {
 .predictions .charttitle {
   font-size: 14px;
   margin: 18px 0 4px;
-}
-
-.goal {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-
-.ring {
-  width: 74px;
-  height: 74px;
-  flex: none;
-}
-
-.ring circle {
-  fill: none;
-  stroke-width: 8;
-}
-
-.ring .track {
-  stroke: var(--surface-2);
-}
-
-.ring .fill {
-  stroke: var(--accent);
-  stroke-linecap: round;
-}
-
-.ring text {
-  fill: var(--fg);
-  font-size: 15px;
-  font-weight: 700;
 }
 
 .goalform {
@@ -5027,55 +4994,74 @@ button.danger svg.i {
   margin: 0;
 }
 
-/* Goals (OS-911), as the app's: the card opens its chart; side by side on a large screen. */
-.goalgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
+/* Goals (OS-911), drawn flat for the web (docs/web-redesign.md): a row per goal between hairlines, its
+   name and share over a thin bar, then its figures; the day-by-day chart open on a desktop, a tap away on
+   a phone. */
+.goallist {
+  border-bottom: 1px solid var(--line);
+}
+
+.goallist:empty {
+  border-bottom: 0;
 }
 
 .page.goals .titlebar {
-  margin-bottom: 34px;
+  margin-bottom: 28px;
 }
 
-.panel.goalcard {
-  margin: 0;
+.goalcard {
   display: grid;
-  gap: 12px;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
 }
 
 .goalhead {
   all: unset;
   display: grid;
-  gap: 16px;
+  gap: 12px;
   cursor: pointer;
 }
 
 .goalhead:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
-  border-radius: 8px;
+  border-radius: var(--r-control);
 }
 
 .goalrow {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
 }
 
-.goalbar {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface-2);
-  overflow: hidden;
+.goalrow b {
+  font-weight: 600;
 }
 
-.goalbar i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--accent);
+.goalbar.thinbar {
+  margin: 0;
+}
+
+.goalfigs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+}
+
+.goalfigs > span {
+  display: grid;
+}
+
+.goalfigs small {
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+.goalfigs b {
+  font-size: var(--fs-title);
+  font-weight: 600;
 }
 
 .goaltoggle {
@@ -5091,13 +5077,13 @@ button.danger svg.i {
   height: 20px;
 }
 
-.goalcard .actions button {
+.goalactions button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.goalcard .actions svg.i {
+.goalactions svg.i {
   width: 18px;
   height: 18px;
 }
@@ -5131,15 +5117,10 @@ button.danger svg.i {
   opacity: 0.7;
 }
 
-.goalplot .garea {
-  fill: var(--accent);
-  opacity: 0.35;
-}
-
 .goalplot .gline {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 3;
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
@@ -5199,12 +5180,6 @@ button.danger svg.i {
   flex-wrap: wrap;
   margin: 0;
   padding: 0;
-}
-
-@media (max-width: 600px) {
-  .goalgrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Stats (OS-912), as the app's: the period over everything, the cards two by two on a large screen. */
@@ -6422,18 +6397,6 @@ h1.greeting {
   margin: 6px 0 0;
 }
 
-/* Progress (OS-1001): its cards in one column on a phone, a grid from the desktop; Volume across the
-   top and Series beside the Training log, as the app. */
-.progress .pgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.progress .ppair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
 /* A card that opens something (Progress's, Home's activities, the Activities list): the same light
    shade under the pointer, and Android's ripple from where it is pressed (routes/Shell.tsx). */
 .tap {
@@ -6471,22 +6434,5 @@ h1.greeting {
 @media (prefers-reduced-motion: reduce) {
   .ripple {
     animation-duration: 1ms;
-  }
-}
-
-.progress .pgrid > .panel,
-.progress .pgrid > * > .panel,
-.progress .ppair > .panel {
-  /* Its padding and border inside the cell's height, or it overflows onto the card below. */
-  box-sizing: border-box;
-  height: 100%;
-  margin: 0;
-}
-@media (min-width: 1024px) {
-  .progress .pgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .progress .pwide {
-    grid-column: 1 / -1;
   }
 }
