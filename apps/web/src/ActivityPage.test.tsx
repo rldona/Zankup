@@ -264,7 +264,10 @@ describe('the training analysis page (OS-1007)', () => {
     // Over the third split (the last third of the chart).
     fireEvent.mouseMove(chart, { clientX: 250 });
     expect(box).toHaveTextContent('Split 3 · 5:15 /km · Zone 4 · Threshold');
-    const rows = screen.getAllByRole('row');
+    // The splits' table (the feed's list is in the page too, hidden): its header row, then one per split.
+    const list = document.querySelector('.analysislist');
+    if (!(list instanceof HTMLElement)) throw new Error('no splits');
+    const rows = within(list).getAllByRole('row').slice(1);
     expect(rows[2]).toHaveClass('on');
     expect(rows[0]).not.toHaveClass('on');
     // Leaving the chart goes back to the kept split; a click keeps the one under the pointer.
@@ -280,14 +283,15 @@ describe('the training analysis page (OS-1007)', () => {
 });
 
 describe('goals reached (OS-1008)', () => {
-  it('shows a capsule on the feed card and a banner above the Coach on the page', async () => {
+  it('shows a tag in the feed and a banner above the Coach on the page', async () => {
     mockActivity(RUN, {
       feed: [activitySummary({ ...RUN, goals_reached: [GOAL] })],
       context: context({ goals_reached: [GOAL] }),
     });
     const router = renderAt('/activities');
     const card = await screen.findByRole('link', { name: /Morning run/ });
-    expect(card).toHaveTextContent('Goal reached · Yearly: Distance goal · 1,000 km · Run');
+    const tag = within(card.closest('tr') as HTMLElement).getByText('Goal reached');
+    expect(tag).toHaveAttribute('title', 'Goal reached · Yearly: Distance goal · 1,000 km · Run');
 
     await userEvent.click(card);
     const banner = await screen.findByRole('link', { name: /Well done! You reached your goal/ });
