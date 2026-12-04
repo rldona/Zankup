@@ -24,8 +24,9 @@ test('sign in with password and code, then the feed', async ({ page }, info) => 
     .first()
     .click();
   await expect(page).toHaveURL(/\/activities/);
-  await expect(page.getByRole('link', { name: /Morning run/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Hill ride/ }).first()).toBeVisible();
+  const feed = page.locator('.feedcol');
+  await expect(feed.getByRole('link', { name: /Morning run/ })).toBeVisible();
+  await expect(feed.getByRole('link', { name: /Hill ride/ }).first()).toBeVisible();
   await expect(page.locator('.mhead').first()).toContainText('2026');
 });
 
@@ -113,27 +114,26 @@ test('the frame: tab bar on a phone, the rail from 600 px, one header, no sidewa
   }
 });
 
-test("Home in the app's order at every size, with This week as the app's", async ({ page }, info) => {
+test('Home: two columns on a desktop, stacked under that, with This week as a strip of days', async ({
+  page,
+}, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
+  const width = page.viewportSize()?.width ?? 0;
   await signIn(page, lang(info.project.name));
   await page.goto('/');
-  const top = async (key: string) =>
-    (await page.getByRole('heading', { name: w(key), exact: true }).boundingBox())?.y ?? -1;
-  await expect(page.getByRole('heading', { name: w('home.last7'), exact: true })).toBeVisible();
-  const [week, last7, metrics] = [
-    await top('week.title'),
-    await top('home.last7'),
-    await top('home.metrics'),
-  ];
-  // The last seven days close the page, below the metrics.
-  expect(week).toBeLessThan(metrics);
-  expect(metrics).toBeLessThan(last7);
-  // Monday's run with a dot for the ride, Tuesday's ride, then the days' numbers.
+  const box = async (key: string) => page.getByRole('heading', { name: w(key), exact: true }).boundingBox();
+  await expect(page.getByRole('heading', { name: w('home.today'), exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: w('latest.title'), exact: true })).toBeVisible();
+  const [week, last, today] = [await box('week.title'), await box('latest.title'), await box('home.today')];
+  // The last activity under the week; today beside them on a desktop, after them below that.
+  expect(week?.y ?? -1).toBeLessThan(last?.y ?? -1);
+  if (width >= 1200) expect(today?.x ?? 0).toBeGreaterThan((week?.x ?? 0) + (week?.width ?? 0));
+  else expect(last?.y ?? -1).toBeLessThan(today?.y ?? -1);
+  // Monday's run and ride, each its own link in the day's cell (the ride is on Tuesday too).
   const days = page.locator('.week .days');
-  await expect(days.getByRole('link', { name: /Morning run, Hill ride/ }).locator('.second')).toBeVisible();
-  // The days still to come without an activity show their number (on a Monday, Tuesday has the ride);
-  // on a Sunday none is left.
-  if (new Date().getDay() !== 0) await expect(days.locator('li.future span.dot').first()).toHaveText(/^\d+$/);
+  await expect(days.getByRole('link', { name: /Morning run$/ })).toBeVisible();
+  await expect(days.getByRole('link', { name: /Hill ride$/ }).first()).toBeVisible();
+  await expect(days.locator('li.today')).toHaveCount(1);
   await expect(page.getByRole('progressbar', { name: w('home.vsUsual') })).toBeVisible();
 });
 

@@ -331,7 +331,7 @@
   min-height: 24px;
   margin: 0 0 14px;
   padding: 16px;
-  border: 1px solid var(--card-line);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   /* A raised surface, not the text's colour: a white bar shouted on the dark theme. */
   background: var(--surface-2);

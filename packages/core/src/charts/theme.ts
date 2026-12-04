@@ -42,28 +42,62 @@ export function yearColours(years: number[], selected: number, theme: Theme): Ma
   return colours;
 }
 
-export function chartTheme(theme: Theme) {
+/** What a client may ask of the chart theme on top of the shared one. */
+export type ChartThemeOptions = {
+  /**
+   * The web's flat look (docs/web-redesign.md): 1.5 px lines without markers, at most three solid
+   * hairline gridlines, 12 px axis labels, a squarer tooltip, and the accent then a neutral as the
+   * first two series' colours. Off by default, so what other clients get does not change.
+   */
+  flat?: boolean;
+};
+
+export function chartTheme(theme: Theme, { flat = false }: ChartThemeOptions = {}) {
   const axis = {
     axisLine: { show: true, lineStyle: { color: theme.line } },
     axisTick: { show: false },
-    axisLabel: { color: theme.muted, fontSize: 11 },
-    splitLine: { show: true, lineStyle: { color: theme.line, type: 'dashed' as const } },
+    axisLabel: { color: theme.muted, fontSize: flat ? 12 : 11 },
+    splitLine: {
+      show: true,
+      lineStyle: { color: theme.line, type: flat ? ('solid' as const) : ('dashed' as const) },
+    },
+    ...(flat ? { splitNumber: 3 } : {}),
   };
+  const colours = seriesColours(theme);
   return {
-    color: seriesColours(theme),
+    color: flat ? [theme.accent, theme.muted, ...colours.slice(1)] : colours,
     backgroundColor: 'transparent',
     textStyle: { color: theme.fg, fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
     categoryAxis: { ...axis, splitLine: { show: false } },
-    valueAxis: axis,
+    valueAxis: flat ? { ...axis, axisLine: { show: false } } : axis,
     timeAxis: axis,
     tooltip: {
       backgroundColor: theme.surface,
       borderColor: theme.line,
       textStyle: { color: theme.fg, fontSize: 12 },
       axisPointer: { lineStyle: { color: theme.muted }, crossStyle: { color: theme.muted } },
+      ...(flat
+        ? {
+            borderWidth: 1,
+            padding: [6, 10],
+            extraCssText: 'border-radius:4px;box-shadow:none;font-variant-numeric:tabular-nums',
+          }
+        : {}),
     },
     legend: { textStyle: { color: theme.muted } },
     brush: { brushStyle: { color: alpha(theme.accent, 0.15), borderColor: theme.accent, borderWidth: 1 } },
+    ...(flat
+      ? {
+          line: {
+            lineStyle: { width: 1.5 },
+            symbol: 'circle',
+            symbolSize: 6,
+            showSymbol: false,
+            smooth: false,
+          },
+          bar: { itemStyle: { borderRadius: 0 } },
+        }
+      : {}),
   };
 }
 
