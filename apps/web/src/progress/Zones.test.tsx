@@ -115,10 +115,11 @@ describe('Progress: training zones, skills and best times (OS-1004)', () => {
     const skills = await screen.findByRole('link', { name: /Skills/ });
     expect(await within(skills).findByText('Sprint · 15 s')).toBeInTheDocument();
     expect(within(skills).getByText('880 W')).toBeInTheDocument();
-    const bests = await screen.findByRole('link', { name: /Best times/ });
+    const bests = await screen.findByRole('region', { name: 'Best times' });
     expect(await within(bests).findByText('40:05')).toBeInTheDocument();
     expect(within(bests).getByText('520 W')).toBeInTheDocument();
-    expect(within(bests).getByText('This year')).toBeInTheDocument();
+    expect(within(bests).getAllByText(/This year/)).not.toHaveLength(0);
+    expect(within(bests).getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/progress/bests');
   });
 
   it('opens the zones from their card, a run on pace', async () => {
@@ -149,7 +150,8 @@ describe('Progress: training zones, skills and best times (OS-1004)', () => {
   it('shows the 10 km record, the bests by year and the top 10', async () => {
     mockApi();
     open('/progress/bests');
-    expect(await screen.findByRole('heading', { name: '10 km', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Best times', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /10 km/, level: 2 })).toBeInTheDocument();
     expect(await screen.findAllByText('40:05')).not.toHaveLength(0);
     expect(screen.getByRole('region', { name: '2025' })).toHaveTextContent('43:30');
     await userEvent.click(screen.getByRole('tab', { name: 'Top 10' }));

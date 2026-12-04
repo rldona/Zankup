@@ -190,7 +190,7 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
   const width = page.viewportSize()?.width ?? 0;
   await signIn(page, lang(info.project.name));
 
-  // Stats: the calendar and the heatmap in the header; on a desktop the cards in rows of equal height.
+  // Stats: the calendar and the heatmap in the header; on a desktop the charts in a column beside the summary.
   await page.goto('/stats');
   const header = page.locator('.page.stats .titlebar');
   await expect(header.getByRole('link', { name: w('stats.calendar') })).toHaveAttribute(
@@ -202,11 +202,11 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
     '/stats/heatmap',
   );
   if (width >= 1200) {
-    const [a, b] = await page
-      .locator('.statgrid > .panel')
-      .evaluateAll((cards) => cards.slice(0, 2).map((c) => c.getBoundingClientRect()));
-    expect(a?.top).toBe(b?.top);
-    expect(a?.height).toBe(b?.height);
+    const [main, side] = await page
+      .locator('.statcols > div')
+      .evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect()));
+    expect(main?.top).toBe(side?.top);
+    expect(side?.left ?? 0).toBeGreaterThan(main?.right ?? 0);
   }
 
   // The Coach: the weekly report inside the conversation, the page's own top margin.
@@ -262,7 +262,7 @@ test('the rest of the screens: one way back each, and the heatmap filling the sc
     });
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
-  // The heatmap: the sports over a map that fills the rest of the screen, the routes counted at its foot.
+  // The heatmap: the sports in its header over a map that fills the rest of the screen.
   await page.goto('/stats/heatmap');
   await page
     .getByRole('group', { name: w('feed.sports') })
@@ -298,7 +298,7 @@ test('a screen opens at its top, and going back returns to where it was left', a
   await signIn(page, lang(info.project.name));
   await page.goto('/progress');
   const main = page.locator('main');
-  await expect(page.locator('main a.tap').first()).toBeVisible();
+  await expect(page.locator('main a.hrow').first()).toBeVisible();
   const top = () => main.evaluate((m) => m.scrollTop);
   const target = await main.evaluate((m) => {
     m.scrollTop = Math.min(400, m.scrollHeight - m.clientHeight);
@@ -306,7 +306,7 @@ test('a screen opens at its top, and going back returns to where it was left', a
   });
   expect(target).toBeGreaterThan(0);
   // A card lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
-  const card = page.locator('main a.tap[href="/progress/zones"]');
+  const card = page.locator('main a.hrow[href="/progress/zones"]');
   const open = () => card.evaluate((a: HTMLElement) => a.click());
   await open();
   await expect(page).toHaveURL(/\/progress\/zones$/);

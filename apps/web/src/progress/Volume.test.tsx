@@ -102,12 +102,12 @@ describe('Volume, Series and the Training log (OS-1002)', () => {
 
   it("shows this week's volume on the card and opens the detail page", async () => {
     const router = renderAt('/progress');
-    const card = (await screen.findByText('4h 17min')).closest('article') as HTMLElement;
+    const card = (await screen.findByText('4h 17min')).closest('section') as HTMLElement;
     expect(within(card).getByRole('heading', { name: 'This week' })).toBeInTheDocument();
     expect(within(card).getByText('28.97 km')).toBeInTheDocument();
     expect(within(card).getByText('Last 12 weeks')).toBeInTheDocument();
 
-    await userEvent.click(within(card).getByRole('button', { name: /Run/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Run' }));
     await userEvent.click(within(card).getByRole('link', { name: 'See your progress in more detail' }));
     expect(router.state.location.pathname).toBe('/progress/volume');
     expect(router.state.location.search).toBe('?sport=run');

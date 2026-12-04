@@ -16,48 +16,40 @@ import { ZankupMark } from '../Mark';
 
 type Sleep = NonNullable<HealthDay['sleep']>;
 
-const TRACK = 28;
-const LABEL = 22;
-const ROW = LABEL + 6 + TRACK + 14;
-const trackTop = (lane: number) => lane * ROW + LABEL + 6;
-
 /**
- * The score and the hours asleep, side by side, each with the band it falls in and whose figure it is
- * in its corner (OS-1011): Zankup's mark on the score (worked out here), the source's (`sourceMark`)
- * on the hours.
+ * The score and the hours asleep, side by side, each with the band it falls in as a note and whose
+ * figure it is beside its label (OS-1011): Zankup's mark on the score (worked out here), the source's
+ * (`sourceMark`) on the hours.
  */
 export function SleepTiles({ sleep, sourceMark }: { sleep: Sleep; sourceMark?: ReactNode }) {
   const asleep = sleep.asleep_s ?? 0;
   const band = sleep.score != null ? sleepScoreBand(sleep.score) : null;
   const length = sleepDurationBand(asleep);
   return (
-    <div className="sleeptiles">
-      <article className="panel sleeptile">
-        <p className="note">{t('health.score')}</p>
-        <p className="big num">{sleep.score ?? '–'}</p>
-        {band && (
-          <span className={`pill tone-${band === 'excellent' || band === 'good' ? 'good' : band}`}>
-            {t(`health.band.${band}`)}
-          </span>
-        )}
-        <ZankupMark label={t('health.zankupScore')} />
+    <div className="hfigs sleepfigs">
+      <article>
+        <p className="hlabel">
+          {t('health.score')}
+          <ZankupMark label={t('health.zankupScore')} />
+        </p>
+        <p className="hvalue num">{sleep.score ?? '–'}</p>
+        {band && <p className="hnote">{t(`health.band.${band}`)}</p>}
       </article>
-      <article className="panel sleeptile">
-        <p className="note">{t('health.duration')}</p>
-        <p className="big num">{formatHoursMinutes(asleep)}</p>
-        <span className={`pill tone-${length === 'met' ? 'good' : length === 'almost' ? 'fair' : 'poor'}`}>
-          {t(`health.goal.${length}` as MessageKey)}
-        </span>
-        {sourceMark}
+      <article>
+        <p className="hlabel">
+          {t('health.duration')}
+          {sourceMark}
+        </p>
+        <p className="hvalue num">{formatHoursMinutes(asleep)}</p>
+        <p className="hnote">{t(`health.goal.${length}` as MessageKey)}</p>
       </article>
     </div>
   );
 }
 
 /**
- * The night's stages, one lane each (awake, REM, light, deep) with the time spent in it. A stretch is
- * a rounded block, squared off on the side a thin line joins it to the stage before or after; the
- * clock runs underneath.
+ * The night's stages, one thin lane each (awake, REM, light, deep) with the time spent in it on its
+ * left: every stage in the one hue of deep sleep, lighter the shallower it is. The clock runs underneath.
  */
 export function StageLanes({ night, sleep }: { night: HealthNight; sleep: Sleep }) {
   const list = sleepBlocks(night.stages);
@@ -71,56 +63,27 @@ export function StageLanes({ night, sleep }: { night: HealthNight; sleep: Sleep 
   };
   return (
     <div className="lanes" role="img" aria-label={t('health.stagesLabel')}>
-      <div className="lanebox" style={{ height: SLEEP_LANES.length * ROW - 14 }}>
-        {SLEEP_LANES.map((lane, i) => (
-          <span key={lane} className="lanetrack" style={{ top: trackTop(i), height: TRACK }} />
-        ))}
-        {list.map((b, i) => {
-          const prev = list[i - 1];
-          if (!prev || !b.from) return null;
-          const top = Math.min(trackTop(prev.lane), trackTop(b.lane)) + TRACK;
-          const bottom = Math.max(trackTop(prev.lane), trackTop(b.lane));
-          return (
-            <span
-              key={`line-${b.start}`}
-              className="lanelink"
-              style={{ left: pct(b.start), top, height: bottom - top }}
-            />
-          );
-        })}
-        {list.map((b) => {
-          const r = TRACK / 2;
-          return (
-            <span
-              key={b.start}
-              className={`laneblock stage-${SLEEP_LANES[b.lane] ?? 'light'}`}
-              style={{
-                left: pct(b.start),
-                width: `max(2px, ${pct(b.end - b.start)})`,
-                top: trackTop(b.lane),
-                height: TRACK,
-                borderRadius: [
-                  b.from === 'above' ? 0 : r,
-                  b.to === 'above' ? 0 : r,
-                  b.to === 'below' ? 0 : r,
-                  b.from === 'below' ? 0 : r,
-                ]
-                  .map((n) => `${n}px`)
-                  .join(' '),
-              }}
-            />
-          );
-        })}
-        {SLEEP_LANES.map((lane, i) => (
-          <span key={lane} className="lanename" style={{ top: i * ROW }}>
-            {t(`health.stage.${lane}`)} · <b className="num">{formatHoursMinutes(spent[lane])}</b>
+      {SLEEP_LANES.map((lane, i) => (
+        <div className="lane" key={lane}>
+          <span className="lanename">
+            {t(`health.stage.${lane}`)} · <span className="num">{formatHoursMinutes(spent[lane])}</span>
           </span>
-        ))}
-      </div>
-      <div className="laneclock num">
-        {[0, total / 2, total].map((s) => (
-          <span key={s}>{clock(s)}</span>
-        ))}
+          <span className={`lanetrack stage-${lane}`}>
+            {list
+              .filter((b) => b.lane === i)
+              .map((b) => (
+                <i key={b.start} style={{ left: pct(b.start), width: `max(2px, ${pct(b.end - b.start)})` }} />
+              ))}
+          </span>
+        </div>
+      ))}
+      <div className="lane">
+        <span />
+        <span className="laneclock num">
+          {[0, total / 2, total].map((s) => (
+            <span key={s}>{clock(s)}</span>
+          ))}
+        </span>
       </div>
     </div>
   );

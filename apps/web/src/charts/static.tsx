@@ -54,10 +54,13 @@ export function Trend({
   values,
   width = 120,
   height = 28,
+  stretch = false,
 }: {
   values: number[];
   width?: number;
   height?: number;
+  /** Fill the width its box gives it instead of keeping `width` (Health's weight row). */
+  stretch?: boolean;
 }) {
   if (values.length < 2) return null;
   const min = Math.min(...values);
@@ -74,8 +77,9 @@ export function Trend({
     <svg
       className="trend"
       viewBox={`0 0 ${width} ${height}`}
-      width={width}
+      width={stretch ? '100%' : width}
       height={height}
+      preserveAspectRatio={stretch ? 'none' : undefined}
       aria-hidden="true"
     >
       <polyline points={points} />

@@ -25,20 +25,19 @@ import { useMemo, useState } from 'react';
 import { EChart } from '../../charts/EChart';
 import { resample } from '../../charts/resample';
 import { locale, t } from '../../i18n';
-import { MaterialIcon } from '../../MaterialIcon';
 import { usePrefs } from '../../prefs';
-import { CardSkeleton, ChartSkeleton, Pulse } from '../../Skeleton';
+import { ChartSkeleton, Pulse } from '../../Skeleton';
 import { useResolvedTheme } from '../../theme';
-import { InfoTip } from '../../ui';
 import { at, palette, shortDate, usePredictions, useToday } from './data';
-import { CardLine, ChangePill, ProgressLink, RaceBadge } from './parts';
+import { Change, IndicatorRow, IndicatorSkeleton } from '../rows';
 
-/** How much a prediction changed: ▼ faster (in green), ▲ slower. */
+/** How much a prediction changed: ▼ faster (good news), ▲ slower. */
 function TimeChange({ seconds }: { seconds: number }) {
+  if (!seconds) return <span className="pchange num">{t('progress.noChange')}</span>;
   return (
-    <ChangePill up={seconds >= 0} good={seconds < 0}>
+    <Change up={seconds > 0} good={seconds < 0}>
       {changeText(seconds)}
-    </ChangePill>
+    </Change>
   );
 }
 
@@ -48,42 +47,21 @@ export function PredictionsCard() {
   const history = byKind.get('race_5k');
   const line = useMemo(() => series(history ?? [], addDays(today, -30), today), [history, today]);
   const values = useMemo(() => line.map((p) => p.value), [line]);
-  if (isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
+  if (isPending) return <IndicatorSkeleton />;
   const now = valueOn(history ?? [], today);
   const before = line[0]?.value;
+  const known = now != null && before != null;
   return (
-    <ProgressLink
+    <IndicatorRow
       to="/progress/predictions"
-      icon="timer"
-      title={t('progress.predictions')}
-      when={t('progress.lastMonth')}
+      name={`${t('progress.predictions')} · ${t('progress.race.race_5k')}`}
+      note={known ? t('progress.lastMonth') : t('progress.noPredictions')}
+      value={now != null ? raceTime(now) : '–'}
+      change={known ? <TimeChange seconds={now - before} /> : undefined}
+      // Lower is better: drawn upside down, so a faster time goes up.
+      values={values.map((v) => -v)}
       label={`${t('progress.predictions')}: ${t('progress.race.race_5k')} ${now != null ? raceTime(now) : '–'}`}
-    >
-      {now == null || before == null ? (
-        <p className="note">{t('progress.noPredictions')}</p>
-      ) : (
-        <div className="fxbody">
-          <div className="fxfigure">
-            <span>{t('progress.race.race_5k')}</span>
-            <span className="fxrow">
-              <b className="num fxbig">{raceTime(now)}</b>
-              <TimeChange seconds={now - before} />
-            </span>
-          </div>
-          <CardLine
-            values={values}
-            first={raceTime(values[0] ?? now)}
-            inverse
-            label={`${t('progress.race.race_5k')} ${raceTime(before)} → ${raceTime(now)}`}
-          />
-        </div>
-      )}
-    </ProgressLink>
+    />
   );
 }
 
@@ -108,39 +86,54 @@ export function PredictionsPage() {
     if (range === 'today')
       return (
         <>
-          <p className="fxintro">{t('progress.predictionsIntro')}</p>
-          <ul className="fxraces">
-            {RACES.map((r) => {
-              const history = byKind.get(r.kind) ?? [];
-              const now = valueOn(history, today);
-              const before = valueOn(history, addDays(today, -30));
-              return (
-                <li key={r.kind}>
-                  <button
-                    type="button"
-                    aria-label={`${t(`progress.race.${r.kind}`)} ${now != null ? raceTime(now) : '–'}`}
-                    onClick={() => {
-                      setRace(r.kind);
-                      setRange('1m');
-                    }}
-                  >
-                    <RaceBadge race={r.kind} size={60} />
-                    {now != null ? (
-                      <>
-                        <b className="num fxtime">{raceTime(now)}</b>
-                        <span className="muted num">
-                          {racePace(now, r.metres, imperial)} {unit}
-                        </span>
-                        {before != null && <TimeChange seconds={now - before} />}
-                      </>
-                    ) : (
-                      <span className="muted">–</span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <p className="note fxintro">{t('progress.predictionsIntro')}</p>
+          <div className="pscroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('progress.predCol.race')}</th>
+                  <th className="num">{t('progress.predCol.time')}</th>
+                  <th className="num">{t('progress.pace')}</th>
+                  <th className="num">{t('progress.predCol.change')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RACES.map((r) => {
+                  const history = byKind.get(r.kind) ?? [];
+                  const now = valueOn(history, today);
+                  const before = valueOn(history, addDays(today, -30));
+                  return (
+                    <tr key={r.kind}>
+                      <td>
+                        {/* A race opens its last month. */}
+                        <button
+                          type="button"
+                          className="link fxrace"
+                          aria-label={`${t(`progress.race.${r.kind}`)} ${now != null ? raceTime(now) : '–'}`}
+                          onClick={() => {
+                            setRace(r.kind);
+                            setRange('1m');
+                          }}
+                        >
+                          {t(`progress.race.${r.kind}`)}
+                        </button>
+                      </td>
+                      <td className="num">
+                        <b>{now != null ? raceTime(now) : '–'}</b>
+                      </td>
+                      <td className="num">
+                        {now != null ? `${racePace(now, r.metres, imperial)} ${unit}` : '–'}
+                      </td>
+                      <td className="num">
+                        {now != null && before != null ? <TimeChange seconds={now - before} /> : '–'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="pfoot">{t('progress.predictionsInfo')}</p>
         </>
       );
     const from = addDays(today, -PREDICTION_DAYS[range]);
@@ -149,7 +142,7 @@ export function PredictionsPage() {
     const now = valueOn(history, today);
     return (
       <>
-        <div className="fxchips" role="radiogroup" aria-label={t('progress.predictions')}>
+        <div className="seg fxraceseg" role="radiogroup" aria-label={t('progress.predictions')}>
           {RACES.map((r) => (
             <button
               key={r.kind}
@@ -162,27 +155,26 @@ export function PredictionsPage() {
             </button>
           ))}
         </div>
-        <h2 className="fxsub">{t('progress.currentPredictions')}</h2>
         {now == null || !points[0] ? (
           <p className="note">{t('progress.noPredictions')}</p>
         ) : (
           <>
-            <div className="fxnow">
-              <RaceBadge race={race} size={54} />
+            <div className="plead">
               <div>
-                <p className="fxrow">
-                  <b className="num fxtime">{raceTime(now)}</b>
-                  <span className="muted num">
+                <h2>{t('progress.currentPredictions')}</h2>
+                <span className="pfig">
+                  <b className="hero num">{raceTime(now)}</b>
+                  <span className="note num">
                     {racePace(now, metres(race), imperial)} {unit}
                   </span>
-                </p>
-                <small className="muted">
+                </span>
+                <span className="note">
                   {shortDate(from, true)} - {t('progress.today')}
-                </small>
+                </span>
               </div>
-              <div className="fxnowchange">
+              <div className="pright">
                 <TimeChange seconds={now - points[0].value} />
-                <small className="muted">{t(`progress.predLast.${range}`)}</small>
+                <div className="note">{t(`progress.predLast.${range}`)}</div>
               </div>
             </div>
             <PredictionChart points={points} from={from} today={today} range={range} race={race} />
@@ -196,18 +188,15 @@ export function PredictionsPage() {
     <section className="page fxpage fxpredictions">
       <div className="titlebar">
         <h1>{t('progress.predictions')}</h1>
-        <InfoTip text={t('progress.predictionsInfo')} />
+        <div className="seg" role="radiogroup" aria-label={t('progress.predictions')}>
+          {PREDICTION_RANGES.map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={r === range} onClick={() => setRange(r)}>
+              {t(`progress.predRange.${r}`)}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="fxpredbody">{body()}</div>
-      {/* The range at the bottom, as Strava's, kept in view whatever is above it. */}
-      <div className="fxranges" role="radiogroup" aria-label={t('progress.predictions')}>
-        {PREDICTION_RANGES.map((r) => (
-          <button key={r} type="button" role="radio" aria-checked={r === range} onClick={() => setRange(r)}>
-            {r === range && <MaterialIcon name="check" />}
-            {t(`progress.predRange.${r}`)}
-          </button>
-        ))}
-      </div>
+      {body()}
     </section>
   );
 }
@@ -276,7 +265,7 @@ function PredictionChart({
         axisLabel: {
           customValues: days.flatMap((d, i) => (labels.has(d) ? [i] : [])),
           formatter: (i: number) => labels.get(days[Math.round(i)] ?? '') ?? '',
-          color: c.fg,
+          color: c.muted,
           fontSize: 12,
         },
       },
@@ -287,7 +276,7 @@ function PredictionChart({
         min: ticks[0],
         max: ticks.at(-1),
         interval: step > 0 ? step : undefined,
-        axisLabel: { color: c.fg, fontSize: 13, formatter: (v: number) => raceTime(v) },
+        axisLabel: { color: c.muted, fontSize: 12, formatter: (v: number) => raceTime(v) },
         splitLine: { lineStyle: { color: c.line } },
       },
       series: [
@@ -302,31 +291,25 @@ function PredictionChart({
           ),
           symbol: 'none',
           silent: true,
-          lineStyle: { color: c.accent, width: 3 },
+          lineStyle: { color: c.accent, width: 1.5 },
         },
         {
+          // Where it changed: hidden until the pointer is on one, so it reads its day and time.
           id: `rings:${days.length}`,
           type: 'scatter',
           data: days.flatMap((d, i) => {
             const v = byDay.get(d);
             return v == null ? [] : [[i, v]];
           }),
-          symbolSize: 10,
-          itemStyle: { color: c.bg, borderColor: c.accent, borderWidth: 2 },
-        },
-        {
-          id: 'halo',
-          type: 'scatter',
-          silent: true,
-          data: [[last, now]],
-          symbolSize: 28,
-          itemStyle: { color: c.accent, opacity: 0.25 },
+          symbolSize: 8,
+          itemStyle: { color: c.accent, opacity: 0 },
+          emphasis: { itemStyle: { opacity: 1 } },
         },
         {
           id: 'today',
           type: 'scatter',
           data: [[last, now]],
-          symbolSize: 14,
+          symbolSize: 7,
           itemStyle: { color: c.accent },
         },
       ],

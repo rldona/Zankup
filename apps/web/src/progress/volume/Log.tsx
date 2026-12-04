@@ -1,15 +1,15 @@
 /**
- * Training log (the app's Log and training-log, as Strava's). The card: this week and the last as a row
- * of dots each (bigger, longer; coloured by sport, grey when a day has several) with their time. The
- * page: every week from this one back to the first activity, a bubble per day sized and labelled by
- * time, distance or elevation, with the filters (sport and what the bubbles show) above it, a list of
- * months to jump to and the search. Weeks load eight at a time as they come near the screen; a bubble
- * opens its activity, or lists the day's when it holds several.
+ * Training log (the app's Log and training-log, as Strava's, drawn flat for the web). The row on
+ * Progress: this week's activities, last week's time and this week's days as a trend. The page: every
+ * week from this one back to the first activity as a grid, a cell per day with its sport's dot (grey
+ * when it holds several) and its time, distance or elevation as text, the week's total at the end; the
+ * filters (sport and what the cells show), a list of months to jump to and the search above it. Weeks
+ * load eight at a time as they come near the screen; a day opens its activity, or lists the day's when
+ * it holds several.
  */
 import {
   addDays,
   bubbleLabel,
-  bubbleSize,
   calendarQuery,
   formatHoursMinutes,
   formatters,
@@ -36,8 +36,8 @@ import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
 import { usePrefs } from '../../prefs';
 import { Select } from '../../Select';
-import { CardSkeleton, Pulse } from '../../Skeleton';
-import { CardTitle } from '../../ui';
+import { Bone, Pulse } from '../../Skeleton';
+import { IndicatorRow, IndicatorSkeleton } from '../rows';
 import { asSport, dayColour, dayLetters, sportColour, total, type Activities } from './format';
 
 /** Weeks fetched together, so scrolling asks the server once every eight weeks. */
@@ -49,59 +49,23 @@ export function LogCard() {
   const [today] = useState(() => isoDay(new Date()));
   const from = weekAt(1, today);
   const calendar = useQuery(calendarQuery(api, { from, to: addDays(weekAt(0, today), 7) }));
-  if (calendar.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={4} />
-      </Pulse>
-    );
+  if (calendar.isPending) return <IndicatorSkeleton />;
   const days = new Map(((calendar.data ?? []) as CalendarDay[]).map((d) => [d.day, d.activities]));
-  const week = (monday: string) => weekDays(monday).map((d) => ({ day: d, activities: days.get(d) ?? [] }));
+  const week = (monday: string) => weekDays(monday).map((d) => total(days.get(d) ?? [], 'time'));
   const thisWeek = week(weekAt(0, today));
   const lastWeek = week(from);
-  const time = (w: typeof thisWeek) =>
-    formatHoursMinutes(w.reduce((s, d) => s + total(d.activities, 'time'), 0));
-  const line = (label: string, value: string) => (
-    <span className="vline">
-      <span>{label}</span>
-      <span className="num">{value}</span>
-    </span>
-  );
+  const sum = (w: number[]) => formatHoursMinutes(w.reduce((a, b) => a + b, 0));
+  const sessions = weekDays(weekAt(0, today)).reduce((n, d) => n + (days.get(d)?.length ?? 0), 0);
   return (
-    <Link
+    <IndicatorRow
       to="/progress/log"
-      className="panel vlogcard tap"
-      aria-label={`${t('progress.log')}: ${t('progress.thisWeek')} ${time(thisWeek)}`}
-    >
-      <CardTitle right={<MaterialIcon name="chevron_right" />}>
-        <MaterialIcon name="calendar_month" />
-        {t('progress.log')}
-      </CardTitle>
-      {line(t('progress.thisWeek'), time(thisWeek))}
-      <Dots days={thisWeek} today={today} />
-      <Dots days={lastWeek} today={today} />
-      {line(t('progress.lastWeek'), time(lastWeek))}
-    </Link>
-  );
-}
-
-/** A week as seven dots for the card: a speck on a rest day, a ring today if nothing yet. */
-function Dots({ days, today }: { days: { day: string; activities: Activities }[]; today: string }) {
-  return (
-    <span className="vdots" aria-hidden="true">
-      {days.map(({ day, activities }) => {
-        const v = total(activities, 'time');
-        const size = v ? Math.round(10 + 16 * Math.sqrt(Math.min(1, v / 7200))) : day === today ? 10 : 5;
-        return (
-          <span key={day}>
-            <i
-              className={v ? 'on' : day === today ? 'today' : ''}
-              style={{ width: size, height: size, '--dot': dayColour(activities) } as CSSProperties}
-            />
-          </span>
-        );
-      })}
-    </span>
+      name={t('progress.log')}
+      note={t('progress.thisWeek')}
+      value={t('progress.dayActivities', { count: sessions })}
+      change={`${t('progress.lastWeek')} ${sum(lastWeek)}`}
+      values={thisWeek}
+      label={`${t('progress.log')}: ${t('progress.thisWeek')} ${sum(thisWeek)}`}
+    />
   );
 }
 
@@ -131,23 +95,7 @@ export function LogPage() {
     <section className="page vlogpage">
       <div className="titlebar">
         <h1>{t('progress.log')}</h1>
-        <button
-          type="button"
-          className="iconbtn"
-          aria-label={t('progress.goToMonth')}
-          title={t('progress.goToMonth')}
-          onClick={() => setMonths(true)}
-        >
-          <MaterialIcon name="calendar_month" />
-        </button>
-        <Link className="iconbtn" to="/search" aria-label={t('nav.search')} title={t('nav.search')}>
-          <MaterialIcon name="search" />
-        </Link>
-      </div>
-
-      <div className="vfilters" role="group" aria-label={t('progress.filters')}>
-        <div>
-          <span>{t('progress.activityType')}</span>
+        <div className="pactions" role="group" aria-label={t('progress.filters')}>
           <Select
             label={t('progress.activityType')}
             value={sport ?? 'all'}
@@ -157,9 +105,6 @@ export function LogPage() {
               ...SPORTS.map((s) => ({ value: s, label: t(`sport.${s}`) })),
             ]}
           />
-        </div>
-        <div>
-          <span>{t('progress.data')}</span>
           <Select
             label={t('progress.data')}
             value={metric}
@@ -169,24 +114,48 @@ export function LogPage() {
               label: t(`progress.metric.${m}`),
             }))}
           />
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label={t('progress.goToMonth')}
+            title={t('progress.goToMonth')}
+            onClick={() => setMonths(true)}
+          >
+            <MaterialIcon name="calendar_month" />
+          </button>
+          <Link className="iconbtn" to="/search" aria-label={t('nav.search')} title={t('nav.search')}>
+            <MaterialIcon name="search" />
+          </Link>
         </div>
       </div>
 
-      <div className="panel vlog">
-        <div className="vletters" aria-hidden="true">
-          {dayLetters(weekDays(weekAt(0, today))).map((l, i) => (
-            <span key={i}>{l}</span>
-          ))}
+      <div className="vlog">
+        <div className="vgrid">
+          <div className="vrow vletters" aria-hidden="true">
+            <span />
+            {dayLetters(weekDays(weekAt(0, today))).map((l, i) => (
+              <span key={i}>{l}</span>
+            ))}
+            <span className="num">Σ</span>
+          </div>
+          {streak.isPending ? (
+            <Pulse>
+              <Bone height={240} radius={0} />
+            </Pulse>
+          ) : (
+            Array.from({ length: chunks }, (_, i) => (
+              <Chunk
+                key={i}
+                index={i}
+                count={count}
+                today={today}
+                metric={metric}
+                sport={sport}
+                onDay={open}
+              />
+            ))
+          )}
         </div>
-        {streak.isPending ? (
-          <Pulse>
-            <CardSkeleton lines={6} />
-          </Pulse>
-        ) : (
-          Array.from({ length: chunks }, (_, i) => (
-            <Chunk key={i} index={i} count={count} today={today} metric={metric} sport={sport} onDay={open} />
-          ))
-        )}
       </div>
 
       {months && (
@@ -241,7 +210,7 @@ function Chunk({
   );
 }
 
-/** A week: its days and total, a bubble per day with activity, ▲ under today. */
+/** A week: its dates, a cell per day (the sport's dot and the figure as text), its total. */
 function WeekRow({
   monday,
   days,
@@ -273,43 +242,35 @@ function WeekRow({
         : format.elevation(sum);
   return (
     <div className="vrow" id={weekId(monday)} aria-busy={!days}>
-      <div className="vrowhead">
-        <span>{weekRange(monday, locale)}</span>
-        <span className="num">{days ? label : ''}</span>
-      </div>
-      <div className="vbubbles">
-        {week.map(({ day, activities }) => {
-          const v = total(activities, metric);
-          const size = bubbleSize(v, metric);
-          const several = activities.length > 1;
-          const text = bubbleLabel(v, metric, locale, imperial);
-          const names = activities.map((a) => a.name ?? t(`sport.${asSport(a.sport)}`)).join(', ');
-          return (
-            <span key={day} className="vcell">
-              {activities.length && size ? (
-                <button
-                  type="button"
-                  className={`vbubble${several ? ' several' : ''}`}
-                  aria-label={`${day}: ${text} · ${names}`}
-                  title={names}
-                  style={{ width: size, height: size, '--dot': dayColour(activities) } as CSSProperties}
-                  onClick={() => onDay(activities)}
-                >
-                  <span className="num">{text}</span>
-                  {several && <b>{activities.length}</b>}
-                </button>
-              ) : (
-                <i className="vspeck" />
-              )}
-              {day === today && (
-                <small className="vtoday" aria-hidden="true">
-                  ▲
-                </small>
-              )}
-            </span>
-          );
-        })}
-      </div>
+      <span className="vweekname">{weekRange(monday, locale)}</span>
+      {week.map(({ day, activities }) => {
+        const v = total(activities, metric);
+        const several = activities.length > 1;
+        const text = bubbleLabel(v, metric, locale, imperial);
+        const names = activities.map((a) => a.name ?? t(`sport.${asSport(a.sport)}`)).join(', ');
+        return (
+          <span key={day} className={`vcell${day === today ? ' today' : ''}`}>
+            {activities.length ? (
+              <button
+                type="button"
+                className="vlday"
+                aria-label={`${day}: ${text} · ${names}`}
+                title={names}
+                onClick={() => onDay(activities)}
+              >
+                <i className="sdot" style={{ '--sport': dayColour(activities) } as CSSProperties} />
+                <b className="num">{text}</b>
+                {several && <small className="num">×{activities.length}</small>}
+              </button>
+            ) : (
+              <span className="vrest" aria-hidden="true">
+                ·
+              </span>
+            )}
+          </span>
+        );
+      })}
+      <b className="vtotal num">{days ? label : ''}</b>
     </div>
   );
 }
@@ -324,7 +285,7 @@ function DayList({ activities, onClose }: { activities: Activities; onClose: () 
         {activities.map((a) => (
           <li key={a.id}>
             <Link to={`/activities/${a.id}`}>
-              <i style={{ '--dot': sportColour(a.sport) } as CSSProperties} />
+              <i className="sdot" style={{ '--sport': sportColour(a.sport) } as CSSProperties} />
               <span>{a.name ?? t(`sport.${asSport(a.sport)}`)}</span>
               <small className="num">
                 {[a.distance_m ? format.distance(a.distance_m) : null, formatHoursMinutes(a.moving_s)]

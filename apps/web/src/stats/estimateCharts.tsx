@@ -20,15 +20,14 @@ function timeAxis(values: number[]) {
 
 /**
  * How an estimate moved (Estimates, OS-913): a step line, as an estimate holds its value until the
- * next one, carried on to today. `compact` is the card's (no axes, a tooltip on hover); otherwise the
- * full chart with its axes. `inverse` puts lower values on top (race times: up is faster).
+ * next one, carried on to today: one 1.5 px line in the text colour, no fill (docs/web-redesign.md).
+ * `inverse` puts lower values on top (race times: up is faster).
  */
 export function TrendChart({
   points,
   name,
   theme,
   show,
-  compact = false,
   inverse = false,
   times = false,
   height,
@@ -37,7 +36,6 @@ export function TrendChart({
   name: string;
   theme: ThemeName;
   show: (value: number) => string;
-  compact?: boolean;
   inverse?: boolean;
   /** Values are durations in seconds: the axis steps by round minutes. */
   times?: boolean;
@@ -49,7 +47,7 @@ export function TrendChart({
     const data = points.map((p) => [p.day, p.value]);
     if (last && last.day < today()) data.push([today(), last.value]);
     return {
-      grid: compact ? { left: 2, right: 2, top: 6, bottom: 2 } : { left: 64, right: 16, top: 14, bottom: 28 },
+      grid: { left: 64, right: 16, top: 14, bottom: 28 },
       tooltip: {
         trigger: 'axis',
         formatter: (params: { value: [string, number] }[]) => {
@@ -59,13 +57,11 @@ export function TrendChart({
       },
       xAxis: {
         type: 'time',
-        show: !compact,
         axisLabel: { hideOverlap: true },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
-        show: !compact,
         scale: true,
         inverse,
         splitNumber: 4,
@@ -78,24 +74,21 @@ export function TrendChart({
           type: 'line',
           step: 'end',
           data,
-          symbol: compact ? 'none' : 'circle',
-          symbolSize: 6,
-          showSymbol: !compact,
-          lineStyle: { color: c.accent, width: compact ? 1.8 : 2 },
-          itemStyle: { color: c.accent },
-          areaStyle: { color: c.accent, opacity: compact ? 0.1 : 0.12, origin: inverse ? 'end' : 'start' },
+          showSymbol: false,
+          lineStyle: { color: c.fg, width: 1.5 },
+          itemStyle: { color: c.fg },
         },
       ],
     };
-  }, [points, name, show, compact, inverse, times, c.accent]);
+  }, [points, name, show, inverse, times, c.fg]);
   const first = points[0];
   const last = points.at(-1);
   return (
     <EChart
       option={option}
       theme={theme}
-      height={height ?? (compact ? 56 : 240)}
-      className={compact ? 'trend compact' : 'trend'}
+      height={height ?? 200}
+      className="trendchart"
       summary={
         first && last
           ? t('estimate.trendSummary', { name, first: show(first.value), last: show(last.value) })
