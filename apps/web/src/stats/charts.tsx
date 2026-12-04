@@ -10,7 +10,6 @@ import {
   type VolumeBucket,
   type YearLine,
   tightScale,
-  yearColours,
 } from '@zankup/core';
 import type { EChartsType } from 'echarts/core';
 import { useCallback, useMemo } from 'react';
@@ -18,6 +17,10 @@ import { useNavigate } from 'react-router';
 
 import { EChart } from '../charts/EChart';
 import { locale, t } from '../i18n';
+
+/** "2026-11-04" → "4 nov", for an axis of days. */
+const shortDay = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 
 const palette = (theme: ThemeName) => ({ ...commonTokens, ...themes[theme] });
 
@@ -37,42 +40,38 @@ function useOpenActivity() {
   );
 }
 
-/** Fitness, fatigue and form per day (OS-303, OS-320). */
+/**
+ * Fitness and fatigue per day (OS-303, OS-320), two lines on one axis: fitness in the text colour,
+ * fatigue in the accent. Form, their difference, is told as figures beside the chart.
+ */
 export function FitnessChart({ days, theme }: { days: FitnessDay[]; theme: ThemeName }) {
   const c = palette(theme);
   const option = useMemo(
     () => ({
-      grid: { left: 40, right: 40, top: 30, bottom: 26 },
-      legend: { top: 0, data: [t('stats.ctl'), t('stats.atl'), t('stats.tsb')] },
+      grid: { left: 36, right: 8, top: 12, bottom: 26 },
       tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: days.map((d) => d.day), axisLabel: { hideOverlap: true } },
-      yAxis: [{ type: 'value' }, { type: 'value', splitLine: { show: false } }],
+      xAxis: {
+        type: 'category',
+        data: days.map((d) => d.day),
+        axisLabel: { hideOverlap: true, formatter: shortDay },
+      },
+      yAxis: { type: 'value', splitNumber: 2 },
       series: [
         {
           name: t('stats.ctl'),
           type: 'line',
           symbol: 'none',
           data: days.map((d) => d.ctl.toFixed(1)),
-          lineStyle: { color: c.fitness, width: 2 },
-          itemStyle: { color: c.fitness },
+          lineStyle: { color: c.fg, width: 1.5 },
+          itemStyle: { color: c.fg },
         },
         {
           name: t('stats.atl'),
           type: 'line',
           symbol: 'none',
           data: days.map((d) => d.atl.toFixed(1)),
-          lineStyle: { color: c.fatigue, width: 1.5 },
-          itemStyle: { color: c.fatigue },
-        },
-        {
-          name: t('stats.tsb'),
-          type: 'bar',
-          yAxisIndex: 1,
-          data: days.map((d) => ({
-            value: d.tsb.toFixed(1),
-            itemStyle: { color: d.tsb >= 0 ? c.formPositive : c.formNegative },
-          })),
-          barWidth: '60%',
+          lineStyle: { color: c.accent, width: 1.5 },
+          itemStyle: { color: c.accent },
         },
       ],
     }),
@@ -82,7 +81,7 @@ export function FitnessChart({ days, theme }: { days: FitnessDay[]; theme: Theme
     <EChart
       option={option}
       theme={theme}
-      height={260}
+      height={200}
       summary={
         days.length
           ? `${t('stats.ctl')} ${days.at(-1)?.ctl.toFixed(0)}, ${t('stats.atl')} ${days.at(-1)?.atl.toFixed(0)}, ${t('stats.tsb')} ${days.at(-1)?.tsb.toFixed(0)}`
@@ -128,6 +127,9 @@ export function VolumeChart({
       grid: { left: 44, right: 12, top: 30, bottom: 26 },
       legend: {
         top: 0,
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
         data: sports.map((s) =>
           t(`sport.${(SPORTS as readonly string[]).includes(s) ? (s as Sport) : 'other'}`),
         ),
@@ -178,9 +180,11 @@ export function CurveChart({
   allTime: CurvePoint[];
   theme: ThemeName;
   format: (value: number) => string;
-  colour: string;
+  /** The period's line; the accent unless a screen asks for another. */
+  colour?: string;
 }) {
   const c = palette(theme);
+  const line = colour ?? c.accent;
   const open = useOpenActivity();
   const durations = useMemo(
     () => [...new Set([...allTime, ...period].map((p) => p.duration_s))].sort((a, b) => a - b),
@@ -194,7 +198,13 @@ export function CurveChart({
       });
     return {
       grid: { left: 56, right: 12, top: 30, bottom: 26 },
-      legend: { top: 0, data: [t('stats.thisPeriod'), t('stats.allTime')] },
+      legend: {
+        top: 0,
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        data: [t('stats.thisPeriod'), t('stats.allTime')],
+      },
       tooltip: {
         trigger: 'axis',
         valueFormatter: (v: number) => (v == null ? '—' : format(v)),
@@ -206,21 +216,21 @@ export function CurveChart({
           name: t('stats.allTime'),
           type: 'line',
           data: points(allTime),
-          lineStyle: { color: c.line, width: 3 },
+          lineStyle: { color: c.muted, width: 1.5 },
           itemStyle: { color: c.muted },
-          symbolSize: 6,
+          showSymbol: false,
         },
         {
           name: t('stats.thisPeriod'),
           type: 'line',
           data: points(period),
-          lineStyle: { color: colour, width: 2 },
-          itemStyle: { color: colour },
-          symbolSize: 7,
+          lineStyle: { color: line, width: 1.5 },
+          itemStyle: { color: line },
+          showSymbol: false,
         },
       ],
     };
-  }, [durations, period, allTime, c, colour, format]);
+  }, [durations, period, allTime, c, line, format]);
   return (
     <EChart
       option={option}
@@ -233,6 +243,10 @@ export function CurveChart({
     />
   );
 }
+
+/** A year's line: the selected one in the accent, every other in the muted colour. */
+const yearColour = (year: number, selected: number, c: { accent: string; muted: string }) =>
+  year === selected ? c.accent : c.muted;
 
 /**
  * Cumulative distance through each year, the selected one highlighted (OS-322); a click on a line picks
@@ -258,11 +272,6 @@ export function ProgressChart({
   const c = palette(theme);
   const scale = distanceUnit === 'km' ? 1000 : 1609.344;
   const option = useMemo(() => {
-    const colours = yearColours(
-      lines.map((l) => l.year),
-      selected,
-      c,
-    );
     const top = Math.max(1, ...lines.map((l) => (l.cumulative_m.at(-1) ?? 0) / scale));
     const axis = tightScale([0, top]);
     return {
@@ -288,13 +297,13 @@ export function ProgressChart({
         symbol: 'none',
         triggerLineEvent: true,
         data: line.cumulative_m.map((m) => Math.round(m / scale)),
-        // The other years in their own colours, but faint, so the selected one stands out.
+        // The selected year in the accent, the others in the muted colour (docs/web-redesign.md).
         lineStyle: {
-          width: line.year === selected ? 3 : 1.6,
-          color: colours.get(line.year),
-          opacity: line.year === selected ? 1 : 0.45,
+          width: line.year === selected ? 2 : 1.5,
+          color: yearColour(line.year, selected, c),
+          opacity: line.year === selected ? 1 : 0.6,
         },
-        itemStyle: { color: colours.get(line.year), opacity: line.year === selected ? 1 : 0.45 },
+        itemStyle: { color: yearColour(line.year, selected, c) },
         z: line.year === selected ? 3 : 2,
       })),
     };
@@ -339,7 +348,11 @@ export function EfficiencyChart({
     () => ({
       grid: { left: 52, right: 14, top: 14, bottom: 26 },
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => v.toFixed(2) },
-      xAxis: { type: 'category', data: points.map((p) => p.day), axisLabel: { hideOverlap: true } },
+      xAxis: {
+        type: 'category',
+        data: points.map((p) => p.day),
+        axisLabel: { hideOverlap: true, formatter: shortDay },
+      },
       yAxis: {
         type: 'value',
         scale: true,
@@ -350,9 +363,9 @@ export function EfficiencyChart({
           name: t('stats.efficiency'),
           type: 'line',
           data: points.map((p) => ({ value: p.efficiency, activityId: p.activity_id })),
-          lineStyle: { color: c.accent, width: 2 },
+          lineStyle: { color: c.accent, width: 1.5 },
           itemStyle: { color: c.accent },
-          symbolSize: 6,
+          showSymbol: false,
         },
       ],
     }),
@@ -399,12 +412,12 @@ export function ComparisonChart({
         {
           type: 'scatter',
           symbolSize: 6,
-          itemStyle: { color: c.accent, opacity: 0.6 },
+          itemStyle: { color: c.muted, opacity: 0.5 },
           data: points.map((p) => ({ value: [p.strava, p.ours], activityId: p.activity_id })),
           markLine: {
             silent: true,
             symbol: 'none',
-            lineStyle: { color: c.muted, type: 'dashed' },
+            lineStyle: { color: c.accent, type: 'solid', width: 1.5 },
             data: [[{ coord: [0, 0] }, { coord: [max, max] }]],
           },
         },

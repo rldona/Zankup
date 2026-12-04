@@ -6,7 +6,6 @@ import {
   heatmapQuery,
   routeQuery,
   routesQuery,
-  routeThumbnail,
   segmentQuery,
   segmentsQuery,
   SPORTS,
@@ -24,10 +23,12 @@ import { TrackMap } from '../detail/TrackMap';
 import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
-import { SportGlyph, SportIcon } from '../SportIcon';
+import { SportGlyph } from '../SportIcon';
 import { day } from '../stats/format';
+import { SportDot, TableScroll } from '../stats/parts';
 import { useResolvedTheme } from '../theme';
 import { ChartSkeleton, PageSkeleton, Pulse } from '../Skeleton';
+import '../stats/stats.css';
 
 const asSport = (value: string): Sport =>
   (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
@@ -220,8 +221,9 @@ function WeekSummary({
 }
 
 /**
- * The personal heatmap (OS-310), as the app's (OS-520): every route with GPS on a map that fills the
- * screen under the title, the sports as chips on its left (#290) and the number of routes at its foot.
+ * The personal heatmap (OS-310): every route with GPS on a map that fills the rest of the screen, in one
+ * hue (the accent) whose overlaps build up where you go most; the sports in the header and the number
+ * of routes at the map's foot.
  */
 export function Heatmap() {
   const [params, setParams] = useSearchParams();
@@ -231,9 +233,19 @@ export function Heatmap() {
   const count = routes.data?.routes.length ?? 0;
   const pick = (value: string | null) => setParams(value ? { sport: value } : {}, { replace: true });
   return (
-    <section className="page heatmap">
+    <section className="page you heatmap">
       <div className="titlebar">
         <h1>{t('heatmap.title')}</h1>
+        <div className="seg" role="group" aria-label={t('feed.sports')}>
+          <button type="button" aria-pressed={!sport} onClick={() => pick(null)}>
+            {t('feed.all')}
+          </button>
+          {(['run', 'ride', 'walk'] as const).map((s) => (
+            <button key={s} type="button" aria-pressed={sport === s} onClick={() => pick(s)}>
+              {t(`sport.${s}`)}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="heatwrap">
         {routes.isPending ? (
@@ -244,7 +256,7 @@ export function Heatmap() {
           <TrackMap
             key={sport ?? ''}
             tracks={routes.data?.routes ?? []}
-            colour={themes[theme].run}
+            colour={themes[theme].accent}
             theme={theme}
             heat
             height="100%"
@@ -252,16 +264,6 @@ export function Heatmap() {
         ) : (
           <p className="note">{t('heatmap.note')}</p>
         )}
-        <div className="chips heatchips" role="group" aria-label={t('feed.sports')}>
-          <button type="button" className="chip" aria-pressed={!sport} onClick={() => pick(null)}>
-            {t('feed.all')}
-          </button>
-          {(['run', 'ride', 'walk'] as const).map((s) => (
-            <button key={s} type="button" className="chip" aria-pressed={sport === s} onClick={() => pick(s)}>
-              {t(`sport.${s}`)}
-            </button>
-          ))}
-        </div>
         {count > 0 && (
           <p className="heatcount" title={t('heatmap.note')}>
             {t('heatmap.count', { count })}
@@ -272,46 +274,66 @@ export function Heatmap() {
   );
 }
 
-/** Routes done more than once (OS-309). */
+/** Routes and segments: the two lists, one switch between them in the header. */
+function RouteTabs({ current }: { current: 'routes' | 'segments' }) {
+  return (
+    <nav className="seg" aria-label={t('stats.links')}>
+      <Link to="/routes" aria-current={current === 'routes' ? 'page' : undefined}>
+        {t('stats.routes')}
+      </Link>
+      <Link to="/segments" aria-current={current === 'segments' ? 'page' : undefined}>
+        {t('stats.segments')}
+      </Link>
+    </nav>
+  );
+}
+
+/** Routes done more than once (OS-309), as a table: the route, how many times, its distance, its best. */
 export function RoutesList() {
   const routes = useQuery(routesQuery(api));
   const prefs = usePrefs();
   const format = useMemo(() => formatters(prefs), [prefs]);
   return (
-    <section className="page">
-      <h1>{t('routes.title')}</h1>
+    <section className="page you routes">
+      <div className="titlebar">
+        <h1>{t('routes.title')}</h1>
+        <RouteTabs current="routes" />
+      </div>
       {routes.data?.length === 0 && <p className="state">{t('routes.empty')}</p>}
       {routes.data && routes.data.length > 0 && (
-        <ul className="panel rows linkrows">
-          {routes.data.map((r) => {
-            const shape = routeThumbnail(r.route);
-            return (
-              <li key={r.id}>
-                <Link to={`/routes/${r.id}`} className="routerow">
-                  <SportIcon sport={asSport(r.sport)} />
-                  <span className="rtext">
-                    <b title={r.name ?? undefined}>{r.name ?? t(`sport.${asSport(r.sport)}`)}</b>
-                    <small className="note num">
-                      {t('routes.times', { count: r.count })} ·{' '}
-                      {r.best.distance_m ? format.distance(r.best.distance_m) : ''} · {t('routes.best')}{' '}
-                      {formatDuration(r.best.moving_s)}
-                    </small>
-                  </span>
-                  {shape && (
-                    <svg
-                      className="thumb"
-                      viewBox="0 0 88 64"
-                      aria-hidden="true"
-                      style={{ ['--sport' as string]: `var(--${asSport(r.sport)})` }}
-                    >
-                      <polyline points={shape} />
-                    </svg>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <TableScroll label={t('routes.title')}>
+          <table className="linktable">
+            <thead>
+              <tr>
+                <th scope="col">{t('activity.route')}</th>
+                <th scope="col" className="num">
+                  {t('routes.timesCol')}
+                </th>
+                <th scope="col" className="num">
+                  {t('feed.stat.distance')}
+                </th>
+                <th scope="col" className="num">
+                  {t('routes.best')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {routes.data.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">
+                    <SportDot sport={asSport(r.sport)} />
+                    <Link to={`/routes/${r.id}`} title={r.name ?? undefined}>
+                      {r.name ?? t(`sport.${asSport(r.sport)}`)}
+                    </Link>
+                  </th>
+                  <td className="num">{r.count.toLocaleString(locale)}</td>
+                  <td className="num">{r.best.distance_m ? format.distance(r.best.distance_m) : '—'}</td>
+                  <td className="num">{formatDuration(r.best.moving_s)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </section>
   );
@@ -356,32 +378,49 @@ export function RouteView() {
   );
 }
 
-/** Your segments (OS-325). */
+/** Your segments (OS-325), as a table: the segment, its distance, your efforts on it and your best. */
 export function SegmentsList() {
   const segments = useQuery(segmentsQuery(api));
   const prefs = usePrefs();
   const format = useMemo(() => formatters(prefs), [prefs]);
   return (
-    <section className="page">
-      <h1>{t('segments.title')}</h1>
-      {segments.data?.length === 0 && <p className="state">{t('segments.empty')}</p>}
+    <section className="page you routes">
+      <div className="titlebar">
+        <h1>{t('segments.title')}</h1>
+        <RouteTabs current="segments" />
+      </div>
+      {segments.data?.length === 0 && <p className="state between">{t('segments.empty')}</p>}
       {segments.data && segments.data.length > 0 && (
-        <ul className="panel rows linkrows">
-          {segments.data.map((s) => (
-            <li key={s.id}>
-              <Link to={`/segments/${s.id}`} className="routerow">
-                <span className="rtext">
-                  <b>{s.name}</b>
-                  <small className="note num">
-                    {format.distance(s.distance_m)} · {t('segments.efforts', { count: s.efforts })}
-                    {s.best_s != null && ` · ${t('routes.best')} ${formatDuration(s.best_s)}`}
-                  </small>
-                </span>
-                <MaterialIcon name="chevron_right" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <TableScroll label={t('segments.title')}>
+          <table className="linktable">
+            <thead>
+              <tr>
+                <th scope="col">{t('activity.name')}</th>
+                <th scope="col" className="num">
+                  {t('feed.stat.distance')}
+                </th>
+                <th scope="col" className="num">
+                  {t('segments.effortsCol')}
+                </th>
+                <th scope="col" className="num">
+                  {t('routes.best')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {segments.data.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row">
+                    <Link to={`/segments/${s.id}`}>{s.name}</Link>
+                  </th>
+                  <td className="num">{format.distance(s.distance_m)}</td>
+                  <td className="num">{s.efforts.toLocaleString(locale)}</td>
+                  <td className="num">{s.best_s != null ? formatDuration(s.best_s) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </section>
   );
