@@ -1,8 +1,8 @@
 /**
- * The streak on Progress (the app's Series, as Strava's Streaks): weeks in a row with at least one
- * activity, written as one of this week's figures. A click opens the month in a dialog: each day with
- * its sport (a click opens the activity) and, beside each week, whether it kept the streak, on a band
- * that runs through the streak to this week's mark.
+ * Series on Progress (the app's Series, as Strava's Streaks): weeks in a row with at least one activity,
+ * in a flame. A click opens the month in a dialog: each day with its sport (a click opens the activity)
+ * and, beside each week, whether it kept the streak, on a band that runs through the streak to this
+ * week's flame.
  */
 import {
   addDays,
@@ -24,35 +24,67 @@ import { api } from '../../api';
 import { Modal } from '../../detail/Tools';
 import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { InfoTip } from '../../ui';
+import { CardSkeleton, Pulse } from '../../Skeleton';
+import { CardTitle, InfoTip } from '../../ui';
 import { asSport, dayLetters, type Activities } from './format';
 
-/** The streak as a figure (in a <dl>): "43 weeks", a button that opens its month. */
-export function StreakFigure() {
+export function SeriesCard() {
   const streak = useQuery(streakQuery(api));
   const [open, setOpen] = useState(false);
+  if (streak.isPending)
+    return (
+      <Pulse>
+        <CardSkeleton lines={4} />
+      </Pulse>
+    );
   const weeks = streak.data?.weeks ?? 0;
   return (
-    <div>
-      <dt>{t('progress.streak')}</dt>
-      <dd>
-        <button
-          type="button"
-          className="link pstreak num"
-          aria-haspopup="dialog"
-          aria-label={`${t('progress.series')}: ${t('progress.streakWeeks', { count: weeks })}`}
-          disabled={streak.isPending}
-          onClick={() => setOpen(true)}
-        >
-          {streak.isPending ? '–' : t('progress.streakWeeks', { count: weeks })}
-        </button>
-        {open && (
-          <Modal title={t('progress.series')} className="vmonthmodal" onClose={() => setOpen(false)}>
-            <SeriesMonth />
-          </Modal>
-        )}
-      </dd>
-    </div>
+    <>
+      <article className="panel vseries tap">
+        {/* The title's button covers the whole card (a heading cannot sit inside a button). */}
+        <CardTitle right={<MaterialIcon name="chevron_right" />}>
+          <button
+            type="button"
+            className="vstretch"
+            aria-haspopup="dialog"
+            aria-label={`${t('progress.series')}: ${t('progress.streakWeeks', { count: weeks })}`}
+            onClick={() => setOpen(true)}
+          >
+            {t('progress.series')}
+          </button>
+        </CardTitle>
+        <span className="vflamebox">
+          <Flame weeks={weeks} size={96} />
+          <b>{t('progress.weeksWord', { count: weeks })}</b>
+        </span>
+      </article>
+      {open && (
+        <Modal title={t('progress.series')} className="vmonthmodal" onClose={() => setOpen(false)}>
+          <SeriesMonth />
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/**
+ * A solid flame (two tips, the left one taller, as Strava's) in a 100-unit box, so the weeks can sit on
+ * it: Material's filled flame has a hollow inside.
+ */
+const FLAME =
+  'M50 99C24 99 9 82 9 61C9 41 22 30 30 9C35 23 42 31 47 35C50 25 55 19 58 10C74 27 91 42 91 63C91 84 75 99 50 99Z';
+
+/** The flame with the weeks on it, low down where it is widest. */
+function Flame({ weeks, size }: { weeks: number; size: number }) {
+  return (
+    <span className="vflame" style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox="0 0 100 100" width={size} height={size}>
+        <path d={FLAME} />
+      </svg>
+      <b className="num" style={{ fontSize: size * (weeks > 99 ? 0.26 : 0.32) }}>
+        {weeks}
+      </b>
+    </span>
   );
 }
 
@@ -164,12 +196,7 @@ function SeriesMonth() {
 }
 
 function WeekBadge({ mark, weeks }: { mark: WeekMark; weeks: number }) {
-  if (mark === 'current')
-    return (
-      <span className="vtick current num" aria-label={t('progress.streakWeeks', { count: weeks })}>
-        {weeks}
-      </span>
-    );
+  if (mark === 'current') return <Flame weeks={weeks} size={44} />;
   if (mark === 'streak' || mark === 'done')
     return (
       <span className="vtick">

@@ -41,9 +41,6 @@ dist/
 test-results/
 playwright-report/
 
-# Lighthouse reports (apps/web: pnpm lighthouse)
-lighthouse-report/
-
 # Firebase service account keys (FCM_SERVICE_ACCOUNT lives in the server environment)
 *firebase-adminsdk*.json
 fcm-service-account.json

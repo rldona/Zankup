@@ -108,14 +108,14 @@ describe('weight over time (OS-1009)', () => {
     await userEvent.click(card);
     await waitFor(() => expect(router.state.location.pathname).toBe('/health/weight'));
     expect(await screen.findByRole('heading', { name: 'Weight', level: 1 })).toBeInTheDocument();
-    // The history, newest first in a table, with the step from the one before in its own column.
+    // The history, newest first, with the step from the one before.
     const rows = screen.getAllByRole('button', { name: /^Edit weight:/ });
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
       'Edit weight: November 6, 2026, 72.5 kg',
       'Edit weight: November 1, 2026, 73 kg',
       'Edit weight: October 1, 2026, 74 kg',
     ]);
-    expect(within(rows[0]?.closest('tr') as HTMLElement).getByText('−0.5')).toBeInTheDocument();
+    expect(within(rows[0] as HTMLElement).getByText('−0.5')).toBeInTheDocument();
     // The way back to Health above the page, beside the tab bar's.
     expect(document.querySelector('.crumb')).toHaveAttribute('href', '/health');
   });

@@ -10,7 +10,6 @@ import {
   LegendComponent,
   MarkAreaComponent,
   MarkLineComponent,
-  TitleComponent,
   ToolboxComponent,
   TooltipComponent,
 } from 'echarts/components';
@@ -24,14 +23,12 @@ echarts.use([
   GridComponent,
   LegendComponent, // the series' names over the chart, as on the app
   TooltipComponent,
-  TitleComponent, // the names of Health's small stacked charts
   MarkAreaComponent,
   MarkLineComponent,
   BrushComponent,
   ToolboxComponent, // the brush needs it, even hidden
   SVGRenderer,
 ]);
-// The web's flat chart look (docs/web-redesign.md), so no chart restyles itself.
-for (const name of THEMES) echarts.registerTheme(`zankup-${name}`, chartTheme(themes[name], { flat: true }));
+for (const name of THEMES) echarts.registerTheme(`zankup-${name}`, chartTheme(themes[name]));
 
 export { echarts };

@@ -68,6 +68,9 @@ export function Summary({ activityId, name }: { activityId: number; name: string
   return (
     <section className="panel summary" aria-labelledby="summary-title">
       <div className="ph coach-head">
+        <span className="wand">
+          <MaterialIcon name="wand_stars" />
+        </span>
         <div>
           <h2 id="summary-title">{t('summary.aiTitle')}</h2>
           <p className="note">{t('summary.aiSubtitle')}</p>
@@ -92,7 +95,13 @@ export function Summary({ activityId, name }: { activityId: number; name: string
         {!row && can && (
           <>
             <p className="desc">{t('summary.pitch')}</p>
-            <button type="button" onClick={() => write.mutate()} disabled={write.isPending}>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => write.mutate()}
+              disabled={write.isPending}
+            >
+              <MaterialIcon name="wand_stars" />
               {write.isPending ? t('summary.writing') : t('summary.write')}
             </button>
           </>
@@ -128,7 +137,7 @@ export function Summary({ activityId, name }: { activityId: number; name: string
           </>
         )}
         {row && can && (
-          <button type="button" className="link" onClick={() => setMore(true)}>
+          <button type="button" className="primary" onClick={() => setMore(true)}>
             {t('report.more')}
           </button>
         )}

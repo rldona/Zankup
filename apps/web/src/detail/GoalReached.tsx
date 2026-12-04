@@ -1,6 +1,6 @@
 /**
  * The goals an activity completed (OS-1008, as the app's #274 and #275): the one that took its period's
- * total over the target. A tag on its row in the feed, and a banner above the Coach on its page that
+ * total over the target. A capsule on its feed card, and a banner above the Coach on its page that
  * opens the goals.
  */
 import type { ReachedGoal } from '@zankup/core';
@@ -12,15 +12,18 @@ import { useFormat } from '../progress/more/data';
 import { goalLine } from './activityContext';
 import './activity.css';
 
-/** In the feed's row or card: a small bordered tag; the goals it completed in its title. */
-export function GoalReachedTag({ goals }: { goals: ReachedGoal[] | undefined }) {
+/** On the feed's card: a capsule with a trophy and the goal, so it stands out. */
+export function GoalReachedCapsule({ goals }: { goals: ReachedGoal[] | undefined }) {
   const format = useFormat();
   if (!goals?.length) return null;
   const lines = goals.map((g) => goalLine(g, format)).join(' · ');
   return (
-    <span className="goaltag" title={`${t('goal.reached')} · ${lines}`}>
-      {t('goal.reached')}
-    </span>
+    <p className="goalcapsule" title={`${t('goal.reached')} · ${lines}`}>
+      <MaterialIcon name="trophy" />
+      <span>
+        <b>{t('goal.reached')}</b> · {lines}
+      </span>
+    </p>
   );
 }
 

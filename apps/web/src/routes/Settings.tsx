@@ -8,6 +8,7 @@ import {
   THEME_CHOICES,
   themes,
   type Locale,
+  type MaterialIcon as MaterialIconName,
   type MessageKey,
   type ThemeChoice,
 } from '@zankup/core';
@@ -32,8 +33,8 @@ import { MaterialIcon } from '../MaterialIcon';
 import { CardTitle } from '../ui';
 import { Account } from './Profile';
 
-// The "System" preview is half light, half dark: the two pages the device can pick between.
-const SPLIT = { '--light-bg': themes.light.surface, '--dark-bg': themes.dark.bg } as CSSProperties;
+// The "System" preview is half light, half dark: the two themes the device can pick between.
+const SPLIT = { '--light-bg': themes.light.bg, '--dark-bg': themes.dark.bg } as CSSProperties;
 
 const NOTES: Partial<Record<ThemeChoice, MessageKey>> = {
   system: 'theme.systemNote',
@@ -48,6 +49,17 @@ const day = (iso: string) =>
 
 const SECTIONS = ['general', 'heart', 'notifications', 'ai', 'privacy', 'health', 'data', 'account'] as const;
 type Section = (typeof SECTIONS)[number];
+
+const ICONS: Record<Section, MaterialIconName> = {
+  general: 'tune',
+  heart: 'ecg_heart',
+  notifications: 'notifications',
+  ai: 'wand_stars',
+  privacy: 'location_off',
+  health: 'health_and_safety',
+  data: 'database',
+  account: 'lock',
+};
 
 const TITLES: Record<Section, MessageKey> = {
   general: 'mobile.section.general',
@@ -106,11 +118,12 @@ export function Settings() {
         <nav className="panel menu settingslist" aria-label={t('nav.settings')}>
           {SECTIONS.map((s) => (
             <NavLink key={s} to={`/settings/${s}`} className={s === shown ? 'on' : undefined}>
+              <MaterialIcon name={ICONS[s]} />
               <span>
                 <b>{t(TITLES[s])}</b>
                 <small>{t(SECTION_NOTES[s])}</small>
               </span>
-              <MaterialIcon name="chevron_right" />
+              <i aria-hidden="true">›</i>
             </NavLink>
           ))}
         </nav>
@@ -189,7 +202,7 @@ function Appearance() {
     <section className="panel">
       <CardTitle>{t('settings.appearance')}</CardTitle>
       <p className="note">{t('settings.themeHelp')}</p>
-      <div className="themes" role="group" aria-label={t('settings.appearance')}>
+      <div className="themes">
         {THEME_CHOICES.map((choice) => {
           const note = NOTES[choice];
           return (
@@ -200,21 +213,22 @@ function Appearance() {
               aria-pressed={current === choice}
               onClick={() => setTheme(choice)}
             >
-              {/* Each preview carries its own data-theme, so it is drawn with that theme's variables: its
-                  page, a line of its text and a dot of its accent. */}
+              {/* Each preview carries its own data-theme, so it is drawn with that theme's variables. */}
               <span
                 className="tprev"
                 aria-hidden="true"
                 data-theme={choice === 'system' ? undefined : choice}
                 style={choice === 'system' ? SPLIT : undefined}
               >
-                <i className="tline" />
+                <i className="tbar" />
+                <i className="tcard">
+                  <b />
+                  <b />
+                </i>
                 <i className="tdot" />
               </span>
-              <span className="tlabel">
-                <span className="tname">{t(`theme.${choice}`)}</span>
-                {note && <span className="note">{t(note)}</span>}
-              </span>
+              <span className="tname">{t(`theme.${choice}`)}</span>
+              {note && <span className="note">{t(note)}</span>}
             </button>
           );
         })}
@@ -332,7 +346,7 @@ function HeartRateForm({
         </label>
       </div>
       <div className="actions">
-        <button type="submit" className="primary" disabled={save.isPending}>
+        <button type="submit" disabled={save.isPending}>
           {t('settings.save')}
         </button>
         {save.isSuccess && <span className="note">{t('settings.saved')}</span>}
@@ -349,22 +363,20 @@ function HeartRateForm({
 function YourData() {
   return (
     <>
-      <nav className="panel menu datalinks" aria-label={t('data.title')}>
-        <Link to="/settings/import">
+      <ul className="panel rows links">
+        <li>
           <span>
-            <b>{t('import.title')}</b>
-            <small>{t('data.importNote')}</small>
+            <Link to="/settings/import">{t('import.title')}</Link>
+            <small className="note">{t('data.importNote')}</small>
           </span>
-          <MaterialIcon name="chevron_right" />
-        </Link>
-        <Link to="/gear">
+        </li>
+        <li>
           <span>
-            <b>{t('gear.title')}</b>
-            <small>{t('data.gearNote')}</small>
+            <Link to="/gear">{t('gear.title')}</Link>
+            <small className="note">{t('data.gearNote')}</small>
           </span>
-          <MaterialIcon name="chevron_right" />
-        </Link>
-      </nav>
+        </li>
+      </ul>
       <ExportData />
     </>
   );

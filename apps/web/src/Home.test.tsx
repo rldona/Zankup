@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
@@ -83,24 +84,21 @@ function renderHome() {
 }
 
 describe('Home (OS-904)', () => {
-  it("shows the last activity, the day's health, the last seven days and the form", async () => {
+  it("shows today's activities, the day's health, the last seven days and the metrics", async () => {
     useFixtures([activity(2, 'Evening run', 0), activity(1, 'Morning run', 0)]);
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Today' })).toBeInTheDocument();
-    // The newest activity only, as a row that opens it. Anchored: the week's days are links named
-    // "<day>: <activity>" too, and a fixed fixture's run can fall in this week depending on today's date.
-    const last = (await screen.findByRole('heading', { name: 'Latest activity' })).closest('section');
-    if (!last) throw new Error('no last activity');
-    expect(within(last).getByRole('link', { name: /^Evening run/ })).toHaveAttribute('href', '/activities/2');
-    expect(within(last).queryByRole('link', { name: /^Morning run/ })).not.toBeInTheDocument();
+    // Anchored: the week's dots are links named "<day>: <activity>" too, and a fixed fixture's run can
+    // fall in this week depending on today's date.
+    expect(screen.getByRole('link', { name: /^Evening run/ })).toHaveAttribute('href', '/activities/2');
+    expect(screen.getByRole('link', { name: /^Morning run/ })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Last 7 days' })).toBeInTheDocument();
     expect(screen.getByText('Run · 2')).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Form' })).toBeInTheDocument();
     expect(await screen.findByText('4 W/kg')).toBeInTheDocument(); // 280 W at 70 kg
     expect(await screen.findByText('Fresh')).toBeInTheDocument();
   });
 
-  it('draws This week: the time against a usual week, each day with its activities, today marked', async () => {
+  it("draws This week as the app's: the sport, a dot for a second one, the day's number, the usual week", async () => {
     const week = (moving_s: number): Res<'/api/week', 'get'>['this_week'] => ({
       week_start: isoDay(7),
       count: 3,
@@ -134,55 +132,45 @@ describe('Home (OS-904)', () => {
     renderHome();
     const card = (await screen.findByRole('heading', { name: 'This week' })).closest('section');
     if (!card) throw new Error('no week card');
-    // The time so far as the hero figure, against a usual week of three hours.
-    expect(within(card).getByText('1 h 30 min')).toBeInTheDocument();
-    expect(within(card).getByText('of 3 h 0 min usual')).toBeInTheDocument();
-    // Yesterday: each activity a link with its sport, named in full.
-    expect(within(card).getByRole('link', { name: /Morning run$/ })).toHaveAttribute('href', '/activities/7');
-    const ride = within(card).getByRole('link', { name: /Hill ride$/ });
-    expect(ride).toHaveAttribute('href', '/activities/8');
-    expect(ride).toHaveTextContent('Ride');
-    expect(ride).toHaveStyle({ '--sport': 'var(--ride)' });
-    // Today and tomorrow: the day's number, today named.
+    // Yesterday: the run's icon in its circle, a dot for the ride, and both named.
+    const done = within(card).getByRole('link', { name: /Morning run, Hill ride/ });
+    expect(done).toHaveAttribute('href', '/activities/7');
+    expect(done.querySelector('.second')).toHaveStyle({ '--sport': 'var(--ride)' });
+    // Today and tomorrow: the day's number, today ringed and tomorrow faded.
     const today = card.querySelector('li.today');
     expect(today).toHaveTextContent(String(new Date().getDate()));
     expect(today).toHaveTextContent('Today');
-    expect(card.querySelector('li.future')).toHaveTextContent(String(new Date(Date.now() + DAY).getDate()));
+    expect(card.querySelector('li.future .dot')).toHaveTextContent(
+      String(new Date(Date.now() + DAY).getDate()),
+    );
     // No streak to show; half a usual week of training time.
     expect(within(card).queryByText(/in a row/)).not.toBeInTheDocument();
     expect(within(card).getByRole('progressbar', { name: 'Training time' })).toHaveAttribute(
       'aria-valuenow',
       '50',
     );
+    expect(within(card).getByText(/50\s?%/)).toBeInTheDocument();
   });
 
-  it("shows yesterday's health while today has none, and the last activity however old", async () => {
-    useFixtures([activity(1, 'Old run', 3)]);
-    server.use(
-      route('get', '/api/wellness/days', () =>
-        json('/api/wellness/days', 'get', [
-          {
-            day: isoDay(1),
-            sleep: null,
-            resting_hr: { value: 48, source: 'garmin', others: [] },
-            hrv: null,
-            spo2: null,
-            respiration: null,
-            steps: { value: 4321, source: 'garmin', others: [] },
-            tsb: null,
-            readiness: null,
-          },
-        ]),
-      ),
-    );
+  it("pages through the day's activities with dots below when there are several", async () => {
+    useFixtures([activity(2, 'Evening run', 0), activity(1, 'Morning run', 0)]);
     renderHome();
-    const day = (await screen.findByRole('heading', { name: 'Yesterday' })).closest('section');
-    if (!day) throw new Error('no day');
-    // Steps once, in the day's rows, with the week's average.
-    expect(within(day).getByText('4,321')).toBeInTheDocument();
-    expect(screen.getAllByText('4,321')).toHaveLength(1);
-    expect(within(day).getByText('48 bpm')).toBeInTheDocument();
+    const dots = await screen.findAllByRole('button', { name: /^Activity \d of 2$/ });
+    expect(dots).toHaveLength(2);
+    expect(dots[0]).toHaveAttribute('aria-current', 'true');
+    expect(dots[1]).not.toHaveAttribute('aria-current');
+    await userEvent.click(dots[1] as HTMLElement);
+    expect(dots[1]).toHaveAttribute('aria-current', 'true');
+    expect(dots[0]).not.toHaveAttribute('aria-current');
+  });
+
+  it('leaves out a last day older than yesterday, but keeps the health card', async () => {
+    useFixtures([activity(1, 'Old run', 3)]);
+    renderHome();
+    // The health card's steps row (the metrics' steps tile shows the same number).
+    await waitFor(() => expect(screen.getAllByText('4,321').some((el) => el.closest('.hrow'))).toBe(true));
     expect(screen.queryByRole('heading', { name: 'Today' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: /^Old run/ })).toHaveAttribute('href', '/activities/1');
+    expect(screen.queryByRole('heading', { name: 'Yesterday' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Old run/ })).not.toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import {
   commonTokens,
   formatDuration,
   nearestIndex,
+  KIND_COLOURS,
   rangeOf,
   sampleIndices,
   themes,
@@ -34,9 +35,9 @@ const LEFT = 48;
 
 /**
  * One of the activity's charts on its own card (OS-907), as the app's: its heading, the chart and a
- * footer of figures. Hovering shows the value by the cursor (and moves the map's); a click pins
+ * footer of centred figures. Hovering shows the value by the cursor (and moves the map's); a click pins
  * it there, and another click hides it. With "Section" on, dragging picks a stretch, shaded on every
- * card and on the map. With `backdrop` (the altitude), the elevation as an area behind the line, as
+ * card and on the map. With `backdrop` (the altitude), the elevation in grey behind the line, as
  * Strava's (OS-1007).
  */
 export function ChartCard({
@@ -67,8 +68,10 @@ export function ChartCard({
   const unitLabel = units === 'metric' ? 'km' : 'mi';
   const kept = useMemo(() => sampleIndices(series.t.length, MAX_POINTS), [series]);
   const tokens = useMemo(() => ({ ...commonTokens, ...themes[theme] }), [theme]);
-  // One line in the text colour, without a fill (docs/web-redesign.md): the heading says what it is.
-  const colour = tokens.fg;
+  const colour =
+    chart.colour in KIND_COLOURS
+      ? KIND_COLOURS[chart.colour as keyof typeof KIND_COLOURS]
+      : tokens[chart.colour as 'muted' | 'zone4'];
 
   // The elevation fills about four fifths of the chart's height, from a little under its lowest point.
   const backdropRange = useMemo((): [number, number] | null => {
@@ -108,9 +111,8 @@ export function ChartCard({
         alwaysShowContent: false,
         confine: true,
         axisPointer: { type: 'line', lineStyle: { color: tokens.fg, width: 1 } },
-        backgroundColor: tokens.surface,
+        backgroundColor: tokens.surface2,
         borderColor: tokens.line,
-        borderRadius: 4,
         textStyle: { color: tokens.fg },
         formatter: (params: { seriesId?: string; data: [number, number | null] }[]) => {
           const point = (params.find((p) => p.seriesId === 'value') ?? params[0])?.data;
@@ -158,7 +160,9 @@ export function ChartCard({
           sampling: 'lttb',
           connectNulls: false,
           data: kept.map((i) => [x(i), chart.values[i] ?? null]),
-          lineStyle: { width: 1.5, color: colour },
+          lineStyle: { width: 1.6, color: colour },
+          // A soft fill under the line, from the axis (or from the top for a pace, drawn upside down).
+          areaStyle: { color: colour, opacity: 0.14, origin: chart.inverted ? 'end' : 'start' },
           markArea: section
             ? {
                 silent: true,
@@ -179,7 +183,7 @@ export function ChartCard({
                 sampling: 'lttb',
                 data: kept.map((i) => [x(i), backdrop[i] ?? null]),
                 lineStyle: { width: 0 },
-                areaStyle: { color: tokens.surface2, opacity: 1, origin: 'start' },
+                areaStyle: { color: tokens.muted, opacity: 0.22, origin: 'start' },
                 tooltip: { show: false },
               },
             ]

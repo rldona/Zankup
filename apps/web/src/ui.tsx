@@ -76,12 +76,12 @@ export function Menu({
   label,
 }: {
   label: string;
-  items: { to: string; icon: MaterialIconName; label: string; note?: string; className?: string }[];
+  items: { to: string; icon: MaterialIconName; label: string; note?: string }[];
 }) {
   return (
     <nav className="panel menu" aria-label={label}>
       {items.map((item) => (
-        <Link key={item.to} to={item.to} className={item.className}>
+        <Link key={item.to} to={item.to}>
           <MaterialIcon name={item.icon} />
           <span>
             <b>{item.label}</b>

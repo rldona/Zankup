@@ -1,39 +1,38 @@
 /**
- * Progress (OS-1001, docs/web-redesign.md): this week across the top, with a segment per sport; then the
- * indicators as rows of one table (Fitness, Relative effort, the 5 km prediction, Training zones,
- * Skills, Monthly activities and the Training log), each opening its page under /progress; beside them,
- * from 1200 px, the goals, the year's bests and the data sources. Under that they stack.
+ * Progress (OS-1001), as the app's tab and Strava's: Volume first, Series beside the Training log, then
+ * Fitness, Relative effort, race predictions, Goals, Training zones, Skills, Best times, Monthly
+ * activities and Data sources. One column on a phone, a grid from the desktop; each card opens its page
+ * under /progress (Goals opens /goals).
  */
 import { t } from '../i18n';
+import { BestsCard, SkillsCard, ZonesCard } from '../progress/Zones';
 import { EffortCard, FitnessCard, PredictionsCard } from '../progress/Fitness';
 import { GoalsCard, MonthlyCard, SourcesCard } from '../progress/More';
-import { LogCard, VolumeCard } from '../progress/Volume';
-import { BestsCard, SkillsCard, ZonesCard } from '../progress/Zones';
+import { LogCard, SeriesCard, VolumeCard } from '../progress/Volume';
 
 export function Progress() {
   return (
     <section className="page progress">
-      <VolumeCard />
-      <div className="pcols">
-        <section className="pmain" aria-labelledby="p-indicators">
-          <div>
-            <h2 id="p-indicators">{t('progress.indicators')}</h2>
-            <div className="hrows">
-              <FitnessCard />
-              <EffortCard />
-              <PredictionsCard />
-              <ZonesCard />
-              <SkillsCard />
-              <MonthlyCard />
-              <LogCard />
-            </div>
-          </div>
-        </section>
-        <aside className="pside">
-          <GoalsCard />
-          <BestsCard />
-          <SourcesCard />
-        </aside>
+      <div className="titlebar">
+        <h1>{t('nav.progress')}</h1>
+      </div>
+      <div className="pgrid">
+        <div className="pwide">
+          <VolumeCard />
+        </div>
+        <div className="ppair">
+          <SeriesCard />
+          <LogCard />
+        </div>
+        <FitnessCard />
+        <EffortCard />
+        <PredictionsCard />
+        <GoalsCard />
+        <ZonesCard />
+        <SkillsCard />
+        <BestsCard />
+        <MonthlyCard />
+        <SourcesCard />
       </div>
     </section>
   );
