@@ -367,30 +367,11 @@ function figures(node: { any: { data?: unknown }[] }): string {
 }
 
 /**
- * Contrast failures found when the theme scan was added, on screens blocks 3, 5 and 6 of
- * docs/web-redesign.md are rewriting: left to those blocks, not fixed here. The scan still fails on any
- * other problem. Take an entry out once its screen no longer shows it.
- * - The selected settings section: --muted on --accent-soft (ocean 4.19, sunset 4.45) and Strava's
- *   --accent on --accent-soft (3.16). Block 6.
- * - White on Strava's orange, which the tokens allow at 3:1 for bold and large text (packages/core's
- *   contrast test) but axe measures as body text: the Goals button (block 3), the Stats period chip
- *   and the month review's link (block 5).
+ * Serious problems the scan lets through, as `<theme> <path>: <rule> on <target>`, each with why and the
+ * block of docs/web-redesign.md that is to fix it. Empty: every screen passes on every theme. Take an
+ * entry out as soon as its screen no longer shows it.
  */
-const KNOWN: readonly string[] = [
-  ...(['ocean', 'sunset'] as const).flatMap((theme) => [
-    `${theme} /settings: color-contrast on a[href$="general"] > span > small`,
-    `${theme} /settings/general: color-contrast on .active > span > small`,
-    `${theme} /settings/account: color-contrast on .active > span > small`,
-  ]),
-  'strava /settings: color-contrast on a[href$="general"] > span > b',
-  'strava /settings/general: color-contrast on .active > span > b',
-  'strava /settings/account: color-contrast on .active > span > b',
-  ...(['strava', 'stravaDark'] as const).flatMap((theme) => [
-    `${theme} /goals: color-contrast on .primary > span[aria-hidden="true"]`,
-    `${theme} /stats: color-contrast on .chip[role="radio"]:nth-child(3)`,
-    `${theme} /review/month/2026-11: color-contrast on a[href="/review/month/2026-11"]`,
-  ]),
-];
+const KNOWN: readonly string[] = [];
 
 async function scanScreens(page: Page, language: 'en' | 'es', theme?: string): Promise<void> {
   const tag = theme ? `${theme} ` : '';
