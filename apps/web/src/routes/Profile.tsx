@@ -16,7 +16,7 @@ import {
   effortShown,
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../api';
@@ -26,11 +26,12 @@ import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { deviceName } from '../signin/device';
 import { attestationJson, creationOptions, passkeysSupported } from '../signin/webauthn';
-import { SportIcon } from '../SportIcon';
 import { CardTitle, Menu } from '../ui';
+import { SportDot, TableScroll } from '../stats/parts';
 import { MaterialIcon } from '../MaterialIcon';
 import { DESKTOP } from '../media';
 import { CardSkeleton, PageSkeleton, Pulse } from '../Skeleton';
+import '../stats/stats.css';
 
 const asSport = (value: string): Sport =>
   (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
@@ -62,30 +63,38 @@ export function Profile() {
   if (!me.data) return <PageSkeleton />;
 
   return (
-    <section className="page profile">
-      {/* Desktop: the profile and the menu in a fixed column on the left, the numbers on the right. */}
-      <div className="youside">
+    <section className="page you profile">
+      {/* From 1200 px the profile and its menu in a column on the left, the figures on the right. */}
+      <aside className="youside">
         <Header me={me.data} summary={summary.data} onEdit={() => setEditing(true)} />
         {editing && (
           <Modal title={t('profile.edit')} onClose={() => setEditing(false)}>
             <EditProfile me={me.data} onDone={() => setEditing(false)} />
           </Modal>
         )}
+        {/* The Coach and Settings only on a phone: from 600 px the rail has them. */}
         <Menu
           label={t('nav.you')}
           items={[
             { to: '/stats', icon: 'bar_chart', label: t('nav.stats') },
             { to: '/estimates', icon: 'speed', label: t('stats.estimates') },
             ...(ai.data?.available && ai.data.enabled
-              ? [{ to: '/coach', icon: 'wand_stars' as const, label: t('coach.title') }]
+              ? [
+                  {
+                    to: '/coach',
+                    icon: 'wand_stars' as const,
+                    label: t('coach.title'),
+                    className: 'phone-only',
+                  },
+                ]
               : []),
             { to: '/gear', icon: 'footprint', label: t('gear.title') },
             { to: '/settings/import', icon: 'upload', label: t('import.title') },
             { to: '/settings/account', icon: 'account_circle', label: t('profile.tab.account') },
-            { to: '/settings', icon: 'settings', label: t('nav.settings') },
+            { to: '/settings', icon: 'settings', label: t('nav.settings'), className: 'phone-only' },
           ]}
         />
-      </div>
+      </aside>
       <div className="youmain">
         {summary.data && <YearNumbers summary={summary.data} />}
         <Summary me={me.data} summary={summary.data} />
@@ -107,29 +116,28 @@ function initials(me: Me): string {
 function Header({ me, summary, onEdit }: { me: Me; summary?: ProfileSummary; onEdit: () => void }) {
   return (
     <header className="phead">
-      {me.avatar_url ? (
-        <img className="avatar" src={me.avatar_url} alt="" referrerPolicy="no-referrer" />
-      ) : (
-        <span className="avatar" aria-hidden="true">
-          {initials(me)}
-        </span>
-      )}
-      <div className="grow">
-        <h1>{me.display_name ?? me.email}</h1>
-        {me.location && <p className="note">{me.location}</p>}
-        {summary && (
-          <span className="badge streak">{t('profile.streak', { count: summary.streak_weeks })}</span>
+      <div className="pwho">
+        {me.avatar_url ? (
+          <img className="avatar" src={me.avatar_url} alt="" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="avatar" aria-hidden="true">
+            {initials(me)}
+          </span>
         )}
+        <div>
+          <h1>{me.display_name ?? me.email}</h1>
+          {me.location && <p className="note">{me.location}</p>}
+        </div>
       </div>
-      <div className="actions">
-        <button type="button" onClick={onEdit}>
-          {t('profile.edit')}
-        </button>
-      </div>
+      {summary && <p className="note">{t('profile.streak', { count: summary.streak_weeks })}</p>}
+      <button type="button" onClick={onEdit}>
+        {t('profile.edit')}
+      </button>
     </header>
   );
 }
 
+/** The year's four figures in a row between hairlines. */
 function YearNumbers({ summary }: { summary: ProfileSummary }) {
   const prefs = usePrefs();
   const format = useMemo(() => formatters(prefs), [prefs]);
@@ -142,42 +150,24 @@ function YearNumbers({ summary }: { summary: ProfileSummary }) {
     }),
     { count: 0, distance: 0, time: 0, ascent: 0 },
   );
+  const figures: [string, string][] = [
+    [t('feed.title'), total.count.toLocaleString(locale)],
+    [t('feed.stat.distance'), format.distance(total.distance)],
+    [t('feed.stat.time'), formatHoursMinutes(total.time)],
+    [t('feed.stat.ascent'), format.elevation(total.ascent)],
+  ];
   return (
-    <section className="panel yearcard" aria-labelledby="year-title">
-      <div className="ph">
-        <h2 id="year-title">{summary.year}</h2>
-      </div>
-      <dl className="kpis num">
-        <div className="kpi">
-          <dd>{total.count.toLocaleString(locale)}</dd>
-          <dt>{t('feed.title')}</dt>
-        </div>
-        <div className="kpi">
-          <dd>{format.distance(total.distance)}</dd>
-          <dt>{t('feed.stat.distance')}</dt>
-        </div>
-        <div className="kpi">
-          <dd>{formatHoursMinutes(total.time)}</dd>
-          <dt>{t('feed.stat.time')}</dt>
-        </div>
-        <div className="kpi">
-          <dd>{format.elevation(total.ascent)}</dd>
-          <dt>{t('feed.stat.ascent')}</dt>
-        </div>
+    <section aria-labelledby="year-title">
+      <h2 id="year-title">{summary.year}</h2>
+      <dl className="figline">
+        {figures.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
       </dl>
     </section>
-  );
-}
-
-/**
- * A table that scrolls sideways on a narrow screen instead of wrapping inside its cells; reachable with
- * the keyboard, so it can be scrolled without a mouse.
- */
-function TableScroll({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="tablescroll" role="region" aria-label={label} tabIndex={0}>
-      {children}
-    </div>
   );
 }
 
@@ -186,21 +176,33 @@ function SportTable({ rows, label }: { rows: ProfileSummary['this_year']; label:
   const format = useMemo(() => formatters(prefs), [prefs]);
   return (
     <TableScroll label={label}>
-      <table className="num">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t('activity.sport')}</th>
+            <th scope="col" className="num">
+              {t('feed.title')}
+            </th>
+            <th scope="col" className="num">
+              {t('feed.stat.distance')}
+            </th>
+            <th scope="col" className="num">
+              {t('feed.stat.time')}
+            </th>
+          </tr>
+        </thead>
         <tbody>
           {rows.map((s) => {
             const sport = asSport(s.sport);
             return (
               <tr key={s.sport}>
                 <th scope="row">
-                  <span className="cell-sport">
-                    <SportIcon sport={sport} />
-                    {t(`sport.${sport}`)}
-                  </span>
+                  <SportDot sport={sport} />
+                  {t(`sport.${sport}`)}
                 </th>
-                <td>{t('profile.activities', { count: s.count })}</td>
-                <td>{s.distance_m ? format.distance(s.distance_m) : '—'}</td>
-                <td>{formatHoursMinutes(s.moving_s)}</td>
+                <td className="num">{s.count.toLocaleString(locale)}</td>
+                <td className="num">{s.distance_m ? format.distance(s.distance_m) : '—'}</td>
+                <td className="num">{formatHoursMinutes(s.moving_s)}</td>
               </tr>
             );
           })}
@@ -273,37 +275,49 @@ function Summary({ me, summary }: { me: Me; summary?: ProfileSummary }) {
   if (me.height_cm) physical.push(['profile.height', String(me.height_cm)]);
   if (prefs.hrMax) physical.push(['settings.hrMax', `${prefs.hrMax} bpm`]);
   return (
-    <div className="grid2">
-      <section className="panel">
-        <div className="ph">
-          <h2>{t('profile.byYear')}</h2>
-        </div>
+    <>
+      <section>
+        <h2>{t('profile.byYear')}</h2>
         <SportTable rows={summary.this_year} label={t('profile.byYear')} />
       </section>
-      <section className="panel">
-        <div className="ph">
+      <section>
+        <div className="hhead">
           <h2>{t('profile.allTime')}</h2>
           {summary.since && <span className="note">{t('profile.since', { date: day(summary.since) })}</span>}
         </div>
         <SportTable rows={summary.all_time} label={t('profile.allTime')} />
       </section>
-      <section className="panel">
-        <div className="ph">
-          <h2>{t('profile.records')}</h2>
-        </div>
+      <section>
+        <h2>{t('profile.records')}</h2>
         {summary.records.length ? (
           <TableScroll label={t('profile.records')}>
-            <table className="num">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{t('feed.stat.distance')}</th>
+                  <th scope="col" className="num">
+                    {t('feed.stat.time')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('feed.stat.pace')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('search.date')}
+                  </th>
+                </tr>
+              </thead>
               <tbody>
                 {summary.records
                   .filter((r) => effortShown(r.distance_key, format.unit))
                   .map((r) => (
                     <tr key={r.distance_key}>
                       <th scope="row">{effortLabel(r.distance_key) ?? format.distance(r.distance_m)}</th>
-                      <td>{formatHoursMinutesOrClock(r.time_s)}</td>
-                      <td>{format.pace(r.distance_m / r.time_s)}</td>
-                      <td>
-                        <Link to={`/activities/${r.activity_id}`}>{day(r.date)}</Link>
+                      <td className="num">{formatHoursMinutesOrClock(r.time_s)}</td>
+                      <td className="num">{format.pace(r.distance_m / r.time_s)}</td>
+                      <td className="num">
+                        <Link className="mutedlink" to={`/activities/${r.activity_id}`}>
+                          {day(r.date)}
+                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -314,37 +328,34 @@ function Summary({ me, summary }: { me: Me; summary?: ProfileSummary }) {
           <p className="note">{t('profile.noRecords')}</p>
         )}
       </section>
-      <section className="panel">
+      <section>
         {/* As on the app: an eye hides what you would rather not show (age, weight…), and remembers it. */}
-        <CardTitle
-          right={
-            <button
-              type="button"
-              className="mapbtn flat"
-              aria-label={t(hidden ? 'profile.showPhysical' : 'profile.hidePhysical')}
-              title={t(hidden ? 'profile.showPhysical' : 'profile.hidePhysical')}
-              aria-pressed={hidden}
-              onClick={() => {
-                writeHidden(!hidden);
-                setHidden(!hidden);
-              }}
-            >
-              <MaterialIcon name={hidden ? 'visibility_off' : 'visibility'} />
-            </button>
-          }
-        >
-          {t('profile.physical')}
-        </CardTitle>
-        <dl className="pairs">
+        <div className="hhead">
+          <h2>{t('profile.physical')}</h2>
+          <button
+            type="button"
+            className="iconbtn eye"
+            aria-label={t(hidden ? 'profile.showPhysical' : 'profile.hidePhysical')}
+            title={t(hidden ? 'profile.showPhysical' : 'profile.hidePhysical')}
+            aria-pressed={hidden}
+            onClick={() => {
+              writeHidden(!hidden);
+              setHidden(!hidden);
+            }}
+          >
+            <MaterialIcon name={hidden ? 'visibility_off' : 'visibility'} />
+          </button>
+        </div>
+        <dl className="hrows pairrows">
           {physical.map(([label, value]) => (
-            <div key={label}>
+            <div key={label} className="hrow figrow">
               <dt>{t(label)}</dt>
               <dd className={hidden ? 'masked' : undefined}>{hidden ? '•••' : value}</dd>
             </div>
           ))}
         </dl>
       </section>
-    </div>
+    </>
   );
 }
 

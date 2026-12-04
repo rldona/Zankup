@@ -1,19 +1,19 @@
 /**
- * The efforts on the same route as an activity (OS-1006, as the app's "Matched activities"): a line of
- * their pace or speed over time, the one opened marked, and the list by year (date, pace or speed,
- * time and relative effort), each opening its activity. Hovering a point reads it; a click opens it.
+ * The efforts on the same route as an activity (OS-1006, as the app's "Matched activities"): a neutral
+ * line of their pace or speed over time, the one opened marked in the accent, and a table by year (date,
+ * pace or speed, time and relative effort), each opening its activity. Hovering a point reads it; a
+ * click opens it.
  */
 import { activityQuery, commonTokens, themes, usesPace } from '@zankup/core';
 import { useQuery } from '@tanstack/react-query';
 import type { EChartsType } from 'echarts/core';
-import { useCallback, useMemo } from 'react';
+import { Fragment, useCallback, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { api } from '../api';
 import { EChart } from '../charts/EChart';
 import { clock, speedText, useActivityContext } from '../detail/activityContext';
 import { locale, t } from '../i18n';
-import { MaterialIcon } from '../MaterialIcon';
 import { usePrefs } from '../prefs';
 import { ChartSkeleton, Pulse } from '../Skeleton';
 import { asSport } from '../progress/more/data';
@@ -47,8 +47,9 @@ export function Matches() {
       tooltip: {
         trigger: 'item',
         confine: true,
-        backgroundColor: c.surface2,
+        backgroundColor: c.surface,
         borderColor: c.line,
+        borderRadius: 4,
         textStyle: { color: c.fg },
         formatter: (p: { dataIndex: number }) => {
           const m = matches[p.dataIndex];
@@ -79,13 +80,15 @@ export function Matches() {
         {
           id: 'matches',
           type: 'line',
-          smooth: 0.3,
+          // Only the one opened is marked; the others show as the pointer reaches them.
           data: matches.map((m) => ({
             value: m.speed_mps ?? null,
-            symbolSize: m.this ? 14 : 8,
-            itemStyle: { color: m.this ? c.accent : c.muted },
+            symbol: m.this ? 'circle' : 'none',
+            symbolSize: 8,
+            itemStyle: { color: c.accent },
           })),
-          lineStyle: { color: c.fitness, width: 2.5 },
+          lineStyle: { color: c.fg, width: 1.5 },
+          emphasis: { itemStyle: { color: c.fg } },
           symbol: 'circle',
           showAllSymbol: true,
         },
@@ -110,60 +113,78 @@ export function Matches() {
     <>
       <ActivityCrumb id={id} activity={activity} />
       <section className="page matchespage">
-        <h1>{title}</h1>
+        <div className="titlebar">
+          <h1>{title}</h1>
+        </div>
         {!context ? (
           <Pulse>
             <ChartSkeleton height={240} />
           </Pulse>
         ) : (
-          <section className="panel">
-            <EChart
-              option={option}
-              theme={theme}
-              height={240}
-              onReady={ready}
-              summary={`${title}: ${matches.map((m) => `${longDay(m.day, true)} ${speedText(m.speed_mps, pace, imperial)}`).join(', ')}`}
-            />
-          </section>
+          <EChart
+            option={option}
+            theme={theme}
+            height={240}
+            onReady={ready}
+            summary={`${title}: ${matches.map((m) => `${longDay(m.day, true)} ${speedText(m.speed_mps, pace, imperial)}`).join(', ')}`}
+          />
         )}
-        {years.map((year) => {
-          const rows = matches.filter((m) => m.day.startsWith(year)).reverse();
-          return (
-            <section key={year} className="panel matchyear">
-              <h2>
-                {year}
-                <span className="note num">{rows.length}</span>
-              </h2>
-              <ul>
-                {rows.map((m) => {
-                  const line = (
-                    <>
-                      <span>{longDay(m.day)}</span>
-                      <span className="note num">
-                        {speedText(m.speed_mps, pace, imperial)} · {clock(m.moving_s)}
-                        {m.relative_effort ? ` · ${Math.round(m.relative_effort)} ${t('detail.er')}` : ''}
-                      </span>
-                    </>
-                  );
+        {years.length > 0 && (
+          <div className="scroll matchtable" tabIndex={0} role="region" aria-label={title}>
+            <table className="num">
+              <thead>
+                <tr>
+                  <th scope="col">{t('search.date')}</th>
+                  <th scope="col" className="num">
+                    {t(pace ? 'feed.stat.pace' : 'feed.stat.speed')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('feed.stat.time')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('detail.effort')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {years.map((year) => {
+                  const rows = matches.filter((m) => m.day.startsWith(year)).reverse();
                   return (
-                    <li key={m.activity_id} className={m.this ? 'on' : undefined}>
-                      {m.this ? (
-                        <div className="matchrow" aria-current="page">
-                          {line}
-                        </div>
-                      ) : (
-                        <Link to={`/activities/${m.activity_id}`} className="matchrow">
-                          {line}
-                          <MaterialIcon name="chevron_right" />
-                        </Link>
-                      )}
-                    </li>
+                    <Fragment key={year}>
+                      <tr className="agroup">
+                        <td colSpan={4}>
+                          <h2>
+                            {year} <span className="note num">{rows.length}</span>
+                          </h2>
+                        </td>
+                      </tr>
+                      {rows.map((m) => (
+                        <tr key={m.activity_id} className={m.this ? 'on' : undefined}>
+                          <td>
+                            {m.this ? (
+                              <b aria-current="page">
+                                {longDay(m.day)}
+                                <span className="note">
+                                  {' '}
+                                  · {t(pace ? 'detail.thisRun' : 'detail.thisActivity')}
+                                </span>
+                              </b>
+                            ) : (
+                              <Link to={`/activities/${m.activity_id}`}>{longDay(m.day)}</Link>
+                            )}
+                          </td>
+                          <td className="num">{speedText(m.speed_mps, pace, imperial)}</td>
+                          <td className="num">{clock(m.moving_s)}</td>
+                          <td className="num">{m.relative_effort ? Math.round(m.relative_effort) : '—'}</td>
+                        </tr>
+                      ))}
+                    </Fragment>
                   );
                 })}
-              </ul>
-            </section>
-          );
-        })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </>
   );
