@@ -1,36 +1,31 @@
 import {
-  formatActivityDate,
-  formatDuration,
   formatHoursMinutes,
   formatters,
-  localStart,
   profileSummaryQuery,
   searchQuery,
   SPORTS,
-  usesPace,
-  type ActivitySummary,
   type MessageKey,
-  type Sport,
 } from '@zankup/core';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 
+import { ActivityTable } from '../ActivityTable';
+import { dayAndMonth } from '../dates';
+import { asSport } from '../progress/more/data';
 import { api } from '../api';
-import { locale, t } from '../i18n';
+import { t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { apiParams, FILTER_KEYS } from '../search/params';
-import { SportGlyph, SportIcon } from '../SportIcon';
 
 const CHOOSABLE = SPORTS.filter((s) => s !== 'other');
 const SORTS = ['date', 'distance', 'duration', 'elevation', 'speed'] as const;
-const asSport = (value: string): Sport =>
-  (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
 
 /**
  * Advanced search (OS-219): text, sports, period, distance, time, elevation, HR, "with record",
  * "with description", "with GPS track" and source, sorted, with a summary of all the matches. The
- * search lives in the URL. Filters in a side column on desktop, in a bottom sheet on mobile.
+ * search lives in the URL. Filters in a side column of fields from 1024 px, in a bottom sheet under
+ * that; the results in the Activities' table.
  */
 export function Search() {
   const [url, setUrl] = useSearchParams();
@@ -69,15 +64,14 @@ export function Search() {
 
   return (
     <section className="page search">
-      <h1>{t('nav.search')}</h1>
-      <TextBox value={url.get('q') ?? ''} onChange={(v) => set('q', v)} />
-      <div className="searchbar">
-        <button type="button" className="only-mobile" onClick={() => setSheet(true)}>
-          {t('search.filters')}
-        </button>
-        <label className="sortby">
-          {t('search.sort')}
+      <div className="titlebar">
+        <h1>{t('nav.search')}</h1>
+        <div className="searchbar">
+          <button type="button" className="only-mobile" onClick={() => setSheet(true)}>
+            {t('search.filters')}
+          </button>
           <select
+            aria-label={t('search.sort')}
             value={url.get('sort') ?? 'date'}
             onChange={(e) => set('sort', e.target.value === 'date' ? null : e.target.value)}
           >
@@ -95,8 +89,9 @@ export function Search() {
             <option value="desc">{t('search.descending')}</option>
             <option value="asc">{t('search.ascending')}</option>
           </select>
-        </label>
+        </div>
       </div>
+      <TextBox value={url.get('q') ?? ''} onChange={(v) => set('q', v)} />
       <ActiveFilters
         url={url}
         unit={format.unit}
@@ -117,7 +112,16 @@ export function Search() {
             {summary}
           </p>
           {results.isSuccess && items.length === 0 && <p className="state">{t('search.none')}</p>}
-          {items.length > 0 && <ResultsTable items={items} format={format} />}
+          {items.length > 0 && (
+            <ActivityTable
+              groups={[{ key: 'results', items }]}
+              format={format}
+              label={t('nav.search')}
+              date={dayAndMonth}
+              sportColumn={false}
+              ascent
+            />
+          )}
           {results.hasNextPage && (
             <button
               type="button"
@@ -174,7 +178,7 @@ function Filters({
   const period = url.get('period') ?? 'all';
   const range = (label: string, min: string, max?: string) => (
     <fieldset className="range">
-      <legend>{label}</legend>
+      <legend className="flabel">{label}</legend>
       <input
         type="number"
         min={0}
@@ -209,45 +213,44 @@ function Filters({
   );
   return (
     <>
-      <h3>{t('search.sports')}</h3>
-      <div className="chips wrap" role="group" aria-label={t('search.sports')}>
+      <h2>{t('search.sports')}</h2>
+      <div className="seg" role="group" aria-label={t('search.sports')}>
         {CHOOSABLE.map((s) => (
           <button
             key={s}
             type="button"
-            className="chip"
             aria-pressed={url.getAll('sport').includes(s)}
             onClick={() => toggle('sport', s)}
           >
-            <SportGlyph sport={s} />
             {t(`sport.${s}`)}
           </button>
         ))}
       </div>
-      <h3>{t('search.period')}</h3>
-      <select
-        aria-label={t('search.period')}
-        value={period}
-        onChange={(e) => set('period', e.target.value === 'all' ? null : e.target.value)}
-      >
-        <option value="all">{t('search.period.all')}</option>
-        <option value="year">{t('search.period.year')}</option>
-        <option value="last12">{t('search.period.last12')}</option>
-        {years.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-        <option value="custom">{t('search.period.custom')}</option>
-      </select>
+      <label className="field">
+        <span className="flabel">{t('search.period')}</span>
+        <select
+          value={period}
+          onChange={(e) => set('period', e.target.value === 'all' ? null : e.target.value)}
+        >
+          <option value="all">{t('search.period.all')}</option>
+          <option value="year">{t('search.period.year')}</option>
+          <option value="last12">{t('search.period.last12')}</option>
+          {years.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+          <option value="custom">{t('search.period.custom')}</option>
+        </select>
+      </label>
       {period === 'custom' && (
         <div className="range">
-          <label>
-            {t('search.from')}
+          <label className="field">
+            <span className="flabel">{t('search.from')}</span>
             <input type="date" value={url.get('from') ?? ''} onChange={(e) => set('from', e.target.value)} />
           </label>
-          <label>
-            {t('search.to')}
+          <label className="field">
+            <span className="flabel">{t('search.to')}</span>
             <input type="date" value={url.get('to') ?? ''} onChange={(e) => set('to', e.target.value)} />
           </label>
         </div>
@@ -261,7 +264,7 @@ function Filters({
         {check('desc', 'search.withDescription')}
         {check('gps', 'search.withGps')}
       </div>
-      <h3>{t('search.source')}</h3>
+      <h2>{t('search.source')}</h2>
       <div className="checks">
         {(['garmin', 'strava'] as const).map((s) => (
           <label key={s} className="check">
@@ -278,7 +281,7 @@ function Filters({
   );
 }
 
-/** The active filters as chips: one tap removes each. */
+/** The active filters as tags: one tap removes each. */
 function ActiveFilters({
   url,
   unit,
@@ -320,12 +323,12 @@ function ActiveFilters({
   }
   if (!chips.length) return null;
   return (
-    <div className="chips wrap active">
+    <div className="ftags">
       {chips.map((chip) => (
         <button
           key={`${chip.key}-${chip.value ?? ''}`}
           type="button"
-          className="chip on"
+          className="ftag"
           aria-label={t('search.remove', { filter: String(chip.label) })}
           onClick={() => onRemove(chip.key, chip.value)}
         >
@@ -335,62 +338,6 @@ function ActiveFilters({
       <button type="button" className="link" onClick={onClear}>
         {t('search.clear')}
       </button>
-    </div>
-  );
-}
-
-function ResultsTable({
-  items,
-  format,
-}: {
-  items: ActivitySummary[];
-  format: ReturnType<typeof formatters>;
-}) {
-  return (
-    <div className="panel scroll" tabIndex={0} role="region" aria-label={t('nav.search')}>
-      <table className="num rtable">
-        <thead>
-          <tr>
-            <th scope="col">{t('search.date')}</th>
-            <th scope="col">{t('search.name')}</th>
-            <th scope="col">{t('feed.stat.distance')}</th>
-            <th scope="col">{t('feed.stat.time')}</th>
-            <th scope="col" className="wide">
-              {t('feed.stat.pace')}
-            </th>
-            <th scope="col" className="wide">
-              {t('feed.stat.ascent')}
-            </th>
-            <th scope="col" className="wide">
-              {t('feed.stat.hr')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((a) => {
-            const sport = asSport(a.sport);
-            const time = a.moving_s ?? a.duration_s;
-            return (
-              <tr key={a.id}>
-                <td>{formatActivityDate(localStart(a.start_utc, a.timezone), locale).split(' · ')[0]}</td>
-                <td className="nm">
-                  <Link to={`/activities/${a.id}`}>
-                    <SportIcon sport={sport} />
-                    {a.name ?? t(`sport.${sport}`)}
-                  </Link>
-                </td>
-                <td>{a.distance_m ? format.distance(a.distance_m) : '—'}</td>
-                <td>{formatDuration(time)}</td>
-                <td className="wide">
-                  {a.distance_m && time ? format.speedFor(a.distance_m / time, usesPace(sport)) : '—'}
-                </td>
-                <td className="wide">{a.ascent_m ? format.elevation(a.ascent_m) : '—'}</td>
-                <td className="wide">{a.avg_hr ?? '—'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }

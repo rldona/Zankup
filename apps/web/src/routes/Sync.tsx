@@ -2,14 +2,16 @@ import { locale, t } from '../i18n';
 import { useSync } from '../sync';
 import { SyncProgress } from '../SyncProgress';
 
-/** The Sync screen (OS-209, OS-226): sync now, load the whole history, and the latest runs. */
+/**
+ * The Sync screen (OS-209, OS-226, docs/web-redesign.md): sync now in the header, the latest run as a
+ * row of figures, loading the whole history, and the latest runs as a table.
+ */
 export function Sync() {
   const { runs, latest, running, start } = useSync();
   return (
-    <section className="page">
-      <h1>{t('sync.title')}</h1>
-      <p className="note">{t('sync.auto')}</p>
-      <div className="actions">
+    <section className="page syncpage">
+      <div className="titlebar">
+        <h1>{t('sync.title')}</h1>
         <button
           type="button"
           className="primary"
@@ -19,47 +21,60 @@ export function Sync() {
           {t('sync.now')}
         </button>
       </div>
+      <p className="note">{t('sync.auto')}</p>
       {start.isError && (
         <p className="note" role="alert">
           {start.error.message}
         </p>
       )}
-      {latest && (
-        <div className="panel">
-          <SyncProgress run={latest} />
-        </div>
-      )}
+      {latest && <SyncProgress run={latest} figures />}
 
-      <h2>{t('sync.history')}</h2>
-      <p className="note">{t('sync.historyHelp')}</p>
-      <div className="actions">
+      <section className="syncsection">
+        <h2>{t('sync.history')}</h2>
+        <p className="syncdesc">{t('sync.historyHelp')}</p>
         <button type="button" onClick={() => start.mutate(true)} disabled={running || start.isPending}>
           {t('sync.historyStart')}
         </button>
-      </div>
+      </section>
 
       {runs.length > 0 && (
-        <>
+        <section className="syncsection">
           <h2>{t('sync.recent')}</h2>
-          <ul className="rows">
-            {runs.map((run) => (
-              <li key={run.id}>
-                <span>
-                  <b>{t(`sync.trigger.${run.trigger}`)}</b>
-                  <small className="note">
-                    {new Date(run.started_at).toLocaleString(locale, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })}
-                    {run.status === 'success' && ` · ${t('sync.success', { count: run.new_count })}`}
-                    {run.error && ` · ${run.error}`}
-                  </small>
-                </span>
-                <span className={`badge ${run.status}`}>{t(`sync.status.${run.status}`)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
+          <div className="scroll" tabIndex={0} role="region" aria-label={t('sync.recent')}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{t('sync.col.trigger')}</th>
+                  <th scope="col">{t('sync.col.date')}</th>
+                  <th scope="col">{t('sync.col.result')}</th>
+                  <th scope="col" className="num">
+                    {t('sync.col.status')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.map((run) => (
+                  <tr key={run.id}>
+                    <td>
+                      <b>{t(`sync.trigger.${run.trigger}`)}</b>
+                    </td>
+                    <td>
+                      {new Date(run.started_at).toLocaleString(locale, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </td>
+                    <td>
+                      {run.status === 'success' && t('sync.success', { count: run.new_count })}
+                      {run.error}
+                    </td>
+                    <td className={`num syncstatus ${run.status}`}>{t(`sync.status.${run.status}`)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </section>
   );
