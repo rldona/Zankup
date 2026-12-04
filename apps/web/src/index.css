@@ -5182,6 +5182,15 @@ button.danger svg.i {
   padding: 0;
 }
 
+/* The chosen kind in the goal's form: filled with the text colour, not the accent, so its label keeps
+   4.5:1 on every theme. */
+.goalform .chip[aria-checked='true'],
+.goalform .chip[aria-checked='true']:hover {
+  background: var(--fg);
+  color: var(--canvas);
+  border-color: var(--fg);
+}
+
 /* Stats (OS-912), as the app's: the period over everything, the cards two by two on a large screen. */
 .periodbar {
   /* Held at the top while the statistics scroll under it, on the page's background. */
@@ -6086,10 +6095,16 @@ h1.greeting {
     display: inline;
   }
 
+  /* The one primary button: filled with the text colour, as button.primary, never the accent. */
   .titlebar .iconbtn.labelled.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--canvas);
+  }
+
+  .titlebar .iconbtn.labelled.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fg) 86%, var(--canvas));
+    color: var(--canvas);
   }
 
   .titlebar .iconbtn.labelled svg.i {
