@@ -2205,25 +2205,6 @@ a.button.block {
   margin: 0;
 }
 
-.page.calendar .statshead {
-  margin-bottom: 32px;
-}
-
-/* The same size as the other screens' titles. */
-.page.calendar .statshead h1 {
-  font-size: 28px;
-}
-
-.statshead .month {
-  display: inline-block;
-  min-width: 140px;
-  text-align: center;
-}
-
-.statshead .month::first-letter {
-  text-transform: uppercase;
-}
-
 .estimate h3,
 .goal h3 {
   margin: 0 0 4px;
@@ -2429,162 +2410,141 @@ button.panel.estimate.on {
   text-decoration: none;
 }
 
+/* Training calendar (docs/web-redesign.md, docs/prototypes/redesign/calendario.html): one continuous
+   hairline grid; each activity its name after its sport's dot with its time under it; today marked by a
+   bar in the accent; the week's column shaded. */
+.calnav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calnav button {
+  width: 36px;
+  padding: 0;
+}
+
+.calmonth {
+  min-width: 150px;
+  text-align: center;
+}
+
+.calmonth::first-letter {
+  text-transform: uppercase;
+}
+
 .calgrid {
-  display: grid;
-  gap: 4px;
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   user-select: none;
   touch-action: pan-y;
 }
 
 .calrow {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(120px, 1.1fr);
-  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(130px, 1fr);
 }
 
 .calrow.head span {
-  font-size: 12px;
+  padding: 8px 10px;
+  font-size: var(--fs-label);
   color: var(--muted);
-  text-align: center;
   text-transform: capitalize;
 }
 
 .calday {
   position: relative;
-  min-height: 84px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 4px;
   display: flex;
   flex-direction: column;
-}
-
-.calday.out {
-  background: var(--surface-2);
-  border-style: dashed;
+  gap: 8px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
 }
 
 .calday.sel {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--surface-2);
 }
 
 /* Today, marked without a click. */
 .calday.today {
-  border-color: var(--accent);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 
 .calday.today .dnum {
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--fg);
+  font-weight: 600;
 }
 
+/* The month's days in the text colour; the days around it in the muted one. */
 .dnum {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.tsb {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  font-size: 10px;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-/* The sign is in the number; the dot repeats it in colour. */
-.tsb::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.tsb.pos::before {
-  background: var(--form-positive);
-}
-
-.tsb.neg::before {
-  background: var(--form-negative);
-}
-
-.bubbles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-}
-
-.bubble {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--sport) 75%, transparent);
-  border: 1px solid var(--sport);
-  color: #fff;
-}
-
-.bubble svg.i {
-  width: 62%;
-  height: 62%;
-}
-
-/* The month arrows: the chevrons alone, without the button's circle. */
-.page.calendar .statshead .actions button {
-  border: 0;
-  background: none;
-  border-radius: 8px;
-  padding: 4px;
+  font-size: var(--fs-label);
   color: var(--fg);
 }
 
-.page.calendar .statshead .actions button:hover:not(:disabled) {
-  background: var(--surface-2);
+.calday.out .dnum {
+  color: var(--muted);
 }
 
-.page.calendar .statshead .actions button svg.i {
-  width: 24px;
-  height: 24px;
+/* The day's form: a figure in the corner; its sign says which way it goes. */
+.tsb {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+
+.calact {
+  display: grid;
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.calact:hover {
+  color: var(--accent);
+}
+
+.calname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calname b {
+  font-weight: 600;
+}
+
+.caltime {
+  color: var(--muted);
 }
 
 .calweek {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 2px;
   min-width: 0;
   padding: 8px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
 }
 
 .calweek .wmain {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--fg);
-  letter-spacing: -0.2px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .calweek .wmeta {
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 
-.calweek.empty {
-  background: none;
-  border-color: var(--line);
-  border-style: dashed;
-}
-
 .calweek.empty .wmain {
+  font-weight: 400;
   color: var(--muted);
 }
 
@@ -2594,22 +2554,66 @@ button.panel.estimate.on {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
   height: 30px;
-  margin-top: 6px;
+  margin-top: auto;
 }
 
 .wbars > span {
   display: flex;
   flex-direction: column-reverse;
   gap: 1px;
-  border-radius: 2px;
   overflow: hidden;
-  box-shadow: inset 0 -2px 0 var(--line);
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 
 .wbars i {
   display: block;
   min-height: 3px;
   flex-shrink: 0;
+}
+
+/* Under 768 px: no week column; under 600 px the days show their dots alone, named for
+   screen readers. */
+@media (max-width: 767px) {
+  .calrow {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .calweek,
+  .calrow.head span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .calday {
+    min-height: 64px;
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .calrow.head span {
+    padding: 6px;
+  }
+
+  .tsb {
+    display: none;
+  }
+
+  .calact {
+    font-size: 0;
+  }
+
+  .calact .sdot {
+    margin: 0;
+  }
+
+  .calmonth {
+    min-width: 0;
+  }
+
+  .page.calendar .titlebar h1 {
+    flex-basis: 100%;
+  }
 }
 
 .routerow {
@@ -2682,20 +2686,6 @@ button.panel.estimate.on {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-}
-
-@media (max-width: 700px) {
-  .calrow {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
-  .calweek {
-    display: none;
-  }
-
-  .calday {
-    min-height: 56px;
-  }
 }
 
 /* Chart catalogue (OS-215): each block is drawn in its own theme. */
@@ -3589,16 +3579,7 @@ a.button {
   margin-left: auto;
 }
 
-.sleeptiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.sleeptile p {
-  margin: 0 0 4px;
-}
-
+/* A figure's change (Stats' comparison). */
 .pill {
   display: inline-block;
   padding: 3px 10px;
@@ -3606,68 +3587,6 @@ a.button {
   font-size: 13px;
   font-weight: 600;
   background: color-mix(in srgb, var(--tone) 25%, transparent);
-}
-.tone-good {
-  --tone: var(--sleep-light);
-}
-.tone-fair {
-  --tone: var(--sleep-awake);
-}
-.tone-poor {
-  --tone: var(--zone-5);
-}
-
-/* The night's stages: a lane each, blocks joined by thin lines, the names above the lines. */
-.lanebox {
-  position: relative;
-  margin-bottom: 8px;
-}
-.lanebox > span {
-  position: absolute;
-  display: block;
-}
-.lanebox .lanetrack {
-  left: 0;
-  right: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.lanebox .lanelink {
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--muted);
-  opacity: 0.45;
-}
-.lanebox .lanename {
-  position: absolute;
-  left: 0;
-  padding-right: 8px;
-  background: var(--surface);
-  font-size: 15px;
-  line-height: 22px;
-}
-.laneclock {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.stage-deep {
-  --stage: var(--sleep-deep);
-}
-.stage-light {
-  --stage: var(--sleep-light);
-}
-.stage-rem {
-  --stage: var(--sleep-rem);
-}
-.stage-awake {
-  --stage: var(--sleep-awake);
-}
-
-.lanebox .laneblock {
-  background: var(--stage);
 }
 
 .rows li > .actions {
@@ -3860,17 +3779,11 @@ a.button {
   line-height: 1.4;
 }
 
-/* A health figure's source (Garmin, Google Health, Health Connect) in its panel's top-right corner. */
-.health .panel {
-  position: relative;
-}
-
+/* A health figure's source (Garmin, Google Health, Health Connect) beside its label. */
 svg.source {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  flex: none;
   fill: var(--muted);
 }
 
@@ -6145,8 +6058,9 @@ h1.greeting {
   top: 108px;
 }
 
-/* Health (docs/prototypes/web): the period as a segmented control in the header; last night beside
-   today on a desktop, today's tiles two by three; the three trends in one row. */
+/* Health (docs/web-redesign.md, docs/prototypes/redesign/salud.html): one column; today's figures in
+   one row between hairlines, last night's stages on thin lanes, the trends as small charts stacked on
+   one axis, and the weight's row closing them. */
 /* Health's header (the title, the period, sync and settings) held at the top while the figures
    scroll under it, on the page's background. */
 .page.health > .titlebar {
@@ -6158,49 +6072,164 @@ h1.greeting {
   background: var(--canvas);
 }
 
-.page.health .titlebar .periods {
-  margin-right: 6px;
+.hsync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.healthtop {
+.hsync > span:first-child {
+  display: inline-grid;
+}
+
+.hsection {
+  margin-bottom: var(--section-gap);
+}
+
+/* A row of figures between hairlines: label over value, the note under it in the muted colour. */
+.hfigs {
   display: grid;
-  gap: 16px 0;
-  align-items: start;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px 24px;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
 }
 
-.h-today .cards {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+.hfigs article {
+  min-width: 0;
 }
 
-/* The disposition and the steps take the whole width; the vitals go two by two. */
-.h-today .cards > :first-child,
-.h-today .cards > .span {
-  grid-column: 1 / -1;
+.hfigs .ready {
+  grid-column: span 2;
 }
 
-.page.health .statgrid {
-  grid-template-columns: minmax(0, 1fr);
+.hlabel,
+.page .hlabel,
+.page .hlabel h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.hvalue {
+  margin: 2px 0 0;
+  font-size: var(--fs-title);
+  font-weight: 600;
+}
+
+.hnote {
+  margin: 2px 0 0;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+
+.hfigs .hero {
+  margin: 4px 0 6px;
+  font-size: 36px;
+}
+
+/* Last night: its two figures, then a thin lane per stage, every stage in deep sleep's hue. */
+.sleepfigs {
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  margin-bottom: 8px;
+  border-bottom: 0;
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 7px 0;
+}
+
+.lanename {
+  font-size: var(--fs-small);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lanetrack {
+  position: relative;
+  height: 8px;
+  background: var(--surface-2);
+}
+
+.lanetrack i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: var(--sleep-deep);
+}
+
+.stage-light i {
+  opacity: 0.75;
+}
+
+.stage-rem i {
+  opacity: 0.5;
+}
+
+.stage-awake i {
+  opacity: 0.25;
+}
+
+.laneclock {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+
+/* A trend: its name and the period's average on the left, its small charts on the right. */
+.htrend {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px 24px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.page .htrend h3 {
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: 400;
+  color: var(--muted);
 }
 
 @media (max-width: 599px) {
-  .page.health .titlebar {
-    flex-wrap: wrap;
-  }
-
   .page.health .titlebar .periods {
     order: 3;
     flex-basis: 100%;
-    margin: 6px 0 0;
   }
 
   .page.health .titlebar .periods button {
     flex: 1;
   }
 
-  .h-today .cards {
+  .hsynctext {
+    display: none;
+  }
+
+  .hfigs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lane {
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .lanename {
+    font-size: var(--fs-label);
+  }
+
+  .htrend {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

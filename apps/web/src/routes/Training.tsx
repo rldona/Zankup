@@ -24,7 +24,7 @@ import { TrackMap } from '../detail/TrackMap';
 import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
-import { SportGlyph, SportIcon } from '../SportIcon';
+import { SportIcon } from '../SportIcon';
 import { day } from '../stats/format';
 import { useResolvedTheme } from '../theme';
 import { ChartSkeleton, PageSkeleton, Pulse } from '../Skeleton';
@@ -36,9 +36,10 @@ const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Training calendar (OS-326): a month of weeks, one bubble per activity sized by its effort and
- * coloured by sport, the form of each day and the week's totals. Click opens the activity; dragging
- * across days sums the selection.
+ * Training calendar (OS-326; docs/web-redesign.md): a month of weeks on one hairline grid, each
+ * activity as its name after its sport's dot with its time under it, the form of each day, today
+ * marked by a bar in the accent and the week's totals in the last column. Click opens the activity;
+ * dragging across days sums the selection.
  */
 export function TrainingCalendar() {
   const [params, setParams] = useSearchParams();
@@ -71,7 +72,6 @@ export function TrainingCalendar() {
   const today = iso(new Date());
   const weeks: CalendarDay[][] = [];
   for (let i = 0; i < list.length; i += 7) weeks.push(list.slice(i, i + 7));
-  const heaviest = Math.max(1, ...list.flatMap((d) => d.activities.map((a) => a.load ?? 0)));
   // One scale for the month, so the weeks' bars compare with each other.
   const busiest = Math.max(1, ...list.map((d) => moving(d.activities)));
   const total = (span: CalendarDay[]) => {
@@ -81,13 +81,13 @@ export function TrainingCalendar() {
   const selected = selection ? list.slice(Math.min(...selection), Math.max(...selection) + 1) : [];
   return (
     <section className="page calendar">
-      <div className="statshead">
+      <div className="titlebar">
         <h1>{t('calendar.title')}</h1>
-        <div className="actions">
+        <div className="calnav">
           <button type="button" onClick={() => shift(-1)} aria-label={t('calendar.prev')}>
             <MaterialIcon name="chevron_left" />
           </button>
-          <b className="month">{first.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</b>
+          <b className="calmonth">{first.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</b>
           <button type="button" onClick={() => shift(1)} aria-label={t('calendar.next')}>
             <MaterialIcon name="chevron_right" />
           </button>
@@ -137,35 +137,35 @@ export function TrainingCalendar() {
                 >
                   <span className="dnum">{new Date(`${d.day}T12:00:00`).getDate()}</span>
                   {d.tsb != null && (
-                    <span className={`tsb ${d.tsb >= 0 ? 'pos' : 'neg'}`} title={t('stats.tsb')}>
+                    <span className="tsb num" title={t('stats.tsb')}>
                       {d.tsb > 0 ? '+' : ''}
                       {d.tsb.toFixed(0)}
                     </span>
                   )}
-                  <span className="bubbles">
-                    {d.activities.map((a) => {
-                      const size = 14 + 22 * Math.sqrt((a.load ?? 10) / heaviest);
-                      return (
-                        <Link
-                          key={a.id}
-                          to={`/activities/${a.id}`}
-                          className="bubble"
-                          style={{
-                            width: size,
-                            height: size,
-                            ['--sport' as string]: `var(--${asSport(a.sport)})`,
-                          }}
-                          title={`${a.name ?? t(`sport.${asSport(a.sport)}`)} · ${formatDuration(a.moving_s)}`}
-                          aria-label={`${a.name ?? t(`sport.${asSport(a.sport)}`)} · ${formatDuration(a.moving_s)}`}
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onTouchStart={intent(a.id).onTouchStart}
-                          onFocus={intent(a.id).onFocus}
-                        >
-                          <SportGlyph sport={asSport(a.sport)} />
-                        </Link>
-                      );
-                    })}
-                  </span>
+                  {d.activities.map((a) => {
+                    const name = a.name ?? t(`sport.${asSport(a.sport)}`);
+                    return (
+                      <Link
+                        key={a.id}
+                        to={`/activities/${a.id}`}
+                        className="calact"
+                        title={`${name} · ${formatDuration(a.moving_s)}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onTouchStart={intent(a.id).onTouchStart}
+                        onFocus={intent(a.id).onFocus}
+                      >
+                        <span className="calname">
+                          <span
+                            className="sdot"
+                            style={{ ['--sport' as string]: `var(--${asSport(a.sport)})` }}
+                          />
+                          <b>{name}</b>
+                        </span>
+                        <span className="visually-hidden">·</span>
+                        <span className="caltime num">{formatDuration(a.moving_s)}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
               );
             })}
@@ -180,8 +180,9 @@ export function TrainingCalendar() {
 const moving = (acts: CalendarDay['activities']) => acts.reduce((s, a) => s + a.moving_s, 0);
 
 /**
- * The week at the end of its row: the distance first, the time and the number of activities under it,
- * and a bar for each day — its activities stacked in their sport's colour, on the month's scale.
+ * The week at the end of its row, on the shaded column: the distance first, the time and the number
+ * of activities under it, and a bar for each day — its activities stacked in their sport's colour, on
+ * the month's scale.
  */
 function WeekSummary({
   week,
