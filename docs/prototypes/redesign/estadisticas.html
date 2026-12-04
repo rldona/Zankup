@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zankup · Estadísticas (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="zk" id="zk" data-theme="light" style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Principal" style="flex: 1 0 72px; max-width: 72px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 0; box-sizing: border-box">
+<svg aria-hidden="true" viewBox="0 0 1106 1300" style="width: 20px; height: 24px; align-self: center; margin-bottom: 20px; stroke-width: 260; stroke-linecap: butt"><path d="M140 710 V346 A206 206 0 0 1 553 346 V954 A206 206 0 0 0 966 954 V590"/></svg>
+<a href="inicio.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="actividades.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Actividades</a>
+<a href="progreso.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg>Progreso</a>
+<a href="salud.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud</a>
+<a href="calendario.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</a>
+<a href="tu.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Tú</a>
+<div style="flex-grow: 1"></div>
+<a href="coach.html" aria-label="Zankup Coach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg></a>
+<a href="notificaciones.html" aria-label="Notificaciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></a>
+<a href="ajustes.html" aria-label="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<a class="m" href="tu.html" style="display: inline-block; margin-bottom: 10px; text-decoration: none">‹ Tú</a>
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; min-height: 36px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 600">Estadísticas</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><div class="seg" role="group" aria-label="Periodo"><button type="button" aria-pressed="false">12 meses</button><button type="button" aria-pressed="false">Año</button><button type="button" aria-pressed="true">Meses</button><button type="button" aria-pressed="false">Todo</button></div><span class="v">Nov 2026 – Dic 2026</span><a class="btn" href="calendario.html" style="display: inline-flex; align-items: center; text-decoration: none">Calendario</a><a class="btn" href="estadisticas-mapa-de-calor.html" style="display: inline-flex; align-items: center; text-decoration: none">Mapa de calor</a></div>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 56px">
+<div style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 36px">
+<section><h2>Resumen · frente a nov–dic 2025</h2>
+<div style="overflow-x: auto"><table><thead><tr><th></th><th class="n">Periodo</th><th class="n">Cambio</th></tr></thead><tbody>
+<tr><td>Actividades</td><td class="n"><b>22</b></td><td class="n"><span style="color: var(--neg)">−58 %</span></td></tr>
+<tr><td>Distancia</td><td class="n"><b>102,80 km</b></td><td class="n"><span style="color: var(--neg)">−84 %</span></td></tr>
+<tr><td>Tiempo</td><td class="n"><b>17 h 34 min</b></td><td class="n"><span style="color: var(--neg)">−68 %</span></td></tr>
+<tr><td>Desnivel</td><td class="n"><b>4598 m</b></td><td class="n"><span style="color: var(--neg)">−85 %</span></td></tr>
+<tr><td>Carga de entreno</td><td class="n"><b>2383</b></td><td class="n"><span style="color: var(--neg)">−69 %</span></td></tr>
+</tbody></table></div>
+</section>
+<section><h2>Mejores marcas del periodo</h2>
+<div style="overflow-x: auto"><table><thead><tr><th>Distancia</th><th class="n">Tiempo</th><th class="n">Fecha</th></tr></thead><tbody>
+<tr><td><b>400 m</b></td><td class="n">2:02</td><td class="n"><span class="m">28 nov 2026</span></td></tr>
+<tr><td><b>1 km</b></td><td class="n">5:18</td><td class="n"><span class="m">28 nov 2026</span></td></tr>
+<tr><td><b>5 km</b></td><td class="n">27:27</td><td class="n"><span class="m">17 nov 2026</span></td></tr>
+<tr><td><b>10 km</b></td><td class="n">55:28</td><td class="n"><span class="m">17 nov 2026</span></td></tr>
+</tbody></table></div>
+<a class="m" href="progreso-mejores-tiempos.html" style="display: inline-block; margin-top: 12px">Ver todas tus mejores marcas</a></section>
+<section><h2>Más</h2>
+<a href="rutas.html" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Rutas</span><span aria-hidden="true" class="m">›</span></a>
+<a href="rutas.html" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Segmentos</span><span aria-hidden="true" class="m">›</span></a>
+<a href="estadisticas-anio-a-anio.html" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Año a año</span><span aria-hidden="true" class="m">›</span></a>
+<a href="resumen.html" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none border-bottom: 1px solid var(--line)"><span>Resumen del mes y del año</span><span aria-hidden="true" class="m">›</span></a>
+</section>
+</div>
+<div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 36px">
+<section><h2>Forma y fatiga</h2>
+<svg role="img" aria-label="Forma física, fatiga y frescura del periodo" viewBox="0 0 660 124" preserveAspectRatio="none" style="width: 100%; height: 150px; display: block"><path class="gr" d="M0 10 H660 M0 64 H660 M0 118 H660"/><path class="ln la" d="M0 53.2 L35 44.6 L69 35.9 L104 48.9 L139 55.4 L174 31.6 L208 23.0 L243 33.8 L278 42.4 L313 48.9 L347 61.8 L382 70.5 L417 74.8 L452 61.8 L486 48.9 L521 35.9 L556 44.6 L591 53.2 L625 57.5 L660 57.5"/><path class="ln" d="M0.0 70.5 L34.7 66.2 L69.5 61.8 L104.2 64.0 L138.9 59.7 L173.7 53.2 L208.4 48.9 L243.2 51.0 L277.9 46.7 L312.6 44.6 L347.4 48.9 L382.1 53.2 L416.8 55.4 L451.6 51.0 L486.3 44.6 L521.1 40.2 L555.8 42.4 L590.5 44.6 L625.3 46.7 L660.0 44.6"/></svg>
+<div class="l" style="display: flex; justify-content: space-between; margin-top: 6px"><span>1 nov</span><span>13 nov</span><span>25 nov</span><span>1 dic</span></div>
+<p class="l" style="margin: 8px 0 0">Neutro: forma física. Acento: fatiga. La frescura pasa a una fila de cifras, no a barras verdes y rojas.</p></section>
+<section><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px"><h2 style="margin: 0">Volumen · 17 h 34 min</h2><div class="seg" role="group" aria-label="Unidad"><button type="button" aria-pressed="true">Horas</button><button type="button" aria-pressed="false">Distancia</button></div></div>
+<div role="img" aria-label="Horas por semana y deporte" style="display: flex; align-items: flex-end; gap: 10px; height: 130px; border-bottom: 1px solid var(--line)"><div style="flex: 1 1 0; display: flex; flex-direction: column-reverse"><div style="height: 14px; background: var(--str)"></div><div style="height: 20px; background: var(--ride)"></div><div style="height: 6px; background: var(--run)"></div></div><div style="flex: 1 1 0; display: flex; flex-direction: column-reverse"><div style="height: 16px; background: var(--str)"></div><div style="height: 52px; background: var(--ride)"></div></div><div style="flex: 1 1 0; display: flex; flex-direction: column-reverse"><div style="height: 24px; background: var(--str)"></div><div style="height: 44px; background: var(--ride)"></div><div style="height: 18px; background: var(--run)"></div></div><div style="flex: 1 1 0; display: flex; flex-direction: column-reverse"><div style="height: 38px; background: var(--str)"></div><div style="height: 22px; background: var(--run)"></div><div style="height: 20px; background: var(--ride)"></div></div><div style="flex: 1 1 0; display: flex; flex-direction: column-reverse"><div style="height: 40px; background: var(--str)"></div><div style="height: 18px; background: var(--run)"></div></div><div style="flex: 1 1 0; display: flex; flex-direction: column-reverse"><div style="height: 22px; background: var(--str)"></div></div></div>
+<div class="l" style="display: flex; justify-content: space-between; margin-top: 6px"><span>26 oct</span><span>2 nov</span><span>9 nov</span><span>16 nov</span><span>23 nov</span><span>30 nov</span></div>
+<div class="l" style="margin-top: 8px"><span class="dot" style="background: var(--run)"></span>Carrera &nbsp; <span class="dot" style="background: var(--ride)"></span>Bicicleta &nbsp; <span class="dot" style="background: var(--str)"></span>Fuerza</div></section>
+<section><div style="display: flex; justify-content: space-between; align-items: baseline"><h2>Eficiencia aeróbica</h2><span class="v" style="color: var(--pos)">+2,7 %</span></div>
+<svg role="img" aria-label="Velocidad por latido en tus tres últimas carreras" viewBox="0 0 660 124" preserveAspectRatio="none" style="width: 100%; height: 90px; display: block"><path class="gr" d="M0 10 H660 M0 64 H660 M0 118 H660"/><path class="ln la" d="M0.0 118.0 L330.0 107.2 L660.0 10.0"/></svg>
+<div class="l" style="display: flex; justify-content: space-between; margin-top: 6px"><span>17 nov</span><span>19 nov</span><span>28 nov</span></div>
+<p class="l" style="margin: 8px 0 0">Velocidad por latido en tus carreras: más alto es ir más rápido con la misma FC.</p></section>
+</div>
+</div>
+</div>
+</main>
+</div>
+<select class="proto-theme" id="tema" aria-label="Tema del prototipo"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="oled">Negro OLED</option><option value="highContrast">Alto contraste</option><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sunset">Atardecer</option><option value="strava">Strava</option><option value="stravaDark">Strava oscura</option></select>
+<script>
+(function () {
+  var zk = document.getElementById('zk'), sel = document.getElementById('tema'), t = 'light';
+  try { t = localStorage.getItem('zk-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  zk.dataset.theme = t; sel.value = t;
+  sel.onchange = function () { zk.dataset.theme = sel.value; try { localStorage.setItem('zk-proto-theme', sel.value); } catch (e) {} };
+})();
+</script>
+</body>
+</html>

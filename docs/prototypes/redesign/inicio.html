@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zankup · Inicio (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="zk" id="zk" data-theme="light" style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Principal" style="flex: 1 0 72px; max-width: 72px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 0; box-sizing: border-box">
+<svg aria-hidden="true" viewBox="0 0 1106 1300" style="width: 20px; height: 24px; align-self: center; margin-bottom: 20px; stroke-width: 260; stroke-linecap: butt"><path d="M140 710 V346 A206 206 0 0 1 553 346 V954 A206 206 0 0 0 966 954 V590"/></svg>
+<a href="inicio.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="actividades.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Actividades</a>
+<a href="progreso.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg>Progreso</a>
+<a href="salud.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud</a>
+<a href="calendario.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</a>
+<a href="tu.html"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Tú</a>
+<div style="flex-grow: 1"></div>
+<a href="coach.html" aria-label="Zankup Coach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg></a>
+<a href="notificaciones.html" aria-label="Notificaciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></a>
+<a href="ajustes.html" aria-label="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; min-height: 36px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 600">Inicio</h1>
+<span class="m">Viernes, 4 de diciembre · sincronizado hoy</span>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 56px">
+<div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+<section>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2>Esta semana</h2><span class="m">43 semanas seguidas</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px"><span class="big">1 h 04 min</span><span class="m" style="font-size: 15px">de 3 h 34 min habituales</span></div>
+<div class="bar" role="img" aria-label="30 % del tiempo de entreno habitual" style="margin: 18px 0 24px"><i style="width: 30%"></i></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+<div style="padding: 12px 12px 14px; min-height: 58px; border-right: 1px solid var(--line);"><div class="l">Lun 30</div><div style="font-size: 13px; font-weight: 600; margin-top: 6px"><span class="dot" style="background: var(--str)"></span>Fuerza</div><div class="m">31:54</div></div>
+<div style="padding: 12px 12px 14px; min-height: 58px; border-right: 1px solid var(--line);"><div class="l">Mar 1</div></div>
+<div style="padding: 12px 12px 14px; min-height: 58px; border-right: 1px solid var(--line);"><div class="l">Mié 2</div><div style="font-size: 13px; font-weight: 600; margin-top: 6px"><span class="dot" style="background: var(--str)"></span>Fuerza</div><div class="m">32:03</div></div>
+<div style="padding: 12px 12px 14px; min-height: 58px; border-right: 1px solid var(--line);"><div class="l">Jue 3</div></div>
+<div style="padding: 12px 12px 14px; min-height: 58px; border-right: 1px solid var(--line); box-shadow: inset 0 2px 0 var(--accent);"><div class="l" style="color: var(--fg); font-weight: 600">Hoy 4</div></div>
+<div style="padding: 12px 12px 14px; min-height: 58px; border-right: 1px solid var(--line);"><div class="l">Sáb 5</div></div>
+<div style="padding: 12px 12px 14px; min-height: 58px;"><div class="l">Dom 6</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 40px; margin-top: 16px"><div><div class="l">Actividades</div><div style="font-size: 20px; font-weight: 600">2</div></div><div><div class="l">Distancia</div><div style="font-size: 20px; font-weight: 600">0,00 km</div></div><div><div class="l">Desnivel</div><div style="font-size: 20px; font-weight: 600">0 m</div></div></div>
+</section>
+<section><h2>Forma</h2>
+<div class="row" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 120px 16px;"><div><div class="v">Carga de entreno</div><div class="m">Forma física 74 · Fatiga 68</div></div><div style="font-size: 20px; font-weight: 600">+11 <span class="m" style="font-weight: 400">Fresco</span></div><svg aria-hidden="true" viewBox="0 0 120 28" width="120" height="28"><path class="ln" d="M0.0 21.3 L15.0 25.0 L30.0 17.7 L45.0 21.3 L60.0 10.3 L75.0 3.0 L90.0 6.7 L105.0 3.0 L120.0 4.8"/></svg><span aria-hidden="true" class="m">›</span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 120px 16px;"><div><div class="v">VO₂ máx. (VDOT)</div><div class="m">Estimado con tus carreras</div></div><div style="font-size: 20px; font-weight: 600">36 <span class="m" style="font-weight: 400"></span></div><svg aria-hidden="true" viewBox="0 0 120 28" width="120" height="28"><path class="ln" d="M0.0 21.3 L17.1 21.3 L34.3 25.0 L51.4 17.7 L68.6 12.2 L85.7 10.3 L102.9 3.0 L120.0 3.0"/></svg><span aria-hidden="true" class="m">›</span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 120px 16px; border-bottom: 1px solid var(--line)"><div><div class="v">FTP</div><div class="m">1,9 W/kg</div></div><div style="font-size: 20px; font-weight: 600">192 <span class="m" style="font-weight: 400">W</span></div><svg aria-hidden="true" viewBox="0 0 120 28" width="120" height="28"><path class="ln" d="M0.0 3.0 L17.1 3.0 L34.3 8.5 L51.4 14.0 L68.6 14.0 L85.7 19.5 L102.9 25.0 L120.0 25.0"/></svg><span aria-hidden="true" class="m">›</span></div>
+</section>
+<section>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2>Última actividad</h2><a class="m" href="actividades.html">Ver todas</a></div>
+<a href="actividad.html" class="row" style="grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) 16px; border-bottom: 1px solid var(--line); text-decoration: none">
+<div><div class="v"><span class="dot" style="background: var(--str)"></span>GRIT</div><div class="m">Fuerza · mié 2 dic · 18:15</div></div>
+<div><div class="l">Tiempo</div><div class="v">32:03</div></div><div><div class="l">FC media</div><div class="v">143 bpm</div></div><span aria-hidden="true" class="m">›</span></a>
+</section>
+</div>
+<aside style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+<section><h2>Hoy</h2>
+<div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px"><span class="big">62</span><span class="m" style="font-size: 15px">Disposición</span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1fr) auto;"><span>Sueño</span><span class="v">6 h 34 min <span class="m" style="font-weight: 400">· 78</span></span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1fr) auto;"><span>FC en reposo</span><span class="v">50 bpm <span class="m" style="font-weight: 400">· media 51</span></span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1fr) auto;"><span>VFC</span><span class="v">57 ms <span class="m" style="font-weight: 400">· media 53</span></span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--line)"><span>Pasos</span><span class="v">564 <span class="m" style="font-weight: 400">· media 3451</span></span></div>
+</section>
+<section><h2>Coach · para esta semana</h2>
+<p style="margin: 0 0 12px; line-height: 1.5">Mantén la carga con sesiones suaves y un día de descanso extra: la fatiga está alta y la forma es positiva pero moderada.</p>
+<a class="m" href="coach.html">Leer el informe semanal</a></section>
+<section><h2>Últimos 7 días</h2>
+<div class="row" style="grid-template-columns: minmax(0, 1fr) auto;"><span><span class="dot" style="background: var(--str)"></span>Fuerza · 2</span><span class="v">1 h 04 min</span></div>
+<div class="row" style="grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--line)"><span><span class="dot" style="background: var(--run)"></span>Carrera · 1</span><span class="v">10,04 km</span></div>
+</section>
+</aside>
+</div>
+</div>
+</main>
+</div>
+<select class="proto-theme" id="tema" aria-label="Tema del prototipo"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="oled">Negro OLED</option><option value="highContrast">Alto contraste</option><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sunset">Atardecer</option><option value="strava">Strava</option><option value="stravaDark">Strava oscura</option></select>
+<script>
+(function () {
+  var zk = document.getElementById('zk'), sel = document.getElementById('tema'), t = 'light';
+  try { t = localStorage.getItem('zk-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  zk.dataset.theme = t; sel.value = t;
+  sel.onchange = function () { zk.dataset.theme = sel.value; try { localStorage.setItem('zk-proto-theme', sel.value); } catch (e) {} };
+})();
+</script>
+</body>
+</html>

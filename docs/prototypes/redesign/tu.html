@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zankup · Tú (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="zk" id="zk" data-theme="light" style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Principal" style="flex: 1 0 72px; max-width: 72px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 0; box-sizing: border-box">
+<svg aria-hidden="true" viewBox="0 0 1106 1300" style="width: 20px; height: 24px; align-self: center; margin-bottom: 20px; stroke-width: 260; stroke-linecap: butt"><path d="M140 710 V346 A206 206 0 0 1 553 346 V954 A206 206 0 0 0 966 954 V590"/></svg>
+<a href="inicio.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="actividades.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Actividades</a>
+<a href="progreso.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg>Progreso</a>
+<a href="salud.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud</a>
+<a href="calendario.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</a>
+<a href="tu.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Tú</a>
+<div style="flex-grow: 1"></div>
+<a href="coach.html" aria-label="Zankup Coach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg></a>
+<a href="notificaciones.html" aria-label="Notificaciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></a>
+<a href="ajustes.html" aria-label="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<div style="display: flex; flex-wrap: wrap; gap: 56px">
+<aside style="flex: 1 1 260px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 14px">
+<div aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-weight: 600">RL</div>
+<div><h1 style="margin: 0; font-size: 20px; font-weight: 600">Raúl López Doña</h1><div class="m">San Sebastián de los Reyes</div></div>
+</div>
+<div class="m" style="margin: 14px 0">43 semanas seguidas</div>
+<button type="button" class="btn" style="width: 100%">Editar perfil</button>
+<nav aria-label="Tu cuenta" style="margin-top: 28px">
+<a href="#" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Estadísticas</span><span aria-hidden="true" class="m">›</span></a>
+<a href="#" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Estimaciones</span><span aria-hidden="true" class="m">›</span></a>
+<a href="#" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Material</span><span aria-hidden="true" class="m">›</span></a>
+<a href="#" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none"><span>Importar</span><span aria-hidden="true" class="m">›</span></a>
+<a href="#" class="row" style="grid-template-columns: minmax(0, 1fr) 16px; text-decoration: none; border-bottom: 1px solid var(--line)"><span>Cuenta</span><span aria-hidden="true" class="m">›</span></a>
+</nav>
+</aside>
+<div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+<section><h2>2026</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+<div><div class="l">Actividades</div><div style="font-size: 24px; font-weight: 600">220</div></div><div><div class="l">Distancia</div><div style="font-size: 24px; font-weight: 600">1646,89 km</div></div><div><div class="l">Tiempo</div><div style="font-size: 24px; font-weight: 600">188 h 49 min</div></div><div><div class="l">Desnivel</div><div style="font-size: 24px; font-weight: 600">48.371 m</div></div>
+</div></section>
+<section><h2>Este año por deporte</h2>
+<div style="overflow-x: auto"><table><thead><tr><th>Deporte</th><th class="n">Actividades</th><th class="n">Distancia</th><th class="n">Tiempo</th></tr></thead><tbody>
+<tr><td><span class="dot" style="background: var(--str)"></span><b>Fuerza</b></td><td class="n">73</td><td class="n">—</td><td class="n">46 h 35 min</td></tr>
+<tr><td><span class="dot" style="background: var(--run)"></span><b>Carrera</b></td><td class="n">70</td><td class="n">629,88 km</td><td class="n">59 h 33 min</td></tr>
+<tr><td><span class="dot" style="background: var(--ride)"></span><b>Bicicleta</b></td><td class="n">66</td><td class="n">960,56 km</td><td class="n">72 h 45 min</td></tr>
+<tr><td><span class="dot" style="background: var(--pos)"></span><b>Caminata</b></td><td class="n">10</td><td class="n">56,45 km</td><td class="n">9 h 10 min</td></tr>
+<tr><td><span class="dot" style="background: var(--muted)"></span><b>Otro</b></td><td class="n">1</td><td class="n">—</td><td class="n">45 min</td></tr>
+</tbody></table></div>
+<a class="m" href="#" style="display: inline-block; margin-top: 12px">Ver desde siempre (desde 2011)</a>
+</section>
+<section><h2>Récords</h2>
+<div style="overflow-x: auto"><table><thead><tr><th>Distancia</th><th class="n">Tiempo</th><th class="n">Ritmo</th><th class="n">Fecha</th></tr></thead><tbody>
+<tr><td><b>400 m</b></td><td class="n">1:07</td><td class="n">2:47 /km</td><td class="n"><a class="m" href="#">9 ago 2019</a></td></tr>
+<tr><td><b>1 km</b></td><td class="n">4:09</td><td class="n">4:09 /km</td><td class="n"><a class="m" href="#">22 may 2019</a></td></tr>
+<tr><td><b>5 km</b></td><td class="n">23:23</td><td class="n">4:41 /km</td><td class="n"><a class="m" href="#">16 ene 2023</a></td></tr>
+<tr><td><b>10 km</b></td><td class="n">49:01</td><td class="n">4:54 /km</td><td class="n"><a class="m" href="#">15 feb 2020</a></td></tr>
+<tr><td><b>15 km</b></td><td class="n">1:14:49</td><td class="n">4:59 /km</td><td class="n"><a class="m" href="#">22 abr 2018</a></td></tr>
+<tr><td><b>Media maratón</b></td><td class="n">1:46:14</td><td class="n">5:02 /km</td><td class="n"><a class="m" href="#">22 abr 2018</a></td></tr>
+</tbody></table></div>
+</section>
+</div>
+</div>
+</div>
+</main>
+</div>
+<select class="proto-theme" id="tema" aria-label="Tema del prototipo"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="oled">Negro OLED</option><option value="highContrast">Alto contraste</option><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sunset">Atardecer</option><option value="strava">Strava</option><option value="stravaDark">Strava oscura</option></select>
+<script>
+(function () {
+  var zk = document.getElementById('zk'), sel = document.getElementById('tema'), t = 'light';
+  try { t = localStorage.getItem('zk-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  zk.dataset.theme = t; sel.value = t;
+  sel.onchange = function () { zk.dataset.theme = sel.value; try { localStorage.setItem('zk-proto-theme', sel.value); } catch (e) {} };
+})();
+</script>
+</body>
+</html>
