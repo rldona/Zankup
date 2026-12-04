@@ -1,6 +1,6 @@
 /**
  * What Fitness, Relative effort and race predictions read (OS-1003): the queries behind their cards and
- * pages, the range Fitness remembers in this browser and a few dates. The
+ * pages, the range Fitness remembers in this browser, the effort statuses' colours and a few dates. The
  * working-out is shared with the app in `packages/core` (progress/).
  */
 import {
@@ -17,6 +17,7 @@ import {
   weekAt,
   weekDays,
   type CalendarDay,
+  type EffortStatus,
   type FitnessRange,
   type Point,
   type Sport,
@@ -122,6 +123,13 @@ export function useEffortDays() {
   return { ...weeks, isPending: volume.isPending };
 }
 
+/** A status's colour for a chart: blue under the range, the accent in it, orange and red over. */
+export function statusPaint(theme: ThemeName, status: EffortStatus): string {
+  const c = palette(theme);
+  if (status === 'in') return c.accent;
+  return status === 'below' ? c.fitness : status === 'above' ? c.zone4 : c.zone5;
+}
+
 // --- Race predictions -------------------------------------------------------------------------------
 
 /** Each race's history (day and predicted seconds), oldest first. */
@@ -135,4 +143,17 @@ export function usePredictions() {
     [estimates.data],
   );
   return { byKind, isPending: estimates.isPending };
+}
+
+/** The race badge's scalloped edge, as Strava's: 24 points in and out around the middle. */
+export function scallop(size: number): string {
+  const r = size / 2;
+  const points = 24;
+  return (
+    Array.from({ length: points }, (_, i) => {
+      const a = (i / points) * Math.PI * 2 - Math.PI / 2;
+      const radius = i % 2 ? r * 0.82 : r * 0.94;
+      return `${i ? 'L' : 'M'}${(r + radius * Math.cos(a)).toFixed(2)} ${(r + radius * Math.sin(a)).toFixed(2)}`;
+    }).join('') + 'Z'
+  );
 }

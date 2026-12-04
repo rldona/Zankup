@@ -53,7 +53,7 @@ describe('advanced search', () => {
     await waitFor(() => expect(router.state.location.search).toContain('q=sierra'));
     await waitFor(() => expect(asked.at(-1)?.get('q')).toBe('sierra'));
 
-    const active = document.querySelector('.ftags');
+    const active = document.querySelector('.chips.active');
     if (!(active instanceof HTMLElement)) throw new Error('no active filters');
     await userEvent.click(within(active).getByRole('button', { name: /Remove filter ≥ 5 km/ }));
     expect(router.state.location.search).not.toContain('dmin');

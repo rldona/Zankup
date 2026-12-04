@@ -10,6 +10,7 @@ import {
   fitnessScale,
   FITNESS_RANGES,
   addDays,
+  loadRadius,
   rangePeriod,
   spreadDays,
   untilToday,
@@ -33,7 +34,8 @@ import { EChart } from '../../charts/EChart';
 import { resample } from '../../charts/resample';
 import { t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { ChartSkeleton, Pulse } from '../../Skeleton';
+import { CardSkeleton, ChartSkeleton, Pulse } from '../../Skeleton';
+import { SportIcon } from '../../SportIcon';
 import { useResolvedTheme } from '../../theme';
 import { InfoTip } from '../../ui';
 import {
@@ -47,8 +49,7 @@ import {
   useToday,
   type CalendarActivities,
 } from './data';
-import { Change, IndicatorRow, IndicatorSkeleton } from '../rows';
-import { sportDot } from '../volume/format';
+import { CardLine, ChangePill, ProgressLink } from './parts';
 
 export function FitnessCard() {
   const today = useToday();
@@ -57,34 +58,56 @@ export function FitnessCard() {
     () => untilToday(fitness.data ?? [], new Date(`${today}T12:00:00`)).map((d) => d.ctl),
     [fitness.data, today],
   );
-  if (fitness.isPending) return <IndicatorSkeleton />;
+  if (fitness.isPending)
+    return (
+      <Pulse>
+        <CardSkeleton lines={3} />
+      </Pulse>
+    );
   const now = values.at(-1);
   const change = now != null ? fitnessChange(values[0] ?? now, now) : null;
   return (
-    <IndicatorRow
+    <ProgressLink
       to="/progress/fitness"
-      name={t('progress.fitness')}
-      note={now == null ? t('progress.noFitness') : t('progress.lastMonth')}
-      value={now != null ? Math.round(now) : '–'}
-      change={
-        now == null || !change ? undefined : change.direction === 'none' ? (
-          t('progress.noChange')
-        ) : (
-          <Change up={change.direction === 'up'} good={change.direction === 'up'}>
-            {Math.abs(change.points)}
-          </Change>
-        )
-      }
-      values={values}
+      icon="monitoring"
+      title={t('progress.fitness')}
+      when={t('progress.lastMonth')}
       label={`${t('progress.fitness')}, ${t('progress.score')} ${now != null ? Math.round(now) : '–'}`}
-    />
+    >
+      {now == null || !change ? (
+        <p className="note">{t('progress.noFitness')}</p>
+      ) : (
+        <div className="fxbody">
+          <div className="fxfigure">
+            <span>{t('progress.score')}</span>
+            <span className="fxrow">
+              <b className="num fxbig">{Math.round(now)}</b>
+              {change.direction !== 'none' && (
+                <ChangePill up={change.direction === 'up'} good={change.direction === 'up'}>
+                  {Math.abs(change.points)}
+                </ChangePill>
+              )}
+            </span>
+          </div>
+          {values.length > 1 && (
+            <CardLine
+              values={values}
+              first={String(Math.round(values[0] ?? 0))}
+              area
+              level
+              label={`${t('progress.fitness')} ${Math.round(values[0] ?? 0)} → ${Math.round(now)}`}
+            />
+          )}
+        </div>
+      )}
+    </ProgressLink>
   );
 }
 
 /** Room kept under the chart for the day's activities, so the chart fills the rest of the window. */
 const BELOW = 150;
 
-/** The chart as tall as the window leaves it below its top, between 240 and 420 px. */
+/** The chart as tall as the window leaves it below its top, as Strava's (never under 280 px). */
 function useFillHeight() {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(360);
@@ -92,7 +115,7 @@ function useFillHeight() {
     const measure = () => {
       // From the page's top, so a scrolled window measures the same.
       const top = (box.current?.getBoundingClientRect().top ?? 0) + window.scrollY;
-      setHeight(Math.round(Math.min(420, Math.max(240, window.innerHeight - top - BELOW))));
+      setHeight(Math.round(Math.min(760, Math.max(280, window.innerHeight - top - BELOW))));
     };
     measure();
     window.addEventListener('resize', measure);
@@ -135,18 +158,16 @@ export function FitnessPage() {
     <section className="page fxpage">
       <div className="titlebar">
         <h1>{t('progress.fitness')}</h1>
-        <div className="pactions">
-          <div className="seg" role="tablist" aria-label={t('progress.fitness')}>
-            {FITNESS_RANGES.map((r) => (
-              <button key={r} type="button" role="tab" aria-selected={r === range} onClick={() => choose(r)}>
-                {t(`progress.range.${r}`)}
-              </button>
-            ))}
-          </div>
-          <InfoTip text={t('progress.fitnessInfo')} />
-        </div>
+        <InfoTip text={t('progress.fitnessInfo')} />
       </div>
-      <p className="note fxintro">{t('progress.fitnessIntro')}</p>
+      <p className="fxintro">{t('progress.fitnessIntro')}</p>
+      <div className="fxtabs" role="tablist" aria-label={t('progress.fitness')}>
+        {FITNESS_RANGES.map((r) => (
+          <button key={r} type="button" role="tab" aria-selected={r === range} onClick={() => choose(r)}>
+            {t(`progress.range.${r}`)}
+          </button>
+        ))}
+      </div>
       <div ref={box}>
         {fitness.isPending ? (
           <Pulse>
@@ -156,22 +177,21 @@ export function FitnessPage() {
           <p className="note">{t('progress.noFitness')}</p>
         ) : (
           <>
-            <div className="pfig fxchange" aria-live="polite">
-              <b className="hero num">{Math.round(day.ctl)}</b>
+            <div className="fxchange" aria-live="polite">
               <b className="num">
-                {change.direction === 'up' ? '▴ ' : change.direction === 'down' ? '▾ ' : ''}
+                {change.direction === 'up' ? '▴' : change.direction === 'down' ? '▾' : ''}
                 {change.percent} %
               </b>
-              <span className="num">
+              <span className={change.direction === 'up' ? 'num good' : 'num'}>
                 {change.direction === 'none'
                   ? t('progress.noChange')
                   : t('progress.points', { points: change.points > 0 ? `+${change.points}` : change.points })}
               </span>
-              <span className="note">
+              <p>
                 {index === last
                   ? t(`progress.last.${range}`)
                   : t('progress.between', { from: shortDate(first.day), to: shortDate(day.day) })}
-              </span>
+              </p>
             </div>
             <FitnessChart
               days={days}
@@ -197,8 +217,8 @@ export function FitnessPage() {
 type Day = { day: string; ctl: number; load: number };
 
 /**
- * The score as a 1.5 px line over the range, without fill, and the picked day marked by a dot on a
- * hairline (the hero figure above says its score). The pointer (or a tap) picks a day; so
+ * The score as a filled line over the range, a ring on each day with load (bigger, harder) over a
+ * month, and the picked day marked with its score in a badge. The pointer (or a tap) picks a day; so
  * do the arrow keys. Another range morphs the line into the new one, each point up or down to its place.
  */
 function FitnessChart({
@@ -223,15 +243,17 @@ function FitnessChart({
   const wrap = useRef<HTMLDivElement>(null);
   const count = days.length;
   const short = range === '1m' || range === '3m';
+  const showLoads = range === '1m';
 
   const option = useMemo(() => {
     const c = palette(theme);
     const { max, ticks } = fitnessScale(days.map((d) => d.ctl));
     const marks = new Set(spreadDays(days.length, 5));
+    const maxLoad = Math.max(0, ...days.map((d) => d.load));
     const label = (d: string) => (d === today ? t('home.today') : short ? shortDate(d) : monthName(d));
     return {
       animationDurationUpdate: 600,
-      grid: { left: 36, right: 24, top: 14, bottom: 26 },
+      grid: { left: 36, right: 24, top: 46, bottom: 26 },
       xAxis: {
         // The days by their place (0 is the range's first), so the line can sit between them.
         type: 'value',
@@ -247,7 +269,7 @@ function FitnessChart({
             return d ? label(d) : '';
           },
           color: c.muted,
-          fontSize: 12,
+          fontSize: 11,
           alignMinLabel: 'left',
           alignMaxLabel: 'right',
         },
@@ -257,7 +279,7 @@ function FitnessChart({
         min: 0,
         max,
         interval: ticks[1] ?? max,
-        axisLabel: { color: c.muted, fontSize: 12 },
+        axisLabel: { color: c.muted, fontSize: 11 },
         splitLine: { lineStyle: { color: c.line } },
       },
       series: [
@@ -267,11 +289,21 @@ function FitnessChart({
           data: resample(days.map((d) => d.ctl)),
           symbol: 'none',
           silent: true,
-          lineStyle: { color: c.accent, width: 1.5, join: 'round', cap: 'round' },
+          lineStyle: { color: c.accent, width: 2.5, join: 'round', cap: 'round' },
+          areaStyle: { color: c.accent, opacity: 0.22 },
+        },
+        {
+          // Each day's load as a ring over a month (none on a day without), sliding with the line.
+          id: 'loads',
+          type: 'scatter',
+          silent: true,
+          data: showLoads ? days.map((d, i) => [i, d.ctl, d.load]) : [],
+          symbolSize: (v: number[]) => 2 * loadRadius(v[2] ?? 0, maxLoad),
+          itemStyle: { color: c.bg, borderColor: c.accent, borderWidth: 2 },
         },
       ],
     };
-  }, [days, theme, today, short]);
+  }, [days, theme, today, short, showLoads]);
 
   // The pointer picks the day under it (on a phone, a tap or a slide does).
   const pick = useRef(onPick);
@@ -343,8 +375,10 @@ function FitnessChart({
       <EChart option={option} theme={theme} height={height} summary={summary} onReady={ready} />
       {point && day && (
         <div className="fxmark" style={{ left: point[0], top: point[1] }} aria-hidden="true">
-          <i className="fxstem" style={{ height: height - 26 - (point[1] ?? 0) }} />
+          <i className="fxstem" style={{ height: height - 26 - (point[1] ?? 0) + 24 }} />
+          <i className="fxhalo" />
           <i className="fxdot" />
+          <b className="fxscore num">{Math.round(day.ctl)}</b>
         </div>
       )}
     </div>
@@ -394,7 +428,7 @@ function DayActivities({
       {activities.map((a) => (
         <li key={a.id}>
           <Link to={`/activities/${a.id}`} className="fxday">
-            <i className="sdot" style={sportDot(asSport(a.sport))} aria-hidden="true" />
+            <SportIcon sport={asSport(a.sport)} />
             <span>
               <b>{a.name ?? t(`sport.${asSport(a.sport)}`)}</b>
               <small>{when}</small>

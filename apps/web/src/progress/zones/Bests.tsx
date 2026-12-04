@@ -1,11 +1,10 @@
 /**
- * Best times on Progress (OS-1004), as the app's and Strava's, drawn flat for the web: no medals. The
- * side section on Progress lists the last twelve months' bests, one per measure and up to three, and
- * opens the page on running 10 km. The page has one measure (a run distance, a ride's best power over a
- * duration or its longest ride) in two views. Analysis: the record as the hero figure with the second
- * and third, a neutral chart of one slot per best with its trend, twelve at a time, and those bests by
- * year beside it as a table, the year's best marked; the chart (dragged or wheeled) and the list
- * (scrolled) move together. Top 10: the ten best. Each best opens its activity.
+ * Best times on Progress (OS-1004), as the app's and Strava's. The card shows the last twelve months'
+ * medals, one per measure and up to three, and opens the page on running 10 km. The page has one measure
+ * (a run distance, a ride's best power over a duration or its longest ride) in two tabs. Analysis: the
+ * record with the second and third, a chart of one slot per best with its trend, twelve at a time, and
+ * those bests by year below, each with its medal of the year; the chart (dragged or wheeled) and the
+ * list (scrolled) move together. Top 10: the ten best. Each best opens its activity.
  */
 import {
   bestsQuery,
@@ -29,6 +28,7 @@ import {
   RUN_KEYS,
   RUN_METRES,
   scrollForOffset,
+  SPORT_ICONS,
   themes,
   trend,
   yearMedal,
@@ -47,16 +47,12 @@ import { resample } from '../../charts/resample';
 import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
 import { usePrefs } from '../../prefs';
-import { Bone, Pulse } from '../../Skeleton';
+import { Bone, CardSkeleton, Pulse } from '../../Skeleton';
 import { useResolvedTheme } from '../../theme';
-import { InfoTip } from '../../ui';
-import { SideSection } from '../rows';
+import { CardTitle, InfoTip } from '../../ui';
 import { bestName, longDate, sportOf } from './data';
 
-/**
- * A medal with its place, as Strava's: the first is "PR". Progress no longer shows medals; the
- * activity's Context section (detail/Context.tsx) still does.
- */
+/** A medal with its place, as Strava's: the first is "PR" (also on the activity's Results). */
 export function Medal({ rank, size = 40 }: { rank: number; size?: number }) {
   return (
     <span
@@ -75,41 +71,42 @@ function useUnit() {
   return { unit: formatters(prefs).unit, imperial: prefs.units === 'imperial' };
 }
 
-/** The side section on Progress: the last twelve months' bests, the way into the page. */
 export function BestsCard() {
   const { unit, imperial } = useUnit();
   const medals = useQuery(recentBestsQuery(api, 365));
+  if (medals.isPending)
+    return (
+      <Pulse>
+        <CardSkeleton lines={3} />
+      </Pulse>
+    );
   const shown = cardMedals(medals.data ?? [], (key) => effortShown(key, unit));
   return (
-    <SideSection
-      id="p-bests"
-      title={t('progress.bests')}
-      right={<Link to="/progress/bests">{t('home.seeAll')}</Link>}
-    >
-      {medals.isPending ? (
-        <Pulse>
-          <Bone height={44} />
-        </Pulse>
-      ) : !shown.length ? (
+    <Link to="/progress/bests" className="panel pb-card tap">
+      <CardTitle right={<MaterialIcon name="chevron_right" />}>
+        <MaterialIcon name="trophy" />
+        {t('progress.bests')}
+      </CardTitle>
+      {!shown.length ? (
         <p className="note">{t('progress.noRecentBests')}</p>
       ) : (
-        <div className="hrows">
+        <ul className="pb-medals">
           {shown.map((m) => (
-            <Link
-              key={`${m.key}-${m.activity_id}`}
-              to={`/activities/${m.activity_id}`}
-              className="hrow sidrow"
-            >
-              <span>
-                {bestName(m.key)}{' '}
-                <small>· {t(m.scope === 'all' ? 'progress.allTimeBest' : 'progress.yearBest')}</small>
-              </span>
-              <b className="num">{bestValue(m.key, m.value, locale, imperial)}</b>
-            </Link>
+            <li key={`${m.key}-${m.activity_id}`}>
+              <Medal rank={m.rank} size={44} />
+              <span>{bestName(m.key)}</span>
+              <b className="num">
+                <MaterialIcon name={SPORT_ICONS[sportOf(m.key)]} />
+                {bestValue(m.key, m.value, locale, imperial)}
+              </b>
+              <small className="note">
+                {t(m.scope === 'all' ? 'progress.allTimeBest' : 'progress.yearBest')}
+              </small>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </SideSection>
+    </Link>
   );
 }
 
@@ -214,35 +211,42 @@ export function BestsPage() {
   return (
     <section className="page pb-page">
       <div className="titlebar">
-        <h1>{t('progress.bests')}</h1>
-        <div className="pactions">
-          <div className="seg" role="tablist" aria-label={t('progress.bests')}>
-            {(['analysis', 'top'] as const).map((tb) => (
-              <button key={tb} type="button" role="tab" aria-selected={tb === tab} onClick={() => setTab(tb)}>
-                {t(tb === 'analysis' ? 'progress.analysis' : 'progress.top10')}
-              </button>
-            ))}
-          </div>
-          <InfoTip text={t('progress.bestsInfo')} />
-        </div>
+        <h1>{bestName(key)}</h1>
+        <InfoTip text={t('progress.bestsInfo')} />
+      </div>
+      <div className="tabs" role="tablist">
+        {(['analysis', 'top'] as const).map((tb) => (
+          <button key={tb} type="button" role="tab" aria-selected={tb === tab} onClick={() => setTab(tb)}>
+            {t(tb === 'analysis' ? 'progress.analysis' : 'progress.top10')}
+          </button>
+        ))}
       </div>
       <div className="pb-filters">
-        <div className="seg" role="radiogroup" aria-label={t('progress.filterSport')}>
+        <div className="chips" role="radiogroup" aria-label={t('progress.filterSport')}>
           {(['run', 'ride'] as const).map((s) => (
             <button
               key={s}
               type="button"
               role="radio"
+              className="chip"
               aria-checked={s === sport}
               onClick={() => s !== sport && pick(s === 'run' ? '10k' : 'longest')}
             >
+              <MaterialIcon name={SPORT_ICONS[s]} />
               {t(`sport.${s}`)}
             </button>
           ))}
         </div>
-        <div className="seg" role="radiogroup" aria-label={t('progress.bests')}>
+        <div className="chips wrap" role="radiogroup" aria-label={t('progress.bests')}>
           {keys.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={k === key} onClick={() => pick(k)}>
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              className="chip"
+              aria-checked={k === key}
+              onClick={() => pick(k)}
+            >
               {bestName(k)}
             </button>
           ))}
@@ -254,40 +258,37 @@ export function BestsPage() {
           <p className="note">{t('progress.noBests')}</p>
         ) : (
           <Pulse>
-            <Bone width={220} height={44} />
-            <Bone height={240} radius={0} style={{ marginTop: 16 }} />
+            <CardSkeleton lines={2} />
+            <Bone height={260} radius={12} />
           </Pulse>
         )
       ) : !record ? (
         <p className="note">{t('progress.noBests')}</p>
       ) : tab === 'analysis' ? (
-        <div className="ptwo pb-analysis">
-          <div className="pb-main">
-            <div className="plead">
+        <div className="pb-analysis">
+          <div className="panel pb-chartcard">
+            <h2>{t('progress.allTime')}</h2>
+            <div className="pb-record">
+              <Medal rank={1} size={52} />
               <div>
-                <h2>
-                  {t('progress.allTime')} · {bestName(shownKey)}
-                </h2>
-                <b className="hero num">{value(record.value)}</b>
-                <span className="note">
-                  {[pace(record.value), longDate(record.day)].filter(Boolean).join(' · ')}
-                </span>
+                <b className="num">{value(record.value)}</b>
+                {pace(record.value) && <span className="note">{pace(record.value)}</span>}
+                <small className="note">{longDate(record.day)}</small>
               </div>
-              {top.length > 1 && (
-                <dl className="pfigs">
-                  {top.slice(1, 3).map((b, i) => (
-                    <div key={b.activity_id}>
-                      <dt>{t('progress.place', { place: i + 2 })}</dt>
-                      <dd className="num">{value(b.value)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+              <ul>
+                {top.slice(1, 3).map((b, i) => (
+                  <li key={b.activity_id}>
+                    <Medal rank={i + 2} size={24} />
+                    <span className="num">{value(b.value)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
             <BestsChart
               bestKey={shownKey}
               all={all}
               chrono={chrono}
+              medals={medals}
               offset={offset}
               instant={view.scrolled}
               onMove={onChartMove}
@@ -295,7 +296,7 @@ export function BestsPage() {
               pace={pace}
             />
           </div>
-          <aside className="pb-listcard">
+          <div className="panel pb-listcard">
             <label className="pb-yearpick">
               <span>{t('progress.filterYear')}</span>
               <select defaultValue="" onChange={(e) => toYear(e.target.value)}>
@@ -314,43 +315,54 @@ export function BestsPage() {
                   <h3 className="pb-year">{y}</h3>
                   {ordered
                     .filter((b) => b.day.startsWith(y))
-                    .map((b) => (
-                      <Link
-                        key={b.activity_id}
-                        to={`/activities/${b.activity_id}`}
-                        className="pb-row"
-                        data-row=""
-                      >
-                        <span>
-                          {longDate(b.day, false)}
-                          {medals.get(b.activity_id) === 1 && (
-                            <span className="note"> · {t('progress.bestOfYear', { year: y })}</span>
+                    .map((b) => {
+                      const medal = medals.get(b.activity_id);
+                      return (
+                        <Link
+                          key={b.activity_id}
+                          to={`/activities/${b.activity_id}`}
+                          className="pb-row"
+                          data-row=""
+                        >
+                          <span>{longDate(b.day, false)}</span>
+                          {medal && (
+                            <span className="pb-yearmedal">
+                              <Medal rank={medal} size={22} />
+                              {y}
+                            </span>
                           )}
-                        </span>
-                        <b className="num">{value(b.value)}</b>
-                        <span className="note num">{pace(b.value) ?? ''}</span>
-                      </Link>
-                    ))}
+                          <b className="num">{value(b.value)}</b>
+                          {pace(b.value) && <span className="note num">{pace(b.value)}</span>}
+                        </Link>
+                      );
+                    })}
                 </section>
               ))}
             </div>
-          </aside>
+          </div>
         </div>
       ) : (
-        <ol className="pb-top" aria-label={t('progress.top10')}>
+        <ol className="panel pb-top" aria-label={t('progress.top10')}>
           {top.slice(0, 10).map((b) => {
             const place = placeOf(shownKey, all, b);
             return (
               <li key={b.activity_id}>
-                <Link to={`/activities/${b.activity_id}`} className="hrow">
-                  <span className="pb-place num">{place}</span>
-                  <b className="num">{value(b.value)}</b>
-                  <span className="note num">
-                    {[pace(b.value), longDate(b.day)].filter(Boolean).join(' · ')}
+                <Link to={`/activities/${b.activity_id}`}>
+                  <span
+                    className={`pb-place${place <= 3 ? ' medal' : ''}`}
+                    style={
+                      place <= 3 ? ({ '--medal': MEDAL_COLOURS[place - 1] } as CSSProperties) : undefined
+                    }
+                  >
+                    {place <= 3 ? <Medal rank={place} size={36} /> : <b>{place}</b>}
                   </span>
-                  <span className="hchev" aria-hidden="true">
-                    <MaterialIcon name="chevron_right" />
+                  <span>
+                    <b className="num">{value(b.value)}</b>
+                    <small className="note">
+                      {[pace(b.value), longDate(b.day)].filter(Boolean).join(' · ')}
+                    </small>
                   </span>
+                  <MaterialIcon name="chevron_right" />
                 </Link>
               </li>
             );
@@ -365,9 +377,9 @@ const palette = (theme: ThemeName) => ({ ...commonTokens, ...themes[theme] });
 const AXIS = 70;
 
 /**
- * The bests as Strava's chart, neutral: one slot each, oldest to newest, twelve in view, the better ones
- * higher (a faster time or more watts), the bests of the year at the right edge in the accent and the
- * rest hollow in the muted colour, and the trend through them as a muted line. The scale goes from the
+ * The bests as Strava's chart: one slot each, oldest to newest, twelve in view, the better ones higher
+ * (a faster time or more watts), the year's medals in their colours, the bests of the year at the right
+ * edge filled and the rest hollow, and the trend through them as a smooth line. The scale goes from the
  * record to the slow days and stays while it moves. Dragged (or wheeled) sideways it shows earlier
  * bests; hovering a point reads it out, clicking opens its activity.
  */
@@ -375,6 +387,7 @@ function BestsChart({
   bestKey,
   all,
   chrono,
+  medals,
   offset,
   instant,
   onMove,
@@ -385,6 +398,7 @@ function BestsChart({
   all: Best[];
   /** Every best, oldest first. */
   chrono: Best[];
+  medals: Map<number, number | null>;
   /** The slot at the left edge, shared with the list. */
   offset: number;
   /** Moved by a drag or a scroll: no animation, it follows the hand. */
@@ -427,7 +441,7 @@ function BestsChart({
         axisLabel: { show: false },
         axisTick: { show: false },
         axisLine: { show: false },
-        splitLine: { show: false },
+        splitLine: { show: true, lineStyle: { color: c.line } },
       },
       yAxis: {
         type: 'value',
@@ -435,7 +449,7 @@ function BestsChart({
         min: yMin,
         max: yMax,
         interval: span / 2,
-        axisLabel: { formatter: (v: number) => label(v), color: c.muted, fontSize: 12 },
+        axisLabel: { formatter: (v: number) => label(v), color: c.fg },
         splitLine: { lineStyle: { color: c.line } },
       },
       series: [
@@ -446,7 +460,7 @@ function BestsChart({
           showSymbol: false,
           silent: true,
           clip: true,
-          lineStyle: { color: c.muted, width: 1.5 },
+          lineStyle: { color: c.fitness, width: 2.5 },
           data:
             n > 1
               ? resample(
@@ -459,21 +473,25 @@ function BestsChart({
           id: `bests:${bestKey}`,
           type: 'scatter',
           clip: true,
-          symbolSize: 8,
+          symbolSize: 12,
           cursor: 'pointer',
-          data: chrono.map((b, i) => ({
-            value: [i, clamp(b.value)],
-            day: b.day,
-            raw: b.value,
-            activityId: b.activity_id,
-            itemStyle: b.day.startsWith(year)
-              ? { color: c.accent }
-              : { color: c.surface, borderColor: c.muted, borderWidth: 1.5 },
-          })),
+          data: chrono.map((b, i) => {
+            const m = medals.get(b.activity_id);
+            const colour = m ? MEDAL_COLOURS[m - 1] : c.muted;
+            return {
+              value: [i, clamp(b.value)],
+              day: b.day,
+              raw: b.value,
+              activityId: b.activity_id,
+              itemStyle: b.day.startsWith(year)
+                ? { color: colour }
+                : { color: c.page, borderColor: colour, borderWidth: 2 },
+            };
+          }),
         },
       ],
     };
-  }, [bestKey, chrono, offset, instant, year, record, worst, lower, line, label, pace, c, n]);
+  }, [bestKey, chrono, medals, offset, instant, year, record, worst, lower, line, label, pace, c, n]);
 
   // Clicking a point opens its activity, unless the pointer was dragging the chart.
   const onReady = useCallback(

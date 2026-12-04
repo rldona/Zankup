@@ -77,10 +77,10 @@ function useRefreshActivity(id: number) {
   };
 }
 
+/** Edit, share and add photos (OS-408, OS-409, OS-412). */
 /**
- * Edit, share and add photos (OS-408, OS-409, OS-412). Beside the title, Share is the one primary action,
- * Edit an outlined button and Add photos in the overflow menu (docs/web-redesign.md); `floating`, on a
- * phone as the app, they are round icons over the map, after the way back.
+ * Edit, Share and Add photos: labelled buttons beside the title, or (`floating`, on a phone, as the app)
+ * round icons over the map, after the way back.
  */
 export function ActivityActions({
   activity,
@@ -116,68 +116,17 @@ export function ActivityActions({
         </>
       ) : (
         <>
-          <button type="button" className="primary" onClick={() => setOpen('share')}>
-            {t('activity.share')}
-          </button>
           <button type="button" onClick={() => setOpen('edit')}>
             {t('activity.edit')}
           </button>
-          <Overflow label={t('activity.moreActions')}>
-            <AddPhoto activityId={activity.id} menu />
-          </Overflow>
+          <button type="button" onClick={() => setOpen('share')}>
+            {t('activity.share')}
+          </button>
+          <AddPhoto activityId={activity.id} />
         </>
       )}
       {open === 'edit' && <EditActivity activity={activity} onClose={() => setOpen(null)} />}
       {open === 'share' && <ShareActivity activity={activity} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-/**
- * The actions after the second: a "···" button that opens them in a menu under it. The menu stays
- * mounted while closed, so what an item started (an upload) carries on; Escape, a click outside or
- * choosing an item closes it.
- */
-function Overflow({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const away = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
-  }, [open]);
-  return (
-    <div
-      className="overflow"
-      ref={root}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) {
-          event.stopPropagation();
-          setOpen(false);
-          button.current?.focus();
-        }
-      }}
-    >
-      <button
-        ref={button}
-        type="button"
-        className="overflowbtn"
-        aria-label={label}
-        title={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <MaterialIcon name="more_horiz" />
-      </button>
-      <div className="menupop" role="menu" aria-label={label} hidden={!open} onClick={() => setOpen(false)}>
-        {children}
-      </div>
     </div>
   );
 }
@@ -520,16 +469,7 @@ async function resized(file: File): Promise<Blob> {
   );
 }
 
-export function AddPhoto({
-  activityId,
-  icon = false,
-  menu = false,
-}: {
-  activityId: number;
-  icon?: boolean;
-  /** An item of a menu (the overflow beside the title). */
-  menu?: boolean;
-}) {
+export function AddPhoto({ activityId, icon = false }: { activityId: number; icon?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const refresh = useRefreshActivity(activityId);
   const upload = useMutation({
@@ -561,12 +501,7 @@ export function AddPhoto({
           <MaterialIcon name="photo_camera" />
         </button>
       ) : (
-        <button
-          type="button"
-          role={menu ? 'menuitem' : undefined}
-          onClick={() => input.current?.click()}
-          disabled={upload.isPending}
-        >
+        <button type="button" onClick={() => input.current?.click()} disabled={upload.isPending}>
           {upload.isPending ? t('photos.uploading') : t('photos.add')}
         </button>
       )}

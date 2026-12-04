@@ -39,8 +39,9 @@ import { Modal } from '../../detail/Tools';
 import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
 import { Bone, ChartSkeleton, Pulse } from '../../Skeleton';
+import { SportIcon } from '../../SportIcon';
 import { InfoTip } from '../../ui';
-import { asSport, longDate, shortDate, sportColour, useVolumeFormat } from './format';
+import { asSport, longDate, shortDate, sportIcon, useVolumeFormat } from './format';
 import { VolumeChart } from './VolumeChart';
 
 export function VolumePage() {
@@ -89,157 +90,166 @@ export function VolumePage() {
 
   const change = (p: number | null) =>
     p == null ? null : (
-      <b className="num vchange">
+      <b className={`num vchange${p > 0 ? ' up' : ''}`}>
         {p > 0 ? '▲' : p < 0 ? '▼' : ''} {Math.abs(p)} %
       </b>
     );
-  const dot = (colour: string) => <i className="sdot" style={{ '--sport': colour } as CSSProperties} />;
+  const dot = (colour: string) => <i className="vdot" style={{ '--dot': colour } as CSSProperties} />;
   const span = (r: DayRange) => `${shortDate(r.from)} - ${shortDate(addDays(r.to, -1))}`;
 
   return (
     <section className="page vpage">
       <div className="titlebar">
-        <h1>{t('progress.volume')}</h1>
-        <div className="pactions">
-          <button type="button" className="vpick" aria-haspopup="dialog" onClick={() => setDialog('sport')}>
-            {sport ? t(`sport.${asSport(sport)}`) : t('progress.allSports')}
-            <MaterialIcon name="keyboard_arrow_down" />
+        <h1>{t('nav.progress')}</h1>
+        <InfoTip text={t('progress.volumeInfo')} />
+      </div>
+
+      <div className="chips vchips">
+        <button type="button" className="chip on" aria-haspopup="dialog" onClick={() => setDialog('sport')}>
+          <MaterialIcon name={sportIcon(sport)} />
+          {sport ? t(`sport.${asSport(sport)}`) : t('progress.allSports')}
+          <MaterialIcon name="keyboard_arrow_down" />
+        </button>
+        {metrics.map((m) => (
+          <button
+            key={m}
+            type="button"
+            className="chip"
+            aria-pressed={m === metric}
+            onClick={() => {
+              setMetric(m);
+              reset();
+            }}
+          >
+            {t(m === 'ascent' ? 'progress.metricLong.ascent' : `progress.metricShort.${m}`)}
           </button>
-          <div className="seg" role="group" aria-label={t('progress.data')}>
-            {metrics.map((m) => (
+        ))}
+      </div>
+
+      <div className="vlayout">
+        <div className="panel vmain">
+          <h2 className="vlabel">{t(`progress.total.${metric}`)}</h2>
+          {compare ? (
+            <div className="vtotals">
+              <div>
+                <span className="vbig small num">{format.value(metric, total, 1)}</span> {change(pct)}
+                <p className="note">
+                  {dot('var(--accent)')}
+                  {span(current)}
+                </p>
+              </div>
+              <div className="end">
+                <span className="vbig small num">{format.value(metric, previousTotal, 1)}</span>
+                <p className="note">
+                  {dot('var(--fatigue)')}
+                  {span(against)}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="vtotals">
+              <div>
+                <span className="vbig num">{format.value(metric, total, 1)}</span>
+                <p className="note">
+                  {longDate(current.from)} - {end}
+                </p>
+              </div>
+              {pct != null && (
+                <div className="end">
+                  {change(pct)}
+                  <p className="note">{t(`progress.vs.${range}`)}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="vreadout">
+            {bucket && (
               <button
-                key={m}
                 type="button"
-                aria-pressed={m === metric}
+                className="vbox"
+                aria-label={`${t('progress.weekDetail')}: ${periodOf(bucket)}`}
+                onClick={() => setDialog('bucket')}
+              >
+                <span>
+                  <b className="num">{format.value(metric, value(bucket), 1)}</b>
+                  <small>{periodOf(bucket)}</small>
+                </span>
+                <MaterialIcon name="chevron_right" />
+              </button>
+            )}
+          </div>
+          {now.isPending ? (
+            <ChartSkeleton height={260} />
+          ) : (
+            <VolumeChart
+              values={values}
+              previous={compare ? previousValues : null}
+              ticks={ticks}
+              tickLabel={(v) => format.tick(metric, v)}
+              labels={rangeLabels(
+                range,
+                buckets.map((b) => b.start),
+                locale,
+              )}
+              onHover={(i) => {
+                if (i != null) setPicked(i);
+              }}
+              onPick={(i) => {
+                setPicked(i);
+                setDialog('bucket');
+              }}
+              height={280}
+              summary={`${t(`progress.total.${metric}`)}: ${format.value(metric, total, 1)}`}
+            />
+          )}
+
+          <div className="vranges" role="radiogroup" aria-label={t('stats.period')}>
+            {PROGRESS_RANGES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={r === range}
                 onClick={() => {
-                  setMetric(m);
+                  setRange(r);
                   reset();
                 }}
               >
-                {t(m === 'ascent' ? 'progress.metricLong.ascent' : `progress.metricShort.${m}`)}
+                {t(`progress.range.${r}`)}
               </button>
             ))}
           </div>
-          <InfoTip text={t('progress.volumeInfo')} />
         </div>
-      </div>
 
-      <div className="plead">
-        <div>
-          <h2>{t(`progress.total.${metric}`)}</h2>
-          {compare ? (
-            <span className="pfig">
-              <b className="hero num">{format.value(metric, total, 1)}</b>
-              <span className="note">
-                {dot('var(--accent)')}
-                {span(current)}
-              </span>
-            </span>
-          ) : (
-            <>
-              <b className="hero num">{format.value(metric, total, 1)}</b>
-              <span className="note">
-                {longDate(current.from)} - {end}
-              </span>
-            </>
-          )}
-        </div>
-        {compare ? (
-          <div className="pright">
-            <b className="num">{format.value(metric, previousTotal, 1)}</b> {change(pct)}
-            <div className="note">
-              {dot('var(--muted)')}
-              {span(against)}
-            </div>
+        <div className="vside">
+          <div className="vcompare">
+            <button type="button" className="vcomparebtn" onClick={() => setDialog('compare')}>
+              <i className="vswatch" aria-hidden="true" />
+              <span>{compare ? yearsLabel(compare) : t('progress.compare')}</span>
+              {!compare && <MaterialIcon name="keyboard_arrow_down" />}
+            </button>
+            {compare ? (
+              <button
+                type="button"
+                className="iconbtn"
+                aria-label={t('progress.clearCompare')}
+                title={t('progress.clearCompare')}
+                onClick={() => setCompare(null)}
+              >
+                <MaterialIcon name="close" />
+              </button>
+            ) : null}
           </div>
-        ) : (
-          pct != null && (
-            <div className="pright">
-              {change(pct)}
-              <div className="note">{t(`progress.vs.${range}`)}</div>
-            </div>
-          )
-        )}
-      </div>
-
-      <div className="vreadout">
-        {bucket && (
-          <button
-            type="button"
-            className="vbox"
-            aria-label={`${t('progress.weekDetail')}: ${periodOf(bucket)}`}
-            onClick={() => setDialog('bucket')}
-          >
-            <b className="num">{format.value(metric, value(bucket), 1)}</b>
-            <small>{periodOf(bucket)}</small>
-            <MaterialIcon name="chevron_right" />
-          </button>
-        )}
-      </div>
-      {now.isPending ? (
-        <ChartSkeleton height={260} />
-      ) : (
-        <VolumeChart
-          values={values}
-          previous={compare ? previousValues : null}
-          ticks={ticks}
-          tickLabel={(v) => format.tick(metric, v)}
-          labels={rangeLabels(
-            range,
-            buckets.map((b) => b.start),
-            locale,
-          )}
-          onHover={(i) => {
-            if (i != null) setPicked(i);
-          }}
-          onPick={(i) => {
-            setPicked(i);
-            setDialog('bucket');
-          }}
-          height={260}
-          summary={`${t(`progress.total.${metric}`)}: ${format.value(metric, total, 1)}`}
-        />
-      )}
-
-      <div className="pcontrols">
-        <div className="seg" role="radiogroup" aria-label={t('stats.period')}>
-          {PROGRESS_RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={r === range}
-              onClick={() => {
-                setRange(r);
-                reset();
-              }}
-            >
-              {t(`progress.range.${r}`)}
-            </button>
-          ))}
-        </div>
-        <div className="vcompare">
-          <button type="button" aria-haspopup="dialog" onClick={() => setDialog('compare')}>
-            {compare ? yearsLabel(compare) : t('progress.compare')}
-          </button>
-          {compare ? (
-            <button
-              type="button"
-              className="iconbtn"
-              aria-label={t('progress.clearCompare')}
-              title={t('progress.clearCompare')}
-              onClick={() => setCompare(null)}
-            >
-              <MaterialIcon name="close" />
-            </button>
-          ) : null}
+          <div className="panel vglance">
+            <h2>
+              <MaterialIcon name={sportIcon(sport)} />
+              {t('progress.glanceTitle')}
+            </h2>
+            <p>{glance}</p>
+          </div>
         </div>
       </div>
-
-      <section className="pglance" aria-labelledby="v-glance">
-        <h2 id="v-glance">{t('progress.glanceTitle')}</h2>
-        <p>{glance}</p>
-      </section>
 
       {dialog === 'sport' && (
         <SportDialog
@@ -317,7 +327,7 @@ function SportDialog({
   );
   const row = (s: string | null, title: string, note?: string) => (
     <button key={s ?? 'all'} type="button" role="radio" aria-checked={s === sport} onClick={() => onPick(s)}>
-      <i className="sdot" style={s ? ({ '--sport': sportColour(s) } as CSSProperties) : undefined} />
+      <MaterialIcon name={sportIcon(s)} />
       <span>
         {title}
         {note ? <small>{note}</small> : null}
@@ -399,7 +409,7 @@ function BucketDialog({
               <li key={a.id}>
                 <Link to={`/activities/${a.id}`}>
                   <span className="vacthead">
-                    <i className="sdot" style={{ '--sport': sportColour(a.sport) } as CSSProperties} />
+                    <SportIcon sport={asSport(a.sport)} />
                     <span>
                       <b>{a.name ?? t(`sport.${asSport(a.sport)}`)}</b>
                       <small>{longDate(a.day)}</small>

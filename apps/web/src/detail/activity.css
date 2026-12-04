@@ -1,88 +1,57 @@
-/* The activity's page (OS-1006 to OS-1008, docs/web-redesign.md): from 1200 px the charts and sections
-   on the left, about three fifths, and the context on the right; the split bars thin and neutral, the
-   fastest in the accent; the goals it reached as a tag and a line. */
+/* The activity's page in Strava's order (OS-1006 to OS-1008), as the app's: the context blocks beside
+   the charts on a large screen, the training analysis and splits, the zones as thick bars and the goals
+   it reached. The colours are the theme's tokens; the zone scales come from packages/core. */
 
-/* Stacked under 1200 px, the context first; from 1200 px two columns, the context on the right. */
+/* One column at every size: the context blocks, then the charts, each across the full width. */
 .dlayout.withside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--section-gap) 56px;
-  align-items: start;
-}
-
-@media (min-width: 1200px) {
-  .dlayout.withside {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-
-  .dlayout.withside > .dside {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .dlayout.withside > .dmain {
-    grid-column: 1;
-    grid-row: 1;
-  }
+  gap: 16px;
 }
 
 .dmain > .profilehead:first-child {
   margin-top: 0;
 }
 
-.page h2.dsidehead {
-  margin: 0 0 10px;
-}
-
-/* The context's sections: a hairline over each, a small label, a figure, a note and a link. */
-.dside > .panel {
-  margin-bottom: 0;
-  padding: 16px 0;
-}
-
-.dside > .panel:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
+/* A block's heading, its figures and the link to its page at its foot (Strava's orange line). */
 .ctxblock {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .ctxblock .ph {
   margin-bottom: 0;
 }
 
-.page .ctxblock .ph h2,
-.page .dside .summary .ph h2 {
-  color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: 400;
+.ctxblock .ph h2 {
+  color: var(--fg);
+  font-size: 17px;
+  font-weight: 800;
 }
 
 .ctxlink {
-  justify-self: start;
-  color: var(--fg);
-  font-size: var(--fs-small);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  justify-self: end;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .ctxlink:hover {
-  color: var(--accent);
+  text-decoration: underline;
 }
 
 .analysiscard .ctxlink {
   display: block;
   width: fit-content;
-  margin: 10px 0 0;
+  margin: 8px 0 0 auto;
 }
 
 .ctxrow {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 8px;
 }
 
 .ctxfigs {
@@ -98,12 +67,16 @@
 
 .ctxfig span {
   color: var(--muted);
-  font-size: var(--fs-label);
+  font-size: 12px;
 }
 
 .ctxfig b {
-  font-size: var(--fs-title);
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.ctxrow .fxspark {
+  width: 150px;
 }
 
 .ctxsays {
@@ -114,29 +87,30 @@
 
 .ctxsays span {
   flex: 1;
+  font-size: 14px;
 }
 
 .ctxsays b {
-  order: -1;
-  font-size: var(--fs-title);
-  font-weight: 600;
+  font-size: 26px;
+  font-weight: 300;
 }
 
-/* Above, in and below the three weeks' average: three neutral rows, its own marked by the accent. */
+/* Above, in and below the three weeks' average: the band it fell in, in its colour. */
 .ctxbands {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-bottom: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .ctxbands li {
   display: flex;
   align-items: center;
-  padding: 8px 10px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--fs-small);
+  padding: 9px 12px;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .ctxbands li span {
@@ -144,10 +118,9 @@
 }
 
 .ctxbands li.on {
-  background: var(--surface-2);
-  box-shadow: inset 2px 0 0 var(--accent);
-  color: var(--fg);
-  font-weight: 600;
+  background: var(--band);
+  color: var(--accent-fg);
+  font-weight: 800;
 }
 
 .ctxlist {
@@ -170,6 +143,7 @@
   flex: 1;
   color: var(--fg);
   text-decoration: none;
+  border-radius: 10px;
 }
 
 .ctxrowlink:hover b {
@@ -183,57 +157,54 @@
 }
 
 .ctxlist b {
-  font-size: var(--fs-body);
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .ctxlist small {
-  font-size: var(--fs-small);
-}
-
-/* A goal: its line and figures, then a thin bar of the share done. */
-.ctxlist li.ctxgoal {
-  display: grid;
-  gap: 8px;
-}
-
-.ctxlist li.ctxgoal > span:first-child {
-  display: grid;
-}
-
-.ctxgoal .thinbar {
-  display: block;
-  margin: 0;
+  font-size: 13px;
 }
 
 .ctxrank {
-  flex: none;
-  width: 24px;
+  width: 36px;
+  text-align: center;
   color: var(--muted);
 }
 
 .ctxcounts {
   display: flex;
-  gap: 28px;
   margin: 0;
 }
 
 .ctxcounts > div {
+  flex: 1;
   display: grid;
+  justify-items: center;
 }
 
 .ctxcounts dt {
   color: var(--muted);
-  font-size: var(--fs-label);
+  font-size: 12px;
 }
 
 .ctxcounts dd {
   margin: 0;
-  font-size: var(--fs-title);
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.exicon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--strength);
 }
 
 /* Zones: a thick bar per zone, the time beside it (the progress zones' rows, see zones.css). */
@@ -287,14 +258,13 @@
 }
 
 .sbar {
-  position: relative;
-  z-index: 1;
   flex-basis: 0;
   min-width: 2px;
-  transition: background-color 120ms;
+  border-radius: 8px 8px 0 0;
+  transition: opacity 120ms;
 }
 
-/* The elevation behind the bars, in the shade of the hover. */
+/* The elevation over the bars, see-through, as Strava's: it greys the bars where it rises. */
 .selev {
   position: absolute;
   inset: 0;
@@ -304,15 +274,15 @@
 }
 
 .selev path {
-  fill: var(--surface-2);
+  fill: var(--muted);
+  opacity: 0.45;
 }
 
 .smean {
   position: absolute;
-  z-index: 2;
   left: 0;
   right: 0;
-  border-top: 1px dashed var(--muted);
+  border-top: 1.5px dashed var(--fg);
   pointer-events: none;
 }
 
@@ -332,7 +302,7 @@
 
 .snums span.on {
   color: var(--fg);
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .sfoot {
@@ -340,104 +310,121 @@
   justify-content: space-between;
   gap: 12px;
   margin: 8px 0 0;
-  font-size: var(--fs-label);
+  font-size: 12px;
 }
 
-/* The analysis' page: the picked split as one line of figures between hairlines, the chart, then the
-   splits as a table, the picked one shaded and marked in the accent. */
+/* The analysis' page: the picked split in a box on top, the chart, then the splits. */
+.analysispage h1,
+.matchespage h1 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+
 .splitbox {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  justify-content: center;
+  /* The text in the middle of the bar's height, not at the top of its 24 px. */
+  align-items: center;
+  align-content: center;
   gap: 0 6px;
   min-height: 24px;
-  margin: 0;
-  padding: 18px 0;
-  border-block: 1px solid var(--line);
-  color: var(--fg);
-  font-size: var(--fs-title);
-}
-
-.splitbox b {
-  font-weight: 600;
-}
-
-.analysischart {
-  margin-top: 24px;
-}
-
-.analysissplits {
-  margin-top: 36px;
-}
-
-.analysislist tr.on td,
-.analysislist tr.on th {
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 1px solid var(--card-line);
+  border-radius: var(--radius);
+  /* A raised surface, not the text's colour: a white bar shouted on the dark theme. */
   background: var(--surface-2);
+  color: var(--fg);
+  font-size: 15px;
+  text-align: center;
 }
 
-.analysislist tr.on th {
-  box-shadow: inset 2px 0 0 var(--accent);
+.splitshead {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.page .analysislist tbody th {
-  padding-left: 10px;
-  border-top: 1px solid var(--line);
+.analysislist {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.analysislist tr {
+  border-left: 4px solid transparent;
+}
+
+/* The split picked: its background and the green edge, no bold (bold text widened the columns and
+   the whole table rippled as the pointer moved down it). */
+.analysislist tr.on {
+  background: var(--surface-2);
+  border-left-color: var(--accent);
+}
+
+.analysislist th,
+.analysislist td {
+  padding: 12px 10px;
   text-align: left;
 }
 
-.page .analysislist thead th:first-child {
-  padding-left: 10px;
+.analysislist td:last-child {
+  text-align: right;
 }
 
 .analysislist th .link {
   font: inherit;
-  font-weight: 600;
   color: inherit;
-  text-decoration: none;
 }
 
-/* --- The splits: a hairline table, a thin bar per split ---------------------------------------- */
+/* --- The splits, as Strava's table ------------------------------------------------------------- */
+
+.splitstable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.splitstable thead th {
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
 
 .splitstable thead th:nth-last-child(-n + 2),
 .splitstable tbody td:nth-last-child(-n + 2) {
   text-align: right;
 }
 
-.page .splitstable tbody th,
-.page .splitstable tbody td {
-  padding-block: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.page .splitstable tbody th {
-  width: 32px;
-  color: var(--muted);
+.splitstable tbody th,
+.splitstable tbody td {
+  padding: 3px 0;
+  font-size: 15px;
   font-weight: 400;
+}
+
+.splitstable tbody th {
+  width: 40px;
   text-align: left;
-  padding-right: 16px;
 }
 
-.page .splitstable tbody td:nth-child(2) {
-  width: 56px;
-  font-weight: 600;
+.splitstable tbody td:nth-child(2) {
+  width: 52px;
 }
 
-.splitstable .sbarcell {
-  width: 100%;
+.splitstable tbody tr:first-child > * {
+  padding-top: 9px;
+}
+
+.sbarcell {
+  padding-inline: 10px !important;
 }
 
 .sbarcell i {
   display: block;
-  height: 4px;
-  background: var(--fg);
-}
-
-.sbarcell i.fast {
-  background: var(--accent);
-}
-
-.sbarcell i.slow {
-  background: var(--muted);
+  height: 26px;
+  border-radius: 6px;
 }
 
 .splitstable tbody td:nth-last-child(-n + 2),
@@ -445,50 +432,79 @@
   width: 52px;
 }
 
-.splitskey {
-  margin: 10px 0 0;
-  font-size: var(--fs-label);
+/* --- Matched activities ------------------------------------------------------------------------ */
+
+.matchyear h2 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 800;
 }
 
-/* --- Matched activities: a neutral line, then a table by year, the opened one shaded ------------- */
-
-.matchtable {
-  margin-top: 28px;
-}
-
-.page .matchtable .agroup h2 {
+.matchyear ul {
+  list-style: none;
   margin: 0;
+  padding: 0;
+}
+
+.matchrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px;
+  border-left: 4px solid transparent;
   color: var(--fg);
-  font-size: var(--fs-body);
+  text-decoration: none;
 }
 
-.page .matchtable .agroup .note {
-  margin-left: 8px;
-  font-weight: 400;
+.matchrow > span:first-child {
+  flex: 1;
 }
 
-.matchtable tr.on td {
+a.matchrow:hover {
   background: var(--surface-2);
 }
 
-.matchtable td a {
-  color: var(--fg);
+.matchyear li.on .matchrow {
+  border-left-color: var(--accent);
+  font-weight: 700;
 }
 
 /* --- Goals reached (OS-1008) ------------------------------------------------------------------- */
 
 /* On the feed's card: a capsule with a trophy and the goal, so it stands out. */
-.goaltag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  color: var(--muted);
-  font-size: var(--fs-label);
-  font-weight: 400;
+.goalcapsule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.goalcapsule svg.i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.goalcapsule span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: 1px;
+}
+
+.goalcapsule b {
+  font-weight: 800;
 }
 
 /* On the activity's page, above the Coach: the congratulation, each goal under it. */

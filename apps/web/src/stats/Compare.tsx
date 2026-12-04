@@ -26,12 +26,9 @@ export function CompareWithStrava() {
   const number = (v: number | null | undefined, digits = 2) =>
     v == null ? '–' : v.toLocaleString(locale, { maximumFractionDigits: digits });
   return (
-    <section className="compare-strava">
-      <div className="hhead">
+    <section className="panel compare-strava">
+      <div className="ph">
         <h2>{t('compare.title')}</h2>
-        <InfoTip text={t('compare.help')} />
-      </div>
-      <div className="comparebar">
         <div className="seg" role="group" aria-label={t('compare.metric')}>
           {COMPARED.map((m) => (
             <button key={m} type="button" aria-pressed={m === metric} onClick={() => setMetric(m)}>
@@ -39,25 +36,26 @@ export function CompareWithStrava() {
             </button>
           ))}
         </div>
+        <InfoTip text={t('compare.help')} />
       </div>
       {current && current.count >= 3 ? (
         <>
-          <dl className="figline">
-            <div>
-              <dt>{t('compare.count')}</dt>
+          <dl className="kpis num">
+            <div className="kpi">
               <dd>{current.count}</dd>
+              <dt>{t('compare.count')}</dt>
             </div>
-            <div>
-              <dt>R²</dt>
+            <div className="kpi">
               <dd>{number(current.r2, 3)}</dd>
+              <dt>R²</dt>
             </div>
-            <div>
-              <dt>{t('compare.mae')}</dt>
+            <div className="kpi">
               <dd>{number(current.mae, 1)}</dd>
+              <dt>{t('compare.mae')}</dt>
             </div>
-            <div>
-              <dt>{t('compare.ratio')}</dt>
+            <div className="kpi">
               <dd>{number(current.ratio, 3)}</dd>
+              <dt>{t('compare.ratio')}</dt>
             </div>
           </dl>
           <ComparisonChart
@@ -67,9 +65,9 @@ export function CompareWithStrava() {
           />
           <details>
             <summary>{t('compare.largest')}</summary>
-            <ul className="hrows">
+            <ul className="rows">
               {current.largest.map((p) => (
-                <li key={p.activity_id} className="hrow figrow">
+                <li key={p.activity_id}>
                   <Link to={`/activities/${p.activity_id}`}>
                     {t('compare.activity', { id: p.activity_id })}
                   </Link>

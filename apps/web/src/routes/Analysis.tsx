@@ -10,7 +10,6 @@ import {
   formatDuration,
   formatters,
   paceZoneOf,
-  splitSpeeds,
   streamsQuery,
   usesPace,
   type Series,
@@ -76,23 +75,12 @@ export function Analysis() {
   // Its pace zone: the highest whose lower bound it reaches (on a run with a threshold pace).
   const zone = pace ? paceZoneOf(pickedSpeed, context?.pace_zones?.bounds ?? []) : null;
   const pin = (i: number) => setPinned((now) => (now === i ? null : i));
-  const total = splits.reduce((sum, s) => sum + s.distance_m, 0);
-  const time = splits.reduce((sum, s) => sum + (s.time_s ?? 0), 0);
-  const fastest = Math.max(0, ...splitSpeeds(splits));
 
   return (
     <>
       <ActivityCrumb id={id} activity={a} />
       <section className="page analysispage">
-        <div className="titlebar">
-          <h1>{t('detail.analysis')}</h1>
-          {splits.length >= 2 && (
-            <span className="note num">
-              {t('detail.analysisAverage', { pace: speedText(time ? total / time : 0, pace, imperial) })} ·{' '}
-              {t('detail.analysisFastest', { pace: speedText(fastest, pace, imperial) })}
-            </span>
-          )}
-        </div>
+        <h1>{t('detail.analysis')}</h1>
         {splits.length < 2 ? (
           <p className="state">{t('detail.analysisNone')}</p>
         ) : (
@@ -111,7 +99,7 @@ export function Analysis() {
                 <span>{t('detail.analysisHintHover')}</span>
               )}
             </p>
-            <section className="analysischart">
+            <section className="panel">
               <SplitsChart
                 splits={splits}
                 pace={pace}
@@ -124,23 +112,9 @@ export function Analysis() {
                 onPin={pin}
               />
             </section>
-            <section className="analysissplits">
-              <h2>{t('activity.splits')}</h2>
+            <section className="panel">
+              <h2 className="splitshead">{t('activity.splits')}</h2>
               <table className="num analysislist">
-                <thead>
-                  <tr>
-                    <th scope="col">{t(imperial ? 'detail.splitMi' : 'detail.splitKm')}</th>
-                    <th scope="col" className="num">
-                      {t('feed.stat.distance')}
-                    </th>
-                    <th scope="col" className="num">
-                      {t('feed.stat.time')}
-                    </th>
-                    <th scope="col" className="num">
-                      {t(pace ? 'detail.splitPace' : 'detail.splitSpeed')}
-                    </th>
-                  </tr>
-                </thead>
                 <tbody>
                   {splits.map((s, i) => {
                     const on = i === selected;
@@ -164,11 +138,9 @@ export function Analysis() {
                             {i + 1}
                           </button>
                         </th>
-                        <td className="num">{format.distance(s.distance_m)}</td>
-                        <td className="num">{s.time_s ? formatDuration(s.time_s) : '–'}</td>
-                        <td className="num">
-                          {s.time_s ? format.speedFor(s.distance_m / s.time_s, pace) : '–'}
-                        </td>
+                        <td>{format.distance(s.distance_m)}</td>
+                        <td>{s.time_s ? formatDuration(s.time_s) : '–'}</td>
+                        <td>{s.time_s ? format.speedFor(s.distance_m / s.time_s, pace) : '–'}</td>
                       </tr>
                     );
                   })}

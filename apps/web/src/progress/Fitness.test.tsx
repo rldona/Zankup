@@ -120,8 +120,8 @@ describe('Fitness, Relative effort and race predictions (OS-1003)', () => {
     expect(within(fitness).getByText('Last month')).toBeInTheDocument();
     expect(within(fitness).getByText('12')).toBeInTheDocument(); // ▲ 12 points in the month
     const effort = await screen.findByRole('link', { name: 'Relative Effort: 400' });
-    expect(within(effort).getByText(/^Above · /)).toBeInTheDocument();
-    expect(within(effort).getByText(/Last week: 300/)).toBeInTheDocument();
+    expect(within(effort).getByText('Above')).toBeInTheDocument();
+    expect(within(effort).getByText('Last week: 300')).toBeInTheDocument();
     const predictions = await screen.findByRole('link', { name: 'Performance predictions: 5 km 25:00' });
     expect(within(predictions).getByText('1min 0s')).toBeInTheDocument(); // 26:00 a month ago
   });

@@ -17,10 +17,8 @@ import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { drawCard, shareImage, type CardFigure } from '../share/card';
 import { effortName } from '../stats/format';
-import { SportDot } from '../stats/parts';
 import { useResolvedTheme } from '../theme';
 import { CardSkeleton, Pulse } from '../Skeleton';
-import '../stats/stats.css';
 
 type Format = ReturnType<typeof formatters>;
 
@@ -47,10 +45,7 @@ function change(now: number, before: number): string | null {
   return `${pct > 0 ? '+' : ''}${pct} %`;
 }
 
-/**
- * A month or a year in review (OS-413): the totals with their chart, and beside them the consistency and
- * the highlights as rows; each section can be shared as an image.
- */
+/** A month or a year in review (OS-413), as cards that can each be shared as an image. */
 export function Review() {
   const params = useParams();
   const period = params.period === 'year' ? 'year' : 'month';
@@ -65,10 +60,10 @@ export function Review() {
   const format = formatters(prefs);
   const heading = title(period, value);
   return (
-    <section className="page you review">
-      <div className="titlebar">
+    <section className="page review">
+      <div className="statshead">
         <h1>{t(period === 'year' ? 'review.yearTitle' : 'review.monthTitle', { period: heading })}</h1>
-        <nav className="seg" aria-label={t('review.period')}>
+        <div className="seg" role="group" aria-label={t('review.period')}>
           <Link
             to={`/review/month/${period === 'month' ? value : `${value}-12`}`}
             aria-current={period === 'month' ? 'page' : undefined}
@@ -81,16 +76,16 @@ export function Review() {
           >
             {t('review.year')}
           </Link>
-        </nav>
-        <nav className="reviewnav" aria-label={t('review.period')}>
-          <Link className="btnlink" to={`/review/${period}/${shift(period, value, -1)}`}>
-            ‹ {title(period, shift(period, value, -1))}
-          </Link>
-          <Link className="btnlink" to={`/review/${period}/${shift(period, value, 1)}`}>
-            {title(period, shift(period, value, 1))} ›
-          </Link>
-        </nav>
+        </div>
       </div>
+      <nav className="actions" aria-label={t('review.period')}>
+        <Link to={`/review/${period}/${shift(period, value, -1)}`}>
+          ← {title(period, shift(period, value, -1))}
+        </Link>
+        <Link to={`/review/${period}/${shift(period, value, 1)}`}>
+          {title(period, shift(period, value, 1))} →
+        </Link>
+      </nav>
       {review.isPending && (
         <Pulse>
           <CardSkeleton lines={2} />
@@ -117,185 +112,155 @@ function Cards({ data, heading, format }: { data: ReviewData; heading: string; f
   ];
   const highlight = (key: 'longest' | 'hardest' | 'hilliest') => data[key];
   return (
-    <div className="reviewcols">
-      <div className="reviewmain">
-        <Card title={t('review.totals')} share={{ title: heading, figures: totals, bars }}>
-          <dl className="figline">
-            {totals.map((f, i) => {
-              const before =
-                [
-                  data.previous.count,
-                  data.previous.distance_m,
-                  data.previous.moving_s,
-                  data.previous.ascent_m,
-                ][i] ?? 0;
-              const now =
-                [data.totals.count, data.totals.distance_m, data.totals.moving_s, data.totals.ascent_m][i] ??
-                0;
-              const delta = change(now, before);
-              return (
-                <div key={f.label}>
-                  <dt>{f.label}</dt>
+    <div className="reviewcards">
+      <Card title={t('review.totals')} share={{ title: heading, figures: totals, bars }}>
+        <dl className="kpis num">
+          {totals.map((f, i) => {
+            const before =
+              [data.previous.count, data.previous.distance_m, data.previous.moving_s, data.previous.ascent_m][
+                i
+              ] ?? 0;
+            const now =
+              [data.totals.count, data.totals.distance_m, data.totals.moving_s, data.totals.ascent_m][i] ?? 0;
+            const delta = change(now, before);
+            return (
+              <div key={f.label} className="kpi">
+                <dd>{f.value}</dd>
+                <dt>
+                  {f.label}
+                  {delta && <small className="note"> {t('review.vsPrevious', { change: delta })}</small>}
+                </dt>
+              </div>
+            );
+          })}
+        </dl>
+        <Bars data={data} format={format} />
+      </Card>
+      <Card
+        title={t('review.consistency')}
+        share={{
+          title: heading,
+          figures: [
+            { label: t('review.activeDays'), value: String(data.active_days) },
+            { label: t('review.streak'), value: String(data.longest_streak) },
+          ],
+          bars,
+        }}
+      >
+        <dl className="kpis num">
+          <div className="kpi">
+            <dd>{data.active_days}</dd>
+            <dt>{t('review.activeDays')}</dt>
+          </div>
+          <div className="kpi">
+            <dd>{data.longest_streak}</dd>
+            <dt>{t('review.streak')}</dt>
+          </div>
+        </dl>
+        <ul className="rows">
+          {sports.map(([sport, s]) => (
+            <li key={sport}>
+              <span>
+                <b>{t(`sport.${sport as Sport}`)}</b>
+                <small className="note">
+                  {t('review.activitiesCount', { count: s.count })}
+                  {s.distance_m ? ` · ${format.distance(s.distance_m)}` : ''} · {formatDuration(s.moving_s)}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {(['longest', 'hardest', 'hilliest'] as const).map((key) => {
+        const a = highlight(key);
+        if (!a) return null;
+        const figures: CardFigure[] = [
+          a.distance_m ? { label: t('feed.stat.distance'), value: format.distance(a.distance_m) } : null,
+          { label: t('feed.stat.time'), value: formatDuration(a.moving_s) },
+          a.ascent_m ? { label: t('feed.stat.ascent'), value: format.elevation(a.ascent_m) } : null,
+          a.load ? { label: t('activity.effort'), value: String(Math.round(a.load)) } : null,
+        ].filter((f): f is CardFigure => f !== null);
+        return (
+          <Card
+            key={key}
+            title={t(`review.${key}`)}
+            share={{
+              title: a.name ?? t(`sport.${a.sport as Sport}`),
+              subtitle: `${t(`review.${key}`)} · ${heading}`,
+              figures,
+              sport: a.sport,
+            }}
+          >
+            <p>
+              <Link to={`/activities/${a.id}`}>{a.name ?? t(`sport.${a.sport as Sport}`)}</Link>
+              <small className="note">
+                {' '}
+                ·{' '}
+                {new Date(`${a.day}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}
+              </small>
+            </p>
+            <dl className="kpis num">
+              {figures.map((f) => (
+                <div key={f.label} className="kpi">
                   <dd>{f.value}</dd>
-                  {delta && <dd className="note">{t('review.vsPrevious', { change: delta })}</dd>}
+                  <dt>{f.label}</dt>
                 </div>
-              );
-            })}
-          </dl>
-          <Bars data={data} format={format} />
-        </Card>
-      </div>
-      <div className="reviewside">
+              ))}
+            </dl>
+          </Card>
+        );
+      })}
+      {data.records.length > 0 && (
         <Card
-          title={t('review.consistency')}
+          title={t('review.records')}
           share={{
             title: heading,
-            figures: [
-              { label: t('review.activeDays'), value: String(data.active_days) },
-              { label: t('review.streak'), value: String(data.longest_streak) },
-            ],
-            bars,
+            subtitle: t('review.records'),
+            figures: data.records
+              .filter((r) => effortShown(r.distance_key, format.unit))
+              .slice(0, 6)
+              .map((r) => ({ label: effortName(r.distance_key), value: formatDuration(r.time_s) })),
           }}
         >
-          <div className="hrows">
-            <Row label={t('review.activeDays')} value={String(data.active_days)} />
-            <Row label={t('review.streak')} value={String(data.longest_streak)} />
-            {sports.map(([sport, s]) => (
-              <Row
-                key={sport}
-                label={
-                  <>
-                    <SportDot sport={sport} />
-                    {t(`sport.${sport as Sport}`)}
+          <ul className="rows">
+            {data.records
+              .filter((r) => effortShown(r.distance_key, format.unit))
+              .map((r) => (
+                <li key={r.distance_key}>
+                  <span>
+                    <Link to={`/activities/${r.activity_id}`}>{effortName(r.distance_key)}</Link>
                     <small className="note">
-                      {' · '}
-                      {t('review.activitiesCount', { count: s.count })}
-                      {s.distance_m ? ` · ${format.distance(s.distance_m)}` : ''}
+                      {r.previous_s ? t('review.beat', { previous: formatDuration(r.previous_s) }) : ''}
                     </small>
-                  </>
-                }
-                value={formatDuration(s.moving_s)}
-              />
-            ))}
-          </div>
-        </Card>
-        {(['longest', 'hardest', 'hilliest'] as const).map((key) => {
-          const a = highlight(key);
-          if (!a) return null;
-          const figures: CardFigure[] = [
-            a.distance_m ? { label: t('feed.stat.distance'), value: format.distance(a.distance_m) } : null,
-            { label: t('feed.stat.time'), value: formatDuration(a.moving_s) },
-            a.ascent_m ? { label: t('feed.stat.ascent'), value: format.elevation(a.ascent_m) } : null,
-            a.load ? { label: t('activity.effort'), value: String(Math.round(a.load)) } : null,
-          ].filter((f): f is CardFigure => f !== null);
-          return (
-            <Card
-              key={key}
-              title={t(`review.${key}`)}
-              share={{
-                title: a.name ?? t(`sport.${a.sport as Sport}`),
-                subtitle: `${t(`review.${key}`)} · ${heading}`,
-                figures,
-                sport: a.sport,
-              }}
-            >
-              <div className="hrows">
-                <Row
-                  label={
-                    <>
-                      <SportDot sport={a.sport} />
-                      <Link to={`/activities/${a.id}`}>{a.name ?? t(`sport.${a.sport as Sport}`)}</Link>
-                      <small className="note">
-                        {' · '}
-                        {new Date(`${a.day}T12:00:00`).toLocaleDateString(locale, {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
-                      </small>
-                    </>
-                  }
-                />
-                {figures.map((f) => (
-                  <Row key={f.label} label={f.label} value={f.value} />
-                ))}
-              </div>
-            </Card>
-          );
-        })}
-        {data.records.length > 0 && (
-          <Card
-            title={t('review.records')}
-            share={{
-              title: heading,
-              subtitle: t('review.records'),
-              figures: data.records
-                .filter((r) => effortShown(r.distance_key, format.unit))
-                .slice(0, 6)
-                .map((r) => ({ label: effortName(r.distance_key), value: formatDuration(r.time_s) })),
-            }}
-          >
-            <div className="hrows">
-              {data.records
-                .filter((r) => effortShown(r.distance_key, format.unit))
-                .map((r) => (
-                  <Row
-                    key={r.distance_key}
-                    label={
-                      <>
-                        <Link to={`/activities/${r.activity_id}`}>{effortName(r.distance_key)}</Link>
-                        {r.previous_s ? (
-                          <small className="note">
-                            {' · '}
-                            {t('review.beat', { previous: formatDuration(r.previous_s) })}
-                          </small>
-                        ) : null}
-                      </>
-                    }
-                    value={formatDuration(r.time_s)}
-                  />
-                ))}
-            </div>
-          </Card>
-        )}
-        {data.gear.length > 0 && (
-          <Card
-            title={t('review.gear')}
-            share={{
-              title: heading,
-              subtitle: t('review.gear'),
-              figures: data.gear.map((g) => ({ label: g.name, value: format.distance(g.distance_m) })),
-            }}
-          >
-            <div className="hrows">
-              {data.gear.map((g) => (
-                <Row
-                  key={g.id}
-                  label={
-                    <>
-                      {g.name}
-                      <small className="note">
-                        {' · '}
-                        {t('review.activitiesCount', { count: g.count })}
-                      </small>
-                    </>
-                  }
-                  value={format.distance(g.distance_m)}
-                />
+                  </span>
+                  <b className="num">{formatDuration(r.time_s)}</b>
+                </li>
               ))}
-            </div>
-          </Card>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** A row between hairlines: what it is on the left, its figure on the right. */
-function Row({ label, value }: { label: ReactNode; value?: string }) {
-  return (
-    <div className="hrow figrow">
-      <span>{label}</span>
-      {value != null && <b className="num">{value}</b>}
+          </ul>
+        </Card>
+      )}
+      {data.gear.length > 0 && (
+        <Card
+          title={t('review.gear')}
+          share={{
+            title: heading,
+            subtitle: t('review.gear'),
+            figures: data.gear.map((g) => ({ label: g.name, value: format.distance(g.distance_m) })),
+          }}
+        >
+          <ul className="rows">
+            {data.gear.map((g) => (
+              <li key={g.id}>
+                <span>
+                  <b>{g.name}</b>
+                  <small className="note">{t('review.activitiesCount', { count: g.count })}</small>
+                </span>
+                <b className="num">{format.distance(g.distance_m)}</b>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }
@@ -343,8 +308,8 @@ function Bars({ data, format }: { data: ReviewData; format: Format }) {
         {
           type: 'bar',
           data: data.buckets.map((b) => b.distance_m),
-          barMaxWidth: 14,
-          itemStyle: { color: accent },
+          barMaxWidth: 18,
+          itemStyle: { color: accent, borderRadius: [3, 3, 0, 0] },
         },
       ],
     };
@@ -382,8 +347,8 @@ function Card({
     }
   };
   return (
-    <section>
-      <div className="hhead">
+    <section className="panel reviewcard">
+      <div className="ph">
         <h2>{heading}</h2>
         <button type="button" className="link" onClick={() => void go()} disabled={busy}>
           {t('share.image')}

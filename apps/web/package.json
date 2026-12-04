@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "e2e": "playwright test",
-    "lighthouse": "node scripts/lighthouse.mjs"
+    "lighthouse": "lighthouse http://127.0.0.1:4173/sign-in --form-factor=mobile --only-categories=performance,accessibility,best-practices --view"
   },
   "dependencies": {
     "@tanstack/query-async-storage-persister": "^5.104.5",

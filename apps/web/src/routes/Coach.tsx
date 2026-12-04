@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { api } from '../api';
 import { locale, t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
-import { InfoTip } from '../ui';
+import { CardTitle, InfoTip } from '../ui';
 
 type Turn = { role: 'user' | 'assistant'; content: string; tools?: string[]; error?: string };
 type Event =
@@ -30,9 +30,9 @@ const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
 
 /**
- * The Coach (OS-705, OS-915): questions in natural language, answered as they are written, beside the
- * weekly report (OS-704). Two example questions, the "it can be wrong" note behind an (i) in the
- * header. Nothing is stored.
+ * The Coach (OS-705, OS-915): questions in natural language, answered as they are written, with the
+ * weekly report on top (OS-704). As on the app: it opens at the top, the report is compact, two example
+ * questions, the "it can be wrong" note behind an (i) in the header. Nothing is stored.
  */
 export function Coach() {
   const status = useQuery({ ...aiStatusQuery(api), retry: false });
@@ -68,11 +68,9 @@ function Weekly() {
   const [full, setFull] = useState(false);
   if (!reports.data) return null;
   return (
-    <article className="weekly" aria-labelledby="weekly-title">
-      <header className="weeklyhead">
-        <h2 id="weekly-title">{t('weekly.title')}</h2>
-        {latest && <span className="note">{t('weekly.week', { date: day(latest.week_start) })}</span>}
-      </header>
+    <section className="panel weekly" aria-labelledby="weekly-title">
+      <CardTitle id="weekly-title">{t('weekly.title')}</CardTitle>
+      {latest && <p className="note weekof">{t('weekly.week', { date: day(latest.week_start) })}</p>}
       {!latest && <p className="note">{t('weekly.none')}</p>}
       {latest?.status === 'pending' && <p className="note">{t('weekly.pending')}</p>}
       {latest?.status === 'failed' && (
@@ -84,7 +82,7 @@ function Weekly() {
         <>
           <h3 className="headline">{latest.headline}</h3>
           {latest.highlights && latest.highlights.length > 0 && (
-            <ul className="weeklyfacts">
+            <ul className="highlights">
               {latest.highlights.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -92,19 +90,25 @@ function Weekly() {
           )}
           {latest.recommendation && (
             <div className="recommendation">
-              <h4>{t('weekly.recommendation')}</h4>
+              <b>{t('weekly.recommendation')}</b>
               <p>{latest.recommendation}</p>
             </div>
           )}
           {full && <p className="desc">{latest.summary}</p>}
           <button type="button" className="link more" aria-expanded={full} onClick={() => setFull(!full)}>
             {t(full ? 'weekly.less' : 'weekly.more')}
+            <MaterialIcon name={full ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} />
           </button>
         </>
       )}
       {/* Writing it by hand only when there is none yet; Monday's comes on its own. */}
       {!latest && (
-        <button type="button" onClick={() => write.mutate()} disabled={write.isPending}>
+        <button
+          type="button"
+          className="link quiet"
+          onClick={() => write.mutate()}
+          disabled={write.isPending}
+        >
           {write.isPending ? t('coach.thinking') : t('weekly.generate')}
         </button>
       )}
@@ -113,7 +117,7 @@ function Weekly() {
           {t('weekly.failed')}
         </p>
       )}
-    </article>
+    </section>
   );
 }
 
@@ -218,27 +222,23 @@ function Chat({ weekly, budgetSpent }: { weekly: boolean; budgetSpent: boolean }
           </button>
         )}
       </div>
-      {/* The weekly report as an article on the left, the conversation on the right with the question
-          field at its foot (docs/web-redesign.md); stacked under 900 px. */}
-      {budgetSpent ? (
-        <p className="warn">{t('coach.budget')}</p>
-      ) : (
-        <div className="coachgrid">
-          {weekly && <Weekly />}
+      {/* As on the app: the weekly report is the first block of the conversation, not a side column. */}
+      <div className="coachgrid">
+        {budgetSpent ? (
+          <p className="warn">{t('coach.budget')}</p>
+        ) : (
           <section className="chat" aria-label={t('coach.title')}>
+            {weekly && <Weekly />}
             {turns.length === 0 && (
               <div className="intro">
                 <p className="note">{t('coach.suggestionsTitle')}</p>
-                <ul className="suggestions">
+                <div className="suggestions">
                   {SUGGESTIONS.map((key) => (
-                    <li key={key}>
-                      <button type="button" onClick={() => void ask(t(key))}>
-                        <span>{t(key)}</span>
-                        <MaterialIcon name="chevron_right" />
-                      </button>
-                    </li>
+                    <button key={key} type="button" onClick={() => void ask(t(key))}>
+                      {t(key)}
+                    </button>
                   ))}
-                </ul>
+                </div>
               </div>
             )}
             <ol className="turns" aria-live="polite">
@@ -260,6 +260,7 @@ function Chat({ weekly, budgetSpent }: { weekly: boolean; budgetSpent: boolean }
             </ol>
             <div ref={end} />
             <form className="composer" onSubmit={submit}>
+              <MaterialIcon name="wand_stars" />
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -285,8 +286,8 @@ function Chat({ weekly, budgetSpent }: { weekly: boolean; budgetSpent: boolean }
               )}
             </form>
           </section>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

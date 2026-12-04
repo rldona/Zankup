@@ -1,9 +1,9 @@
 /**
- * Weight over time (OS-1009, as the app's #294 and #297): the row on Health after the trends (the
- * latest weighing, how it moved in 30 days and the last 90 days as a line; with none yet, it asks for
- * the first) and its page, /health/weight: the line over a month to all time with the day under the
- * pointer read out, every weighing newest first in a table with its step from the one before, and
- * adding, changing and deleting one in a dialog. The latest weighing is the profile's weight.
+ * Weight over time (OS-1009, as the app's #294 and #297): the card on Health after today's figures
+ * (the latest weighing, how it moved in 30 days and the last 90 days as a line; with none yet, it asks
+ * for the first) and its page, /health/weight: the line over a month to all time with the day under
+ * the pointer read out, every weighing newest first with its step from the one before, and adding,
+ * changing and deleting one in a dialog. The latest weighing is the profile's weight.
  */
 import {
   commonTokens,
@@ -32,9 +32,9 @@ import { pointToIndex, resample } from '../charts/resample';
 import { Modal } from '../detail/Tools';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
-import { Trend } from '../charts/static';
 import { CardSkeleton, ChartSkeleton, Pulse } from '../Skeleton';
 import { useResolvedTheme } from '../theme';
+import { CardTitle } from '../ui';
 import { localToday } from '../week/today';
 import { daysBetween, kg, longDay, shortDay, signed } from './weightFormat';
 import './weight.css';
@@ -55,22 +55,24 @@ const back = (today: string, days: number) => {
   return localToday(d);
 };
 
-/**
- * The weight's line, with its axes and the day under the pointer: 1.5 px in the accent, no fill, and
- * a dot only on the latest weighing (docs/web-redesign.md).
- */
+/** The weight's line. Bare on the card; on the page with its axes and the day under the pointer. */
 function WeightLine({
   days,
   values,
+  weighed,
   height,
   summary,
+  bare = false,
   onPick,
 }: {
   days: string[];
   values: (number | null)[];
+  /** The days with a weighing of their own, marked with a dot on the page. */
+  weighed?: Set<string>;
   height: number;
   summary: string;
-  onPick: (index: number | null) => void;
+  bare?: boolean;
+  onPick?: (index: number | null) => void;
 }) {
   const theme = useResolvedTheme();
   const option = useMemo(() => {
@@ -82,23 +84,22 @@ function WeightLine({
     const axis = tightScale([Math.min(...shown) - 1, Math.max(...shown) + 1]);
     const [min, max] = axis.domain;
     const interval = (max - min) / Math.max(1, axis.ticks.length - 1);
-    let lastIndex = -1;
-    values.forEach((v, i) => {
-      if (v != null) lastIndex = i;
-    });
     return {
       animationDurationUpdate: 500,
-      grid: { left: 44, right: 16, top: 16, bottom: 28 },
+      grid: bare ? { left: 4, right: 4, top: 6, bottom: 6 } : { left: 44, right: 16, top: 16, bottom: 28 },
       // Moved only by the pointer below, onto the days.
-      tooltip: {
-        trigger: 'axis',
-        triggerOn: 'none',
-        showContent: false,
-        axisPointer: { type: 'line', lineStyle: { color: c.muted, width: 1 } },
-      },
+      tooltip: bare
+        ? undefined
+        : {
+            trigger: 'axis',
+            triggerOn: 'none',
+            showContent: false,
+            axisPointer: { type: 'line', lineStyle: { color: c.muted, width: 1 } },
+          },
       xAxis: {
         // The days by their place, so the line can be drawn between them (see charts/resample).
         type: 'value',
+        show: !bare,
         min: 0,
         max: Math.max(1, days.length - 1),
         axisLine: { show: false },
@@ -109,16 +110,20 @@ function WeightLine({
           customValues: sixDates(days.length),
           formatter: (i: number) => shortDay(days[Math.round(i)] ?? ''),
           hideOverlap: true,
+          color: c.muted,
+          fontSize: 11,
         },
       },
       yAxis: {
         type: 'value',
+        show: !bare,
         min,
         max,
         interval,
-        axisLabel: { formatter: kg },
+        axisLabel: { color: c.muted, fontSize: 11, formatter: kg },
+        splitLine: { lineStyle: { color: c.line } },
       },
-      // The line morphs from one range to another; the days are drawn afresh.
+      // The line morphs from one range to another; the days (dots where weighed) are drawn afresh.
       series: [
         {
           id: 'weight',
@@ -126,28 +131,32 @@ function WeightLine({
           data: resample(values),
           symbol: 'none',
           silent: true,
-          lineStyle: { color: c.accent, width: 1.5, join: 'round', cap: 'round' },
+          lineStyle: { color: c.accent, width: bare ? 2.5 : 3, join: 'round', cap: 'round' },
+          areaStyle: bare ? { color: c.accent, opacity: 0.12 } : undefined,
           emphasis: { disabled: true },
         },
         {
           id: `days:${days.length}`,
           type: 'scatter',
+          silent: bare,
           data: values.map((v, i) => [i, v == null ? null : Math.round(v * 100) / 100]),
           symbol: (_: unknown, params: { dataIndex: number }) =>
-            params.dataIndex === lastIndex ? 'circle' : 'none',
+            weighed?.has(days[params.dataIndex] ?? '') ? 'circle' : 'none',
           symbolSize: 6,
           itemStyle: { color: c.accent },
         },
       ],
     };
-  }, [days, values, theme]);
+  }, [days, values, weighed, bare, theme]);
   const count = useRef(days.length);
   useEffect(() => {
     count.current = days.length;
   });
   const ready = useCallback(
     (chart: EChartsType) =>
-      pointToIndex(chart, { count: () => count.current, seriesIndex: () => 1, onIndex: onPick }),
+      onPick
+        ? pointToIndex(chart, { count: () => count.current, seriesIndex: () => 1, onIndex: onPick })
+        : undefined,
     [onPick],
   );
   return (
@@ -156,8 +165,8 @@ function WeightLine({
       theme={theme}
       height={height}
       summary={summary}
-      onReady={ready}
-      className="wchart"
+      onReady={onPick ? ready : undefined}
+      className={bare ? 'wspark' : 'wchart'}
     />
   );
 }
@@ -175,37 +184,43 @@ export function WeightCard() {
   if (weight.isPending)
     return (
       <Pulse>
-        <CardSkeleton lines={1} />
+        <CardSkeleton lines={2} />
       </Pulse>
     );
   if (!data || !line) return null;
   const latest = data.at(-1);
   const moved = weightChange(data, back(today, 30));
-  const shown = line.values.filter((v): v is number => v != null);
+  const shown = line.values.filter((v) => v != null).length;
   return (
     <Link
       to="/health/weight"
-      className="hrow wrow"
+      className="panel weightcard"
       aria-label={latest ? `${t('weight.title')}, ${kg(latest.weight_kg)} kg` : t('weight.title')}
       title={t('weight.open')}
     >
-      <span className="wname">
-        <span className="hlabel">{t('weight.title')}</span>
-        {latest ? (
-          <>
-            <b className="hvalue num">{kg(latest.weight_kg)} kg</b>
-            {moved != null && <span className="hnote">{t('weight.change30', { value: signed(moved) })}</span>}
-          </>
-        ) : (
-          <span className="hnote">{t('weight.empty')}</span>
-        )}
-      </span>
-      <span className="wtrend">
-        {shown.length > 1 && <Trend values={shown} width={600} height={44} stretch />}
-      </span>
-      <span className="hchev">
-        <MaterialIcon name="chevron_right" />
-      </span>
+      <CardTitle right={<MaterialIcon name="chevron_right" />}>
+        <MaterialIcon name="weight" />
+        {t('weight.title')}
+      </CardTitle>
+      {latest ? (
+        <>
+          <p className="wfigure">
+            <b className="num">{kg(latest.weight_kg)} kg</b>
+            {moved != null && <span className="note">{t('weight.change30', { value: signed(moved) })}</span>}
+          </p>
+          {shown > 1 && (
+            <WeightLine
+              days={line.days}
+              values={line.values}
+              height={72}
+              bare
+              summary={`${t('weight.title')} ${kg(latest.weight_kg)} kg`}
+            />
+          )}
+        </>
+      ) : (
+        <p className="note">{t('weight.empty')}</p>
+      )}
     </Link>
   );
 }
@@ -226,6 +241,7 @@ export function WeightPage() {
   const from = weightRangeStart(range, today, weighings);
   const days = useMemo(() => daysBetween(from, today), [from, today]);
   const values = useMemo(() => dailyWeights(weighings, from, today), [weighings, from, today]);
+  const weighed = useMemo(() => new Set(weighings.map((w) => w.day)), [weighings]);
   const history = useMemo(() => weightHistory(weighings), [weighings]);
   const latest = weighings.at(-1);
   const moved = weightChange(weighings, from);
@@ -288,27 +304,18 @@ export function WeightPage() {
             <div className="wreadout" aria-live="polite">
               {pickedDay && pickedValue != null ? (
                 <>
-                  <b className="hero num">{kg(pickedValue)} kg</b>
+                  <b className="num">{kg(pickedValue)} kg</b>
                   <span className="note">{longDay(pickedDay)}</span>
                 </>
               ) : (
                 <>
-                  <b className="hero num">{kg(latest.weight_kg)} kg</b>
+                  <b className="num">{kg(latest.weight_kg)} kg</b>
                   <span className="note">{t('weight.latestOn', { day: longDay(latest.day) })}</span>
                 </>
               )}
             </div>
             {moved != null && <p className="note wmoved">{t('weight.change', { value: signed(moved) })}</p>}
           </div>
-          {shown > 0 && (
-            <WeightLine
-              days={days}
-              values={values}
-              height={240}
-              summary={`${t('weight.title')} ${kg(latest.weight_kg)} kg`}
-              onPick={setPicked}
-            />
-          )}
           <div className="seg wranges" role="group" aria-label={t('stats.period')}>
             {WEIGHT_RANGES.map((r) => (
               <button
@@ -324,55 +331,49 @@ export function WeightPage() {
               </button>
             ))}
           </div>
+          {shown > 0 && (
+            <section className="panel">
+              <WeightLine
+                days={days}
+                values={values}
+                weighed={weighed}
+                height={300}
+                summary={`${t('weight.title')} ${kg(latest.weight_kg)} kg`}
+                onPick={setPicked}
+              />
+            </section>
+          )}
 
-          <section className="whistory">
-            <h2>{t('weight.history')}</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>{t('weight.date')}</th>
-                  <th className="num">{t('weight.step')}</th>
-                  <th className="num">{t('weight.title')}</th>
-                  <th>
-                    <span className="visually-hidden">{t('common.delete')}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((w) => (
-                  <tr key={w.day}>
-                    <td>
-                      <button
-                        type="button"
-                        className="wedit"
-                        title={t('weight.edit')}
-                        aria-label={`${t('weight.edit')}: ${longDay(w.day)}, ${kg(w.weight_kg)} kg`}
-                        onClick={() => setEditing({ day: w.day, weight: kg(w.weight_kg), old: w.day })}
-                      >
-                        {longDay(w.day)}
-                      </button>
-                    </td>
-                    <td className="note num">{w.step != null && w.step !== 0 ? signed(w.step) : ''}</td>
-                    <td className="num">
-                      <b>{kg(w.weight_kg)} kg</b>
-                    </td>
-                    <td className="wdel">
-                      <button
-                        type="button"
-                        className="iconbtn"
-                        aria-label={`${t('common.delete')}: ${longDay(w.day)}`}
-                        title={t('common.delete')}
-                        onClick={() => setDeleting(w.day)}
-                      >
-                        <MaterialIcon name="delete" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="hnote">{t('weight.profileNote')}</p>
+          <section className="panel">
+            <CardTitle>{t('weight.history')}</CardTitle>
+            <ul className="whistory">
+              {history.map((w) => (
+                <li key={w.day}>
+                  <button
+                    type="button"
+                    className="wrow"
+                    title={t('weight.edit')}
+                    aria-label={`${t('weight.edit')}: ${longDay(w.day)}, ${kg(w.weight_kg)} kg`}
+                    onClick={() => setEditing({ day: w.day, weight: kg(w.weight_kg), old: w.day })}
+                  >
+                    <span>{longDay(w.day)}</span>
+                    {w.step != null && w.step !== 0 && <span className="note num">{signed(w.step)}</span>}
+                    <b className="num">{kg(w.weight_kg)} kg</b>
+                  </button>
+                  <button
+                    type="button"
+                    className="iconbtn"
+                    aria-label={`${t('common.delete')}: ${longDay(w.day)}`}
+                    title={t('common.delete')}
+                    onClick={() => setDeleting(w.day)}
+                  >
+                    <MaterialIcon name="delete" />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
+          <p className="note">{t('weight.profileNote')}</p>
         </>
       )}
 

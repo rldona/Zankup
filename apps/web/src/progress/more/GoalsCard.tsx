@@ -1,7 +1,6 @@
 /**
- * Goals on Progress (OS-1005), drawn flat for the web: up to three goals as rows in the side column,
- * each with what is done so far, its target per period and a thin bar; "See all" opens the Goals page.
- * The ring stays for the activity's Context section (detail/Context.tsx).
+ * Goals on Progress (OS-1005), as the app's and Strava's: up to three goals as rings, each with what is
+ * done so far and its target per period; the card opens the Goals page.
  */
 import { goalsQuery, type GoalOut, type GoalPeriod } from '@zankup/core';
 import { useQuery } from '@tanstack/react-query';
@@ -10,9 +9,8 @@ import { Link } from 'react-router';
 import { api } from '../../api';
 import { t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { Bone, Pulse } from '../../Skeleton';
-import { SideSection } from '../rows';
-import { sportDot } from '../volume/format';
+import { CardSkeleton, Pulse } from '../../Skeleton';
+import { CardTitle } from '../../ui';
 import { goalIcon, goalSport, goalValue, useFormat } from './data';
 import '../more.css';
 
@@ -52,42 +50,40 @@ export function GoalRing({
   );
 }
 
-/** The side section on Progress: up to three goals, each with its figures and a thin bar. */
 export function GoalsCard() {
   const format = useFormat();
   const goals = useQuery(goalsQuery(api));
+  if (goals.isPending)
+    return (
+      <Pulse>
+        <CardSkeleton lines={4} />
+      </Pulse>
+    );
   const list = goals.data ?? [];
   return (
-    <SideSection id="p-goals" title={t('progress.goals')} right={<Link to="/goals">{t('home.seeAll')}</Link>}>
-      {goals.isPending ? (
-        <Pulse>
-          <Bone height={44} />
-        </Pulse>
-      ) : !list.length ? (
-        <p className="note">
-          <Link to="/goals">{t('progress.noGoals')}</Link>
-        </p>
+    <Link to="/goals" className="panel morecard goalscard tap">
+      <CardTitle right={<MaterialIcon name="chevron_right" />}>
+        <MaterialIcon name="flag" />
+        {t('progress.goals')}
+      </CardTitle>
+      {!list.length ? (
+        <p className="note">{t('progress.noGoals')}</p>
       ) : (
-        <div className="hrows">
+        <ul className="goalrings">
           {list.slice(0, 3).map((g) => (
-            <div key={g.id} className="hrow sidrow">
-              <span>
-                <i className="sdot" style={sportDot(g.sport)} aria-hidden="true" />
-                {goalSport(g.sport)}
-              </span>
-              <b className="num">
-                {goalValue(g.metric, g.current, format)} /{' '}
+            <li key={g.id}>
+              <GoalRing goal={g} />
+              <b className="num">{goalValue(g.metric, g.current, format)}</b>
+              <small>
                 {t(`progress.goalPer.${g.period as GoalPeriod}`, {
                   value: goalValue(g.metric, g.target, format),
                 })}
-              </b>
-              <span className="thinbar" aria-hidden="true">
-                <i style={{ width: `${Math.min(1, g.target > 0 ? g.current / g.target : 0) * 100}%` }} />
-              </span>
-            </div>
+                <span className="visually-hidden"> · {goalSport(g.sport)}</span>
+              </small>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </SideSection>
+    </Link>
   );
 }

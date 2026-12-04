@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { musclesFromExercises } from '@zankup/core';
 
-import { MuscleCover } from './detail/BodyMap';
+import { BodyThumb, MuscleCover } from './detail/BodyMap';
 import { Strength } from './detail/Strength';
 
 const set = (category: string | null, reps: number, weight: number | null, kind = 'active') => ({
@@ -50,11 +50,13 @@ describe('strength detail', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
-  it('draws the cover from the sets per exercise', () => {
+  it('draws the cover and the feed tile from the sets per exercise', () => {
     const worked = musclesFromExercises({ row: 2, curl: 1 });
     render(<MuscleCover worked={worked} />);
     expect(screen.getByRole('region', { name: 'Muscles worked' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Back: Trapezius, Back' })).toBeInTheDocument();
+    const { container } = render(<BodyThumb worked={worked} />);
+    expect(container.querySelectorAll('.bodythumb .muscle.on').length).toBeGreaterThan(3);
   });
 
   it('leaves the muscles out when the watch did not record the exercises', () => {

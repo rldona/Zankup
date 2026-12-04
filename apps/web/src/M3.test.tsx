@@ -230,7 +230,7 @@ describe('phase 3 screens', () => {
     expect(screen.getAllByRole('button', { name: 'Previous' })).toHaveLength(2);
     // The summary first (#314), best efforts on power (#286).
     await screen.findByRole('heading', { name: 'Summary' });
-    const titles = [...document.querySelectorAll('.statcols h2')].map((h) => h.textContent);
+    const titles = [...document.querySelectorAll('.statgrid > .panel h2')].map((h) => h.textContent);
     expect(titles[0]).toBe('Summary');
     const curves = screen.getByRole('group', { name: 'Best efforts' });
     expect(within(curves).getByRole('button', { name: 'Power' })).toHaveAttribute('aria-pressed', 'true');
@@ -349,7 +349,7 @@ describe('phase 3 screens', () => {
     });
   });
 
-  it('calendar: each activity as its name and time, form per day and the week totals', async () => {
+  it('calendar: bubbles per activity, form per day and the week totals', async () => {
     mockApi(
       route('get', '/api/stats/calendar', () =>
         json(
@@ -381,8 +381,7 @@ describe('phase 3 screens', () => {
       ),
     );
     renderAt('/stats/calendar?month=2026-11');
-    // The name and the time are grid items: browsers put a space either side of the hidden dot.
-    expect(await screen.findByRole('link', { name: /^Tempo\s*·\s*50:00$/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Tempo · 50:00' })).toHaveAttribute(
       'href',
       '/activities/9',
     );
@@ -427,8 +426,7 @@ describe('phase 3 screens', () => {
       ),
     );
     renderAt('/routes');
-    // A table: the route, how many times, its distance and its best.
-    expect(await screen.findByRole('row', { name: /River loop 3 5\.00 km 25:00/ })).toBeInTheDocument();
+    expect(await screen.findByText(/3 times/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /River loop/ })).toHaveAttribute('href', '/routes/4');
   });
 
