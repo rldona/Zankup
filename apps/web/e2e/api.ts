@@ -109,12 +109,15 @@ const ME = {
   google_linked: false,
 };
 
-/** A fake Zankup API in the browser: signed out until password + code, then a small account. */
-export async function fakeApi(page: Page) {
+/**
+ * A fake Zankup API in the browser: signed out until password + code, then a small account. `theme`
+ * is the account's saved theme, which the app applies once signed in.
+ */
+export async function fakeApi(page: Page, { theme = 'system' }: { theme?: string } = {}) {
   const state = {
     signedIn: false,
     settings: {
-      theme: 'system',
+      theme,
       language: null as string | null,
       units: 'metric',
       hr_max: 190,

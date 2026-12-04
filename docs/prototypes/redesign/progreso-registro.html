@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zankup · Registro de entrenamiento (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="zk" id="zk" data-theme="light" style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Principal" style="flex: 1 0 72px; max-width: 72px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 0; box-sizing: border-box">
+<svg aria-hidden="true" viewBox="0 0 1106 1300" style="width: 20px; height: 24px; align-self: center; margin-bottom: 20px; stroke-width: 260; stroke-linecap: butt"><path d="M140 710 V346 A206 206 0 0 1 553 346 V954 A206 206 0 0 0 966 954 V590"/></svg>
+<a href="inicio.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="actividades.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Actividades</a>
+<a href="progreso.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg>Progreso</a>
+<a href="salud.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud</a>
+<a href="calendario.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</a>
+<a href="tu.html"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Tú</a>
+<div style="flex-grow: 1"></div>
+<a href="coach.html" aria-label="Zankup Coach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg></a>
+<a href="notificaciones.html" aria-label="Notificaciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></a>
+<a href="ajustes.html" aria-label="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<a class="m" href="progreso.html" style="display: inline-block; margin-bottom: 10px; text-decoration: none">‹ Progreso</a>
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; min-height: 36px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 600">Registro de entrenamiento</h1>
+<div style="display: flex; gap: 8px"><select aria-label="Tipo de actividad"><option>Todo</option></select><select aria-label="Datos"><option>Duración</option><option>Distancia</option></select></div>
+</header>
+<div style="overflow-x: auto"><div style="display: grid; grid-template-columns: 130px repeat(7, minmax(84px, 1fr)) 110px; min-width: 860px; border-bottom: 1px solid var(--line)">
+<div class="l" style="padding: 8px 10px">Semana</div><div class="l" style="padding: 8px 10px">L</div><div class="l" style="padding: 8px 10px">M</div><div class="l" style="padding: 8px 10px">X</div><div class="l" style="padding: 8px 10px">J</div><div class="l" style="padding: 8px 10px">V</div><div class="l" style="padding: 8px 10px">S</div><div class="l" style="padding: 8px 10px">D</div><div class="l" style="padding: 8px 10px">Total</div><div class="m" style="padding: 14px 10px; border-top: 1px solid var(--line)">30 nov – 6 dic</div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:32</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:32</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div class="v n" style="padding: 14px 10px; border-top: 1px solid var(--line); text-align: right">1 h 4 min</div>
+<div class="m" style="padding: 14px 10px; border-top: 1px solid var(--line)">23 – 29 nov</div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:44</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:30</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:39</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--run)"></span><b>0:56</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div class="v n" style="padding: 14px 10px; border-top: 1px solid var(--line); text-align: right">2 h 49 min</div>
+<div class="m" style="padding: 14px 10px; border-top: 1px solid var(--line)">16 – 22 nov</div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:45</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--run)"></span><b>0:56</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:34</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--run)"></span><b>0:41</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:31</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--ride)"></span><b>1:00</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div class="v n" style="padding: 14px 10px; border-top: 1px solid var(--line); text-align: right">4 h 27 min</div>
+<div class="m" style="padding: 14px 10px; border-top: 1px solid var(--line)">9 – 15 nov</div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--muted)"></span><b>2:08</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--ride)"></span><b>0:51</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:41</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:38</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--ride)"></span><b>1:38</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div class="v n" style="padding: 14px 10px; border-top: 1px solid var(--line); text-align: right">5 h 55 min</div>
+<div class="m" style="padding: 14px 10px; border-top: 1px solid var(--line)">2 – 8 nov</div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:30</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--str)"></span><b>0:33</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="dot" style="background: var(--ride)"></span><b>0:59</b></div><div style="padding: 14px 10px; border-top: 1px solid var(--line)"><span class="m">·</span></div><div class="v n" style="padding: 14px 10px; border-top: 1px solid var(--line); text-align: right">2 h 2 min</div>
+</div></div>
+<p class="l" style="margin: 14px 0 0">Las semanas 9–15 y 16–22 nov tienen la posición de los días aproximada en esta maqueta. El color del punto es el deporte.</p>
+</div>
+</main>
+</div>
+<select class="proto-theme" id="tema" aria-label="Tema del prototipo"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="oled">Negro OLED</option><option value="highContrast">Alto contraste</option><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sunset">Atardecer</option><option value="strava">Strava</option><option value="stravaDark">Strava oscura</option></select>
+<script>
+(function () {
+  var zk = document.getElementById('zk'), sel = document.getElementById('tema'), t = 'light';
+  try { t = localStorage.getItem('zk-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  zk.dataset.theme = t; sel.value = t;
+  sel.onchange = function () { zk.dataset.theme = sel.value; try { localStorage.setItem('zk-proto-theme', sel.value); } catch (e) {} };
+})();
+</script>
+</body>
+</html>

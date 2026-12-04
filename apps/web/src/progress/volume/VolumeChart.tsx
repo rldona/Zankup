@@ -1,7 +1,7 @@
 /**
- * Volume over time as Strava's Progress draws it (the app's VolumeChart): a line over a solid fill, a
- * ring on each point when there are few, the axis on the right and months (or days) along the bottom;
- * optionally the range compared with as a second line. Hovering a point is the app's touch: `onHover`
+ * Volume over time (the app's VolumeChart, drawn flat for the web): a 1.5 px line in the accent with no
+ * fill, a point only on the last value and the one under the pointer, the axis on the right and months
+ * (or days) along the bottom; optionally the range compared with as a second line, in the muted colour. Hovering a point is the app's touch: `onHover`
  * gets its index (null when the pointer leaves), a click calls `onPick`, and the arrow keys move along
  * the points when the chart has the focus.
  */
@@ -68,7 +68,7 @@ export function VolumeChart({
         trigger: 'axis',
         triggerOn: 'none',
         showContent: false,
-        axisPointer: { type: 'line', lineStyle: { color: c.fg, width: 2, type: 'solid' } },
+        axisPointer: { type: 'line', lineStyle: { color: c.muted, width: 1, type: 'solid' } },
       },
       xAxis: {
         // The points by their place, so the line can be drawn between them (see charts/resample).
@@ -80,7 +80,7 @@ export function VolumeChart({
         splitLine: { show: false },
         axisLabel: {
           customValues: words.map((l) => l.index),
-          color: c.fg,
+          color: c.muted,
           fontSize: 12,
           formatter: (v: number) => wordAt.get(Math.round(v)) ?? '',
         },
@@ -91,7 +91,11 @@ export function VolumeChart({
         min: 0,
         max: top,
         interval: steps[1] || top,
-        axisLabel: { color: c.fg, fontSize: 12, formatter: (v: number) => tickText[nearest(steps, v)] ?? '' },
+        axisLabel: {
+          color: c.muted,
+          fontSize: 12,
+          formatter: (v: number) => tickText[nearest(steps, v)] ?? '',
+        },
         splitLine: { lineStyle: { color: c.line } },
       },
       // Their own ids, in a fixed order (the pointer finds the points by it): the lines morph from one
@@ -103,7 +107,7 @@ export function VolumeChart({
           data: before?.length ? resample(before.slice(0, n)) : [],
           symbol: 'none',
           silent: true,
-          lineStyle: { color: c.fatigue, width: 2 },
+          lineStyle: { color: c.muted, width: 1.5 },
           emphasis: { disabled: true },
         },
         {
@@ -112,18 +116,20 @@ export function VolumeChart({
           data: resample(shownValues.map((v) => Math.min(v, top))),
           symbol: 'none',
           silent: true,
-          lineStyle: { color: c.accent, width: 3 },
-          areaStyle: { color: c.accent, opacity: 0.3 },
+          lineStyle: { color: c.accent, width: 1.5 },
           emphasis: { disabled: true },
         },
         {
           id: `points:${n}`,
           type: 'scatter',
-          data: shownValues.map((v, i) => [i, Math.min(v, top)]),
-          symbol: n <= 60 ? 'circle' : 'none',
-          symbolSize: 9,
-          itemStyle: { color: c.surface, borderColor: c.accent, borderWidth: 2 },
-          emphasis: { scale: 1.8, itemStyle: { color: c.accent, borderColor: c.accent } },
+          // Every point is there for the pointer, but only the last one and the hovered one show.
+          data: shownValues.map((v, i) =>
+            i === n - 1 ? { value: [i, Math.min(v, top)], itemStyle: { opacity: 1 } } : [i, Math.min(v, top)],
+          ),
+          symbol: 'circle',
+          symbolSize: 7,
+          itemStyle: { color: c.accent, opacity: 0 },
+          emphasis: { scale: 1.3, itemStyle: { color: c.accent, opacity: 1 } },
         },
       ],
     };

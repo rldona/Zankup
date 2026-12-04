@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zankup · Predicciones de rendimiento (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="zk" id="zk" data-theme="light" style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Principal" style="flex: 1 0 72px; max-width: 72px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 0; box-sizing: border-box">
+<svg aria-hidden="true" viewBox="0 0 1106 1300" style="width: 20px; height: 24px; align-self: center; margin-bottom: 20px; stroke-width: 260; stroke-linecap: butt"><path d="M140 710 V346 A206 206 0 0 1 553 346 V954 A206 206 0 0 0 966 954 V590"/></svg>
+<a href="inicio.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="actividades.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Actividades</a>
+<a href="progreso.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg>Progreso</a>
+<a href="salud.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud</a>
+<a href="calendario.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</a>
+<a href="tu.html"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Tú</a>
+<div style="flex-grow: 1"></div>
+<a href="coach.html" aria-label="Zankup Coach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg></a>
+<a href="notificaciones.html" aria-label="Notificaciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></a>
+<a href="ajustes.html" aria-label="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<a class="m" href="progreso.html" style="display: inline-block; margin-bottom: 10px; text-decoration: none">‹ Progreso</a>
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; min-height: 36px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 600">Predicciones de rendimiento</h1>
+<div class="seg" role="group" aria-label="Comparar con"><button type="button" aria-pressed="false">Hoy</button><button type="button" aria-pressed="true">1M</button><button type="button" aria-pressed="false">3M</button><button type="button" aria-pressed="false">6M</button></div>
+</header>
+<p class="m" style="margin: -12px 0 20px">Tus predicciones actuales en comparación con las de hace 30 días.</p>
+<div style="overflow-x: auto"><table><thead><tr><th>Distancia</th><th class="n">Predicción</th><th class="n">Ritmo</th><th class="n">Cambio en 30 días</th></tr></thead><tbody>
+<tr><td><b>5 km</b></td><td class="n"><b>26:02</b></td><td class="n">5:12 /km</td><td class="n">▲ 22 s</td></tr>
+<tr><td><b>10 km</b></td><td class="n"><b>54:18</b></td><td class="n">5:26 /km</td><td class="n">▲ 47 s</td></tr>
+<tr><td><b>Media maratón · 21,1 km</b></td><td class="n"><b>1:59:47</b></td><td class="n">5:41 /km</td><td class="n">▲ 1 min 43 s</td></tr>
+<tr><td><b>Maratón · 42,2 km</b></td><td class="n"><b>4:09:45</b></td><td class="n">5:55 /km</td><td class="n">▲ 3 min 35 s</td></tr>
+</tbody></table></div>
+<p class="l" style="margin: 14px 0 0">▲ indica una predicción más lenta que hace 30 días. Fórmula de Riegel con tus mejores 10 km.</p>
+</div>
+</main>
+</div>
+<select class="proto-theme" id="tema" aria-label="Tema del prototipo"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="oled">Negro OLED</option><option value="highContrast">Alto contraste</option><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sunset">Atardecer</option><option value="strava">Strava</option><option value="stravaDark">Strava oscura</option></select>
+<script>
+(function () {
+  var zk = document.getElementById('zk'), sel = document.getElementById('tema'), t = 'light';
+  try { t = localStorage.getItem('zk-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  zk.dataset.theme = t; sel.value = t;
+  sel.onchange = function () { zk.dataset.theme = sel.value; try { localStorage.setItem('zk-proto-theme', sel.value); } catch (e) {} };
+})();
+</script>
+</body>
+</html>

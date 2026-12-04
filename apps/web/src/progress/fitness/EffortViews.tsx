@@ -5,17 +5,12 @@
  * twelve weeks around it with the range each was judged against, and the week's activities.
  */
 import {
-  activityBand,
   addDays,
   cumulative,
   formatHoursMinutes,
   isoDay,
   monthLabels,
-  SPORT_ICONS,
-  weekAt,
   weekDays,
-  type EffortRange,
-  type EffortStatus,
   type EffortWeek,
 } from '@zankup/core';
 import type { EChartsType } from 'echarts/core';
@@ -25,7 +20,7 @@ import { Link } from 'react-router';
 import { EChart } from '../../charts/EChart';
 import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { CardSkeleton, ChartSkeleton, Pulse } from '../../Skeleton';
+import { ChartSkeleton, Pulse } from '../../Skeleton';
 import { useResolvedTheme } from '../../theme';
 import { InfoTip } from '../../ui';
 import {
@@ -33,14 +28,14 @@ import {
   at,
   dayLetter,
   palette,
-  statusPaint,
   useCalendarDays,
   useEffortDays,
   useEffortWeeks,
   useToday,
   type CalendarActivities,
 } from './data';
-import { ProgressLink } from './parts';
+import { IndicatorRow, IndicatorSkeleton } from '../rows';
+import { sportDot } from '../volume/format';
 
 const WEEKS = 52;
 const WINDOW = 12;
@@ -50,163 +45,30 @@ const longDate = (iso: string) =>
 export function EffortCard() {
   const { weeks, isPending } = useEffortWeeks(2);
   const days = useEffortDays();
-  if (isPending || days.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={4} />
-      </Pulse>
-    );
+  const today = useToday();
+  if (isPending || days.isPending) return <IndicatorSkeleton />;
   const now = weeks.at(-1);
   const before = weeks.at(-2);
+  const day = (at(today).getDay() + 6) % 7;
   return (
-    <ProgressLink
+    <IndicatorRow
       to="/progress/effort"
-      icon="speed"
-      title={t('progress.effort')}
-      when={t('progress.thisWeek')}
+      name={t('progress.effort')}
+      note={
+        !now
+          ? t('progress.noEffort')
+          : before
+            ? `${t('progress.thisWeek')} · ${t('progress.lastWeekScore', { score: before.score })}`
+            : t('progress.thisWeek')
+      }
+      value={now?.score ?? '–'}
+      change={
+        now?.range
+          ? `${t(`progress.effortStatus.${now.status}`)} · ${now.range.lo}–${now.range.hi}`
+          : undefined
+      }
+      values={now ? cumulative(days.thisWeek, day) : []}
       label={`${t('progress.effort')}: ${now?.score ?? 0}`}
-    >
-      {!now ? (
-        <p className="note">{t('progress.noEffort')}</p>
-      ) : (
-        <div className="fxbody">
-          <div className="fxfigure">
-            <span>{t('progress.score')}</span>
-            <span className="fxrow">
-              <b className="num fxbig">{now.score}</b>
-              {now.range && (
-                <span className="fxstatus" data-status={now.status}>
-                  {t(`progress.effortStatus.${now.status}`)}
-                </span>
-              )}
-            </span>
-            {before && <span>{t('progress.lastWeekScore', { score: before.score })}</span>}
-          </div>
-          <WeekSoFar
-            thisWeek={days.thisWeek}
-            lastWeek={days.lastWeek}
-            range={now.range}
-            status={now.status}
-          />
-        </div>
-      )}
-    </ProgressLink>
-  );
-}
-
-/** Both weeks added up day by day over the range's band, today marked, the days written under. */
-function WeekSoFar({
-  thisWeek,
-  lastWeek,
-  range,
-  status,
-}: {
-  thisWeek: number[];
-  lastWeek: number[];
-  range: EffortRange | null;
-  status: EffortStatus;
-}) {
-  const theme = useResolvedTheme();
-  const today = useToday();
-  const option = useMemo(() => {
-    const c = palette(theme);
-    const day = (at(today).getDay() + 6) % 7;
-    const now = cumulative(thisWeek, day);
-    const before = cumulative(lastWeek);
-    const max = Math.max(1, range?.hi ?? 0, before.at(-1) ?? 0, now.at(-1) ?? 0) * 1.1;
-    const colour = statusPaint(theme, status);
-    const end = now.length - 1;
-    return {
-      grid: { left: range ? 56 : 8, right: 10, top: 8, bottom: 24 },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: weekDays(weekAt(0, today)).map(dayLetter),
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: {
-          interval: 0,
-          fontSize: 12,
-          color: (_: unknown, i: number) => (i === day ? c.fg : c.muted),
-          fontWeight: (_: unknown, i: number) => (i === day ? 700 : 400),
-        },
-      },
-      yAxis: {
-        type: 'value',
-        min: 0,
-        max,
-        interval: max,
-        axisLabel: { show: false },
-        splitLine: { lineStyle: { color: c.line } },
-      },
-      series: [
-        {
-          id: 'before',
-          type: 'line',
-          data: before,
-          symbol: 'none',
-          silent: true,
-          lineStyle: { color: c.muted, width: 2.5 },
-          markArea: range
-            ? {
-                silent: true,
-                itemStyle: { color: colour, opacity: 0.18 },
-                label: {
-                  show: true,
-                  position: 'left',
-                  distance: 6,
-                  color: c.muted,
-                  fontSize: 12,
-                  formatter: `${range.lo}-${range.hi}`,
-                },
-                data: [[{ yAxis: range.lo }, { yAxis: range.hi }]],
-              }
-            : undefined,
-        },
-        {
-          id: 'now',
-          type: 'line',
-          data: now,
-          symbol: 'none',
-          silent: true,
-          lineStyle: { color: colour, width: 3 },
-        },
-        {
-          id: 'halo',
-          type: 'scatter',
-          silent: true,
-          data: end >= 0 ? [[end, now[end]]] : [],
-          symbolSize: 24,
-          itemStyle: { color: colour, opacity: 0.25 },
-        },
-        {
-          id: 'ends',
-          type: 'scatter',
-          silent: true,
-          data:
-            end >= 0
-              ? [
-                  {
-                    value: [0, now[0]],
-                    symbolSize: 10,
-                    itemStyle: { color: c.surface, borderColor: colour, borderWidth: 2.5 },
-                  },
-                  { value: [end, now[end]], symbolSize: 12, itemStyle: { color: colour } },
-                ]
-              : [],
-        },
-      ],
-    };
-  }, [theme, today, thisWeek, lastWeek, range, status]);
-  return (
-    <EChart
-      option={option}
-      theme={theme}
-      height={104}
-      className="fxweekline"
-      summary={`${t('progress.thisWeek')} ${thisWeek.reduce((a, b) => a + b, 0).toFixed(0)}${
-        range ? `, ${range.lo}-${range.hi}` : ''
-      }`}
     />
   );
 }
@@ -262,9 +124,36 @@ export function EffortPage() {
     if (!weeks.length) return <p className="note">{t('progress.noEffort')}</p>;
     const week = weeks[index] as EffortWeek;
     return (
-      <div className="fxeffort">
-        <div className="fxweek" data-status={week.status}>
-          <div className="fxweeknav">
+      <div className="ptwo fxeffort">
+        <section className="fxweek" aria-labelledby="fx-week">
+          <div className="pfig">
+            <b className="hero num fxhuge">{week.score}</b>
+            <h2 id="fx-week" className="fxstatus">
+              {t(`progress.effortTitle.${week.status}`)}
+            </h2>
+            <InfoTip text={t('progress.effortInfo')} />
+          </div>
+          <p className="note fxtext">
+            {t(`progress.effortText.${week.status}`)}
+            {week.range && ` ${week.range.lo}–${week.range.hi}.`}
+          </p>
+          <DayBars monday={week.monday} calendar={calendar.days} />
+        </section>
+        <div className="fxweekside">
+          <h2>{t('progress.last12Weeks')}</h2>
+          <WeeksChart weeks={weeks} index={index} first={first} onPick={setPicked} />
+          <WeekActivities monday={week.monday} calendar={calendar.days} />
+        </div>
+      </div>
+    );
+  };
+  const week = weeks[index];
+  return (
+    <section className="page fxpage">
+      <div className="titlebar">
+        <h1>{t('progress.effort')}</h1>
+        {week && (
+          <div className="pactions fxweeknav">
             <button
               type="button"
               className="iconbtn"
@@ -275,9 +164,9 @@ export function EffortPage() {
             >
               <MaterialIcon name="chevron_left" />
             </button>
-            <span className="num">
-              {longDate(week.monday)} - {longDate(addDays(week.monday, 6))}
-            </span>
+            <b className="num">
+              {longDate(week.monday)} – {longDate(addDays(week.monday, 6))}
+            </b>
             <button
               type="button"
               className="iconbtn"
@@ -289,25 +178,7 @@ export function EffortPage() {
               <MaterialIcon name="chevron_right" />
             </button>
           </div>
-          <div className="fxrow">
-            <b className="num fxhuge">{week.score}</b>
-            <InfoTip text={t('progress.effortInfo')} />
-          </div>
-          <h2>{t(`progress.effortTitle.${week.status}`)}</h2>
-          <p>{t(`progress.effortText.${week.status}`)}</p>
-          <DayBars monday={week.monday} calendar={calendar.days} />
-        </div>
-        <div className="fxweekside">
-          <WeeksChart weeks={weeks} index={index} first={first} onPick={setPicked} />
-          <WeekActivities monday={week.monday} calendar={calendar.days} />
-        </div>
-      </div>
-    );
-  };
-  return (
-    <section className="page fxpage">
-      <div className="titlebar">
-        <h1>{t('progress.effort')}</h1>
+        )}
       </div>
       {body()}
     </section>
@@ -325,7 +196,10 @@ function DayBars({ monday, calendar }: { monday: string; calendar: Map<string, C
         const v = values[i] ?? 0;
         return (
           <li key={d} title={`${longDate(d)}: ${Math.round(v)}`}>
-            <i style={{ height: v ? Math.max(8, (v / max) * 110) : 2 }} />
+            <small className="num" aria-hidden="true">
+              {v ? Math.round(v) : ''}
+            </small>
+            <i style={{ height: v ? Math.max(4, (v / max) * 110) : 1 }} />
             <span aria-hidden="true">{dayLetter(d)}</span>
             <span className="visually-hidden">
               {longDate(d)}: {Math.round(v)}
@@ -355,7 +229,6 @@ function WeeksChart({
   const option = useMemo(() => {
     const c = palette(theme);
     const max = Math.max(1, ...shown.map((w) => Math.max(w.score, w.range?.hi ?? 0)));
-    const colour = statusPaint(theme, weeks[index]?.status ?? 'in');
     const labels = new Map(
       monthLabels(
         shown.map((w) => w.monday),
@@ -364,18 +237,18 @@ function WeeksChart({
     );
     const band = { type: 'line', stack: 'band', symbol: 'none', silent: true, lineStyle: { opacity: 0 } };
     return {
-      grid: { left: 8, right: 44, top: 34, bottom: 30 },
+      grid: { left: 8, right: 44, top: 14, bottom: 30 },
       xAxis: {
         type: 'category',
         data: shown.map((w) => w.monday),
         boundaryGap: false,
         axisLine: { show: false },
         axisTick: { show: false },
-        splitLine: { show: true, lineStyle: { color: c.line } },
+        splitLine: { show: false },
         axisLabel: {
           interval: 0,
-          color: c.fg,
-          fontSize: 13,
+          color: c.muted,
+          fontSize: 12,
           formatter: (_: string, i: number) => labels.get(i) ?? '',
         },
       },
@@ -384,10 +257,9 @@ function WeeksChart({
         position: 'right',
         min: 0,
         max,
-        interval: max / 4,
-        splitLine: { show: false },
-        axisTick: { show: true, lineStyle: { color: c.muted } },
-        axisLabel: { color: c.fg, fontSize: 13, formatter: (v: number) => (v === max ? String(max) : '') },
+        interval: max / 2,
+        splitLine: { lineStyle: { color: c.line } },
+        axisLabel: { color: c.muted, fontSize: 12, formatter: (v: number) => String(Math.round(v)) },
       },
       series: [
         { ...band, id: 'bandLo', data: shown.map((w) => w.range?.lo ?? '-') },
@@ -395,40 +267,35 @@ function WeeksChart({
           ...band,
           id: 'band',
           data: shown.map((w) => (w.range ? w.range.hi - w.range.lo : '-')),
-          areaStyle: { color: c.muted, opacity: 0.35 },
+          // The range as a neutral band.
+          areaStyle: { color: c.surface2, opacity: 1 },
+        },
+        {
+          id: 'scores',
+          type: 'line',
+          silent: true,
+          data: shown.map((w) => w.score),
+          symbol: 'none',
+          lineStyle: { color: c.fg, width: 1.5 },
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            label: { show: false },
+            lineStyle: { color: c.line, type: 'solid', width: 1 },
+            data: [{ xAxis: sel }],
+          },
         },
         {
           id: 'picked',
           type: 'scatter',
           silent: true,
           data: [[sel, shown[sel]?.score ?? 0]],
-          symbolSize: 32,
-          itemStyle: { color: colour, opacity: 0.3 },
-          markLine: {
-            silent: true,
-            symbol: 'none',
-            label: { show: false },
-            lineStyle: { color: colour, type: 'solid', width: 1.5 },
-            data: [{ xAxis: sel }],
-          },
-        },
-        {
-          id: 'scores',
-          type: 'scatter',
-          silent: true,
-          data: shown.map((w, i) =>
-            i === sel
-              ? { value: [i, w.score], symbolSize: 16, itemStyle: { color: colour } }
-              : {
-                  value: [i, w.score],
-                  symbolSize: 10,
-                  itemStyle: { color: c.surface, borderColor: c.fg, borderWidth: 2 },
-                },
-          ),
+          symbolSize: 8,
+          itemStyle: { color: c.accent },
         },
       ],
     };
-  }, [theme, shown, sel, weeks, index]);
+  }, [theme, shown, sel]);
 
   const pick = useRef({ onPick, first, count: shown.length });
   useEffect(() => {
@@ -453,7 +320,7 @@ function WeeksChart({
     <EChart
       option={option}
       theme={theme}
-      height={260}
+      height={220}
       onReady={ready}
       className="fxweeks"
       summary={
@@ -465,40 +332,49 @@ function WeeksChart({
   );
 }
 
-/** The week's activities, newest last: when, what, how long, and their effort in its band's colour. */
+/** The week's activities, newest last: what (its sport's dot), when, how long and its effort. */
 function WeekActivities({ monday, calendar }: { monday: string; calendar: Map<string, CalendarActivities> }) {
   const activities = weekDays(monday).flatMap((d) => calendar.get(d) ?? []);
   if (!activities.length) return null;
   return (
-    <section className="panel fxacts">
-      <h2>{t('progress.weekActivities')}</h2>
-      <ul>
-        {activities.map((a) => {
-          const start = new Date(a.start);
-          const effort = Math.round(a.load ?? 0);
-          const sport = asSport(a.sport);
-          return (
-            <li key={a.id}>
-              <Link to={`/activities/${a.id}`}>
-                <MaterialIcon name={SPORT_ICONS[sport]} />
-                <span>
-                  <small>
+    <section className="fxacts" aria-labelledby="fx-acts">
+      <h2 id="fx-acts">{t('progress.weekActivities')}</h2>
+      <div className="pscroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{t('search.name')}</th>
+              <th>{t('search.date')}</th>
+              <th className="num">{t('progress.metric.time')}</th>
+              <th className="num">{t('chart.effort')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activities.map((a) => {
+              const start = new Date(a.start);
+              const sport = asSport(a.sport);
+              return (
+                <tr key={a.id}>
+                  <td>
+                    <i className="sdot" style={sportDot(sport)} aria-hidden="true" />
+                    <Link to={`/activities/${a.id}`}>
+                      <b>{a.name ?? t(`sport.${sport}`)}</b>
+                    </Link>
+                  </td>
+                  <td>
                     {t('progress.activityWhen', {
-                      date: start.toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
+                      date: start.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
                       time: start.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
                     })}
-                  </small>
-                  <b>{a.name ?? t(`sport.${sport}`)}</b>
-                  <small>{formatHoursMinutes(a.moving_s)}</small>
-                </span>
-                <b className="num fxeffortval" data-band={activityBand(effort)}>
-                  {effort}
-                </b>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  </td>
+                  <td className="num">{formatHoursMinutes(a.moving_s)}</td>
+                  <td className="num">{Math.round(a.load ?? 0)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

@@ -7,8 +7,6 @@ import {
   formatters,
   localStart,
   monthsQuery,
-  musclesFor,
-  musclesFromExercises,
   routeThumbnail,
   SPORTS,
   usesPace,
@@ -33,21 +31,24 @@ import { api } from '../api';
 import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
-import { SportGlyph, SportIcon } from '../SportIcon';
 import { FeedSkeleton } from '../Skeleton';
 import { useSyncNow } from '../syncSheet';
 import { Icon } from '../Icon';
-import { BodyThumb } from '../detail/BodyMap';
 import { workoutTypeSuffix } from '../detail/workoutTypes';
-import { GoalReachedCapsule } from '../detail/GoalReached';
+import { GoalReachedTag } from '../detail/GoalReached';
 import { useActivityIntent } from '../detail/prefetch';
+import { ActivityTable } from '../ActivityTable';
+import { dayAndTime } from '../dates';
+import { asSport } from '../progress/more/data';
+import { PHONE, useMedia } from '../media';
 
 type Format = ReturnType<typeof formatters>;
 const CHIPS = SPORTS.filter((s) => s !== 'other');
 
 /**
- * The feed (OS-204): sport chips, the year so far, cards with the route grouped by month with each
- * month's totals, and more pages as you scroll. The list is the screen, centred; opening an activity
+ * The feed (OS-204, docs/web-redesign.md): the search, the sports as a segmented control, and the
+ * activities grouped by month with each month's totals: a dense table from 600 px, the app's cards on a
+ * phone; more pages as you scroll. The list is the screen, centred; opening an activity
  * navigates to it, with the way back and the previous and next activity above it. The chosen sport
  * lives in the URL (`?sport=run`), so going back to the feed keeps it, and the list keeps its scroll.
  */
@@ -89,6 +90,7 @@ export function Feed() {
   const search = params.toString() ? `?${params}` : '';
   const sync = useSyncNow();
   const navigate = useNavigate();
+  const phone = useMedia(PHONE);
 
   const cards = items.map((activity, i) => {
     const start = localStart(activity.start_utc, activity.timezone);
@@ -112,7 +114,7 @@ export function Feed() {
             {/* As the app's Activities header: sync and the training calendar. */}
             <button
               type="button"
-              className="iconbtn"
+              className="iconbtn labelled"
               aria-label={t('nav.sync')}
               title={t('nav.sync')}
               onClick={sync.start}
@@ -121,6 +123,7 @@ export function Feed() {
               <span className={sync.running ? 'spinning' : undefined}>
                 <Icon name="sync" />
               </span>
+              <span aria-hidden="true">{t('nav.sync')}</span>
             </button>
             {/* From 600 px the calendar has its own place in the rail. */}
             <Link
@@ -132,42 +135,37 @@ export function Feed() {
               <MaterialIcon name="calendar_month" />
             </Link>
           </div>
-          {/* As the app: the search bar under the title, then the sports. It opens the search with the
-            text, where the filters are. */}
-          <form
-            role="search"
-            className="feedsearch"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const q = new FormData(event.currentTarget).get('q')?.toString().trim();
-              void navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
-            }}
-          >
-            <MaterialIcon name="search" />
-            <input
-              type="search"
-              name="q"
-              aria-label={t('nav.search')}
-              placeholder={t('search.placeholder')}
-              enterKeyHint="search"
-            />
-          </form>
-          <div className="chips" role="group" aria-label={t('feed.sports')}>
-            <button type="button" className="chip" aria-pressed={sport === null} onClick={() => pick(null)}>
-              {t('feed.all')}
-            </button>
-            {CHIPS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className="chip"
-                aria-pressed={sport === s}
-                onClick={() => pick(s)}
-              >
-                <SportGlyph sport={s} />
-                {t(`sport.${s}`)}
+          <div className="feedtools">
+            {/* As the app: the search bar, then the sports. It opens the search with the text, where
+              the filters are. */}
+            <form
+              role="search"
+              className="feedsearch"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const q = new FormData(event.currentTarget).get('q')?.toString().trim();
+                void navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+              }}
+            >
+              <MaterialIcon name="search" />
+              <input
+                type="search"
+                name="q"
+                aria-label={t('nav.search')}
+                placeholder={t('search.placeholder')}
+                enterKeyHint="search"
+              />
+            </form>
+            <div className="seg sports" role="group" aria-label={t('feed.sports')}>
+              <button type="button" aria-pressed={sport === null} onClick={() => pick(null)}>
+                {t('feed.all')}
               </button>
-            ))}
+              {CHIPS.map((s) => (
+                <button key={s} type="button" aria-pressed={sport === s} onClick={() => pick(s)}>
+                  {t(`sport.${s}`)}
+                </button>
+              ))}
+            </div>
           </div>
 
           {feed.isPending && <FeedSkeleton />}
@@ -180,14 +178,29 @@ export function Feed() {
             <p className="state">{sport ? t('feed.emptySport') : t('feed.empty')}</p>
           )}
 
-          {cards.map(({ activity, start, month, index }) => (
-            <Fragment key={activity.id}>
-              {month !== cards[index - 1]?.month && (
-                <MonthHeader month={month} totals={totals.get(month)} format={format} />
+          {/* A phone keeps the app's cards; from 600 px the list is a table, a row per activity. */}
+          {phone
+            ? cards.map(({ activity, start, month, index }) => (
+                <Fragment key={activity.id}>
+                  {month !== cards[index - 1]?.month && (
+                    <MonthHeader month={month} totals={totals.get(month)} format={format} />
+                  )}
+                  <Card activity={activity} start={start} search={search} format={format} />
+                </Fragment>
+              ))
+            : items.length > 0 && (
+                <ActivityTable
+                  groups={groupByMonth(cards).map(({ month, items: rows }) => ({
+                    key: month,
+                    heading: <MonthHeader month={month} totals={totals.get(month)} format={format} />,
+                    items: rows,
+                  }))}
+                  format={format}
+                  search={search}
+                  label={t('feed.title')}
+                  date={dayAndTime}
+                />
               )}
-              <Card activity={activity} start={start} search={search} format={format} />
-            </Fragment>
-          ))}
 
           <div ref={sentinel} />
           {feed.hasNextPage && (
@@ -315,7 +328,7 @@ function Since({ months }: { months: MonthTotals[] | undefined }) {
   const count = months.reduce((sum, m) => sum + m.count, 0);
   return (
     <span className="since">
-      · {t('feed.since', { count: count.toLocaleString(locale), year: oldest.month.slice(0, 4) })}
+      {t('feed.since', { count: count.toLocaleString(locale), year: oldest.month.slice(0, 4) })}
     </span>
   );
 }
@@ -348,10 +361,18 @@ function MonthHeader({
   );
 }
 
-function asSport(value: string): Sport {
-  return (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
+/** The loaded activities in runs of one month each, in the list's order. */
+function groupByMonth<T extends { month: string; activity: ActivitySummary }>(rows: T[]) {
+  const groups: { month: string; items: ActivitySummary[] }[] = [];
+  for (const row of rows) {
+    const last = groups.at(-1);
+    if (last?.month === row.month) last.items.push(row.activity);
+    else groups.push({ month: row.month, items: [row.activity] });
+  }
+  return groups;
 }
 
+/** An activity on a phone, as the app's card: its sport's dot and name, three figures, its route. */
 function Card({
   activity,
   start,
@@ -365,7 +386,6 @@ function Card({
 }) {
   const sport = asSport(activity.sport);
   const route = routeThumbnail(activity.route);
-  const muscles = musclesFor(musclesFromExercises(activity.exercises), activity.workout_type);
   const style = { '--sport': `var(--${sport})` } as CSSProperties;
   // Resting on the card fetches its page (OS-1013).
   const intent = useActivityIntent();
@@ -376,15 +396,14 @@ function Card({
       style={style}
       {...intent(activity.id)}
     >
-      <div className="chead">
-        <SportIcon sport={sport} />
-        <div className="ctext">
-          <div className="ctitle">{activity.name ?? t(`sport.${sport}`)}</div>
-          <div className="csub">
-            {formatActivityDate(start, locale)}
-            {workoutTypeSuffix(activity)}
-          </div>
-        </div>
+      <div className="ctitle">
+        <span className="sdot" />
+        {activity.name ?? t(`sport.${sport}`)}
+      </div>
+      <div className="csub">
+        {formatActivityDate(start, locale)}
+        {workoutTypeSuffix(activity)}
+        <GoalReachedTag goals={activity.goals_reached} />
       </div>
       <div className="cbody">
         <dl className="cstats num">
@@ -395,22 +414,12 @@ function Card({
             </div>
           ))}
         </dl>
-        {activity.photo ? (
-          <img
-            className="thumb photo"
-            src={`/api/photos/${activity.photo}?thumb=true`}
-            alt=""
-            loading="lazy"
-          />
-        ) : route ? (
+        {route && (
           <svg className="thumb" viewBox="0 0 88 64" aria-hidden="true">
             <polyline points={route} />
           </svg>
-        ) : muscles.size > 0 ? (
-          <BodyThumb worked={muscles} />
-        ) : null}
+        )}
       </div>
-      <GoalReachedCapsule goals={activity.goals_reached} />
     </NavLink>
   );
 }

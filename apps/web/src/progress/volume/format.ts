@@ -1,15 +1,6 @@
 /** What Volume, Series and the Training log share on the web: units, dates, sports and their colours. */
-import {
-  SPORT_ICONS,
-  SPORTS,
-  valueOf,
-  volumeFormat,
-  type CalendarDay,
-  type LogMetric,
-  type MaterialIcon,
-  type Sport,
-} from '@zankup/core';
-import { useMemo } from 'react';
+import { SPORTS, valueOf, volumeFormat, type CalendarDay, type LogMetric, type Sport } from '@zankup/core';
+import { useMemo, type CSSProperties } from 'react';
 
 import { locale } from '../../i18n';
 import { usePrefs } from '../../prefs';
@@ -25,11 +16,11 @@ export function useVolumeFormat() {
   return useMemo(() => volumeFormat(imperial, locale), [imperial]);
 }
 
-/** A sport's chip icon, and the all-sports one. */
-export const sportIcon = (sport: string | null): MaterialIcon =>
-  sport ? SPORT_ICONS[asSport(sport)] : 'monitoring';
-
 export const sportColour = (sport: string) => `var(--${asSport(sport)})`;
+
+/** A sport's colour for its dot (.sdot); none for a goal or a figure across every sport. */
+export const sportDot = (sport: string | null | undefined): CSSProperties | undefined =>
+  sport ? ({ '--sport': sportColour(sport) } as CSSProperties) : undefined;
 
 /** A day's colour: its sport's, or a neutral grey when it has more than one activity. */
 export const dayColour = (activities: Activities) =>

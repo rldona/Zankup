@@ -25,12 +25,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { locale, t } from '../i18n';
-import { MaterialIcon } from '../MaterialIcon';
 import { usePrefs } from '../prefs';
-import { CardLine } from '../progress/fitness/parts';
-import { GoalRing } from '../progress/more/GoalsCard';
+import { Trend } from '../charts/static';
 import { goalValue, useFormat } from '../progress/more/data';
-import { Medal } from '../progress/zones/Bests';
 import { bestName } from '../progress/zones/data';
 import { CardTitle } from '../ui';
 import { clock, speedText } from './activityContext';
@@ -38,7 +35,10 @@ import '../progress/fitness.css';
 import '../progress/zones.css';
 import './activity.css';
 
-/** A block's heading and, at its foot, the link to its page (as Strava's orange line). */
+/**
+ * A block of the page's context column: its heading as a small label, its figures, and the link to its
+ * page at its foot; a hairline over it.
+ */
 function Block({
   title,
   link,
@@ -89,13 +89,9 @@ export function FitnessBlock({ context }: { context: ActivityContext }) {
           <Figure label={t('detail.fitnessScore')} value={String(Math.round(f.after))} />
         </div>
         {values.length > 1 && (
-          <CardLine
-            values={values}
-            first={String(Math.round(values[0] ?? 0))}
-            area
-            level
-            label={`${title}: ${Math.round(f.before)} → ${Math.round(f.after)}`}
-          />
+          <span role="img" aria-label={`${title}: ${Math.round(f.before)} → ${Math.round(f.after)}`}>
+            <Trend values={values} />
+          </span>
         )}
       </div>
     </Block>
@@ -131,23 +127,24 @@ export function MatchesBlock({
           />
         </div>
         {/* Faster is higher, for a pace too. */}
-        <CardLine
-          values={context.matches.map((m) => m.speed_mps ?? 0)}
-          first=""
-          label={`${title}: ${context.matches.map((m) => speedText(m.speed_mps, pace, imperial)).join(', ')}`}
-        />
+        <span
+          role="img"
+          aria-label={`${title}: ${context.matches.map((m) => speedText(m.speed_mps, pace, imperial)).join(', ')}`}
+        >
+          <Trend values={context.matches.map((m) => m.speed_mps ?? 0)} />
+        </span>
       </div>
     </Block>
   );
 }
 
 const EFFORT_BANDS = [
-  { key: 'above', label: 'detail.effortAbove', colour: 'var(--zone-4)' },
-  { key: 'in', label: 'detail.effortIn', colour: 'var(--accent)' },
-  { key: 'below', label: 'detail.effortBelow', colour: 'var(--fitness)' },
+  { key: 'above', label: 'detail.effortAbove' },
+  { key: 'in', label: 'detail.effortIn' },
+  { key: 'below', label: 'detail.effortBelow' },
 ] as const;
 
-/** The relative effort against the average of the three weeks before, on three bands. */
+/** The relative effort against the average of the three weeks before, on three bands: its own marked. */
 export function EffortBlock({ context }: { context: ActivityContext }) {
   const e = context.effort;
   if (!e) return null;
@@ -163,12 +160,7 @@ export function EffortBlock({ context }: { context: ActivityContext }) {
         {EFFORT_BANDS.map((b) => {
           const on = b.key === status;
           return (
-            <li
-              key={b.key}
-              className={on ? 'on' : undefined}
-              style={on ? ({ '--band': b.colour } as CSSProperties) : undefined}
-              aria-current={on || undefined}
-            >
+            <li key={b.key} className={on ? 'on' : undefined} aria-current={on || undefined}>
               <span>{t(b.label)}</span>
               {on && <b className="num">{score}</b>}
             </li>
@@ -182,7 +174,7 @@ export function EffortBlock({ context }: { context: ActivityContext }) {
   );
 }
 
-/** The goals the activity counts for, each with its ring and what is left. */
+/** The goals the activity counts for, each with what is left and a thin bar of the share done. */
 export function GoalsBlock({ context }: { context: ActivityContext }) {
   const format = useFormat();
   if (!context.goals.length) return null;
@@ -193,8 +185,7 @@ export function GoalsBlock({ context }: { context: ActivityContext }) {
           const left = g.target - g.current;
           const metric = g.metric as GoalMetric;
           return (
-            <li key={i}>
-              <GoalRing goal={g} size={48} />
+            <li key={i} className="ctxgoal">
               <span>
                 <b>
                   {t(`detail.goalPeriod.${g.period as GoalPeriod}`)} ·{' '}
@@ -205,6 +196,9 @@ export function GoalsBlock({ context }: { context: ActivityContext }) {
                 <small className="note num">
                   {goalValue(metric, g.current, format)} / {goalValue(metric, g.target, format)}
                 </small>
+              </span>
+              <span className="thinbar" aria-hidden="true">
+                <i style={{ width: `${Math.min(100, (g.current / (g.target || 1)) * 100)}%` }} />
               </span>
             </li>
           );
@@ -238,7 +232,7 @@ export function ResultsBlock({ context, ride }: { context: ActivityContext; ride
         {medals.slice(0, 3).map((m) => (
           <li key={m.key}>
             <Link to={`/progress/bests?key=${m.key}`} className="ctxrowlink">
-              <Medal rank={m.rank} size={36} />
+              <b className="ctxrank num">{m.rank}</b>
               <span>
                 <b>{bestName(m.key)}</b>
                 <small className="note num">
@@ -252,7 +246,7 @@ export function ResultsBlock({ context, ride }: { context: ActivityContext; ride
         {segments.slice(0, 3).map((s) => (
           <li key={s.segment_id}>
             <Link to={`/segments/${s.segment_id}`} className="ctxrowlink">
-              {s.rank <= 3 ? <Medal rank={s.rank} size={36} /> : <b className="ctxrank num">{s.rank}</b>}
+              <b className="ctxrank num">{s.rank}</b>
               <span>
                 <b>{s.name}</b>
                 <small className="note num">
@@ -358,9 +352,6 @@ export function ExercisesBlock({ activity }: { activity: Pick<ActivityDetail, 's
       <ul className="ctxlist">
         {[...byExercise].map(([category, row]) => (
           <li key={category}>
-            <span className="exicon" aria-hidden="true">
-              <MaterialIcon name="fitness_center" />
-            </span>
             <span>
               <b>{t(`exercise.${category}` as MessageKey)}</b>
               <small className="note num">

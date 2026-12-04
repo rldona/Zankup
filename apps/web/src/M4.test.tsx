@@ -157,7 +157,8 @@ describe('phase 4 screens', () => {
     expect(await screen.findByRole('heading', { name: 'Import' })).toBeInTheDocument();
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
     await userEvent.upload(input, new File(['abcdef'], 'export.zip', { type: 'application/zip' }));
-    expect(await screen.findByText(/1609 new · 207 merged/)).toBeInTheDocument();
+    // The counts in their own columns: new, merged, already here, failed.
+    expect(await screen.findByRole('row', { name: /1609 207/ })).toBeInTheDocument();
     expect(parts).toEqual(['tok']);
     expect(created[0]).toEqual({
       filename: 'export.zip',
@@ -194,7 +195,7 @@ describe('phase 4 screens', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(patches.at(-1)).toEqual({ privacy_zones: [] }));
     await userEvent.click(screen.getByRole('link', { name: /^Your data/ }));
-    expect(await screen.findByRole('link', { name: 'Gear' })).toHaveAttribute('href', '/gear');
+    expect(await screen.findByRole('link', { name: /^Gear/ })).toHaveAttribute('href', '/gear');
     expect(screen.getByRole('button', { name: 'Prepare export' })).toBeInTheDocument();
   });
 

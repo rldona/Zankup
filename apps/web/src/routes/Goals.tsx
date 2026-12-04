@@ -24,6 +24,7 @@ import { usePrefs } from '../prefs';
 import { GoalHistory } from '../progress/more/GoalHistory';
 import { goalValue as valueOf, type Format } from '../progress/more/data';
 import { GoalSkeleton, Pulse } from '../Skeleton';
+import { sportDot } from '../progress/volume/format';
 import '../progress/more.css';
 
 type Metric = 'distance' | 'time' | 'ascent' | 'count';
@@ -38,9 +39,10 @@ const goalName = (goal: GoalOut) =>
   }`;
 
 /**
- * Goals as their own section (OS-903, OS-911), as the app's Goals tab: each goal with its progress and
- * end-of-period projection; clicking a card opens and closes its evolution day by day. The pencil turns
- * on editing (each goal can be changed or deleted) and the + adds one.
+ * Goals as their own section (OS-903, OS-911), as the app's Goals tab: each goal a row between hairlines
+ * with a thin bar of its progress, its figures and end-of-period projection, its evolution day by day
+ * (always open on a desktop; on a phone the row opens it) and its last 12 weeks or months. "Edit" turns
+ * on editing (each goal can be changed or deleted) and "Add goal", the screen's one primary, adds one.
  */
 export function Goals() {
   const prefs = usePrefs();
@@ -84,7 +86,7 @@ export function Goals() {
         </button>
       </div>
       {!goals.data && (
-        <div className="goalgrid">
+        <div className="goallist">
           <Pulse>
             <GoalSkeleton />
           </Pulse>
@@ -94,11 +96,11 @@ export function Goals() {
         </div>
       )}
       {goals.data?.length === 0 && <p className="note">{t('goals.empty')}</p>}
-      <div className="goalgrid">
+      <div className="goallist">
         {goals.data?.map((g) => (
           <GoalCard key={g.id} goal={g} format={format}>
             {editing && (
-              <div className="actions">
+              <div className="actions goalactions">
                 <button type="button" onClick={() => setForm(g)}>
                   <MaterialIcon name="edit_square" />
                   {t('goals.edit')}
@@ -161,7 +163,7 @@ function GoalCard({ goal, format, children }: { goal: GoalOut; format: Format; c
   const share = Math.min(1, goal.current / goal.target);
   const done = goal.current >= goal.target;
   // Open or folded as it was left, in this browser. On a desktop the chart is always open
-  // (docs/prototypes/web): there is room for it, so the card is not a toggle there.
+  // (docs/prototypes/web): there is room for it, so the goal is not a toggle there.
   const desktop = useMedia(DESKTOP);
   const [open, setChart] = useState(() => openGoals().has(goal.id));
   const chart = desktop || open;
@@ -171,25 +173,33 @@ function GoalCard({ goal, format, children }: { goal: GoalOut; format: Format; c
   };
   const Head = desktop ? 'div' : 'button';
   return (
-    <article className="panel goalcard">
-      {/* The whole card opens and closes the day-by-day chart; the chart sits outside the button, so
-          reading it never folds it. */}
+    <article className="goalcard">
+      {/* On a phone the head opens and closes the day-by-day chart; the chart sits outside the button,
+          so reading it never folds it. */}
       <Head
         {...(desktop
           ? { className: 'goalhead fixed' }
           : { type: 'button' as const, className: 'goalhead', 'aria-expanded': chart, onClick: toggle })}
       >
         <span className="goalrow">
-          <b>{goalName(goal)}</b>
+          <b>
+            <i className="sdot" style={sportDot(goal.sport)} aria-hidden="true" />
+            {goalName(goal)}
+          </b>
           <b className="num">{Math.round(share * 100)} %</b>
         </span>
-        <span className="goalbar" aria-hidden="true">
+        <span className="thinbar goalbar" aria-hidden="true">
           <i style={{ width: `${share * 100}%` }} />
         </span>
-        <span className="num">
-          <b>{goalValue(goal, goal.current, format)}</b> / {goalValue(goal, goal.target, format)}
+        <span className="goalfigs">
+          <span>
+            <small>{t('progress.soFar')}</small>
+            <b className="num">
+              {goalValue(goal, goal.current, format)} / {goalValue(goal, goal.target, format)}
+            </b>
+          </span>
+          <GoalStats goal={goal} format={format} />
         </span>
-        <GoalStats goal={goal} format={format} />
         {/* Nothing done yet: no projection to speak of. */}
         {(done || goal.current > 0) && (
           <small className="note">
@@ -207,12 +217,8 @@ function GoalCard({ goal, format, children }: { goal: GoalOut; format: Format; c
           </span>
         )}
       </Head>
-      {chart && (
-        <>
-          <GoalChart goal={goal} format={format} />
-          <GoalHistory goal={goal} format={format} />
-        </>
-      )}
+      {chart && <GoalChart goal={goal} format={format} />}
+      <GoalHistory goal={goal} format={format} />
       {children}
     </article>
   );
@@ -233,23 +239,23 @@ function GoalStats({ goal, format }: { goal: GoalOut; format: Format }) {
       : []),
   ] as [string, number][];
   return (
-    <span className="goalstats">
+    <>
       {stats.map(([label, value]) => (
         <span key={label}>
           <small>{label}</small>
           <b className="num">{goalValue(goal, value, format)}</b>
         </span>
       ))}
-    </span>
+    </>
   );
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * A goal day by day, as the app's chart: what each day (or month) added, over a soft fill, with the
- * day's share of the target dashed; green points where something was done, grey rings where not, and
- * the days to come without a point. Hovering or clicking picks a day; above, its amount and the total.
+ * A goal day by day, as the app's chart drawn flat: what each day (or month) added as a 1.5 px line,
+ * with the day's share of the target as a hairline; a point in the accent where something was done, a
+ * muted ring where not, and the days to come without a point. Hovering or clicking picks a day; above, its amount and the total.
  */
 function GoalChart({ goal, format }: { goal: GoalOut; format: Format }) {
   const box = useRef<HTMLDivElement>(null);
@@ -287,7 +293,6 @@ function GoalChart({ goal, format }: { goal: GoalOut; format: Format }) {
   const labelEvery = points.length > 12 ? 5 : 1;
   const shown = points.slice(0, past);
   const line = shown.length ? `M0 ${y(0)}${shown.map((p, i) => `L${x(i)} ${y(p.own)}`).join('')}` : '';
-  const area = shown.some((p) => p.own > 0) ? `${line}L${x(shown.length - 1)} ${bottom}L0 ${bottom}Z` : '';
   const tick = (v: number) =>
     goal.metric === 'distance'
       ? `${Math.round(v / (format.unit === 'km' ? 1000 : 1609.344))} ${format.unit}`
@@ -330,7 +335,6 @@ function GoalChart({ goal, format }: { goal: GoalOut; format: Format }) {
               <line key={i} x1={x(i)} x2={x(i)} y1={y(hi)} y2={y(0)} className="gfaint" />
             ))}
             <line x1={0} x2={plot} y1={y(share)} y2={y(share)} className="gshare" />
-            {area && <path d={area} className="garea" />}
             {line && <path d={line} className="gline" />}
             {at && <line x1={x(current)} x2={x(current)} y1={top} y2={bottom} className="gcursor" />}
             {shown.map((p, i) => (

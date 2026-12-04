@@ -1,10 +1,10 @@
 /**
  * Year by year (OS-1010), from Stats' links as the app's (#318): each year's distance, cumulative
  * through it, one line per year. It compares whole years, so it is not under Stats' period. The chart
- * fills the page and the years are listed under it, fixed; a click on a year (or its line) makes it
- * stand out.
+ * stands over the years' table; a click on a year (or its line) makes it stand out, in the accent, the
+ * others in the muted colour.
  */
-import { formatters, progressQuery, themes, yearColours } from '@zankup/core';
+import { formatters, progressQuery } from '@zankup/core';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
@@ -13,6 +13,7 @@ import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { ChartSkeleton, Pulse } from '../Skeleton';
 import { ProgressChart } from '../stats/charts';
+import { TableScroll } from '../stats/parts';
 import { useResolvedTheme } from '../theme';
 import { InfoTip } from '../ui';
 import '../stats/stats.css';
@@ -22,54 +23,65 @@ export function Years() {
   const prefs = usePrefs();
   const unit = useMemo(() => formatters(prefs).unit, [prefs]);
   const theme = useResolvedTheme();
-  const [selected, setSelected] = useState(() => new Date().getFullYear());
-  const colours = useMemo(
-    () =>
-      yearColours(
-        (lines.data ?? []).map((l) => l.year),
-        selected,
-        themes[theme],
-      ),
-    [lines.data, selected, theme],
-  );
+  const thisYear = new Date().getFullYear();
+  const [selected, setSelected] = useState(thisYear);
   const scale = unit === 'km' ? 1000 : 1609.344;
+  // Newest first, as the chart's lines are read: this year on top.
+  const years = [...(lines.data ?? [])].sort((a, b) => b.year - a.year);
   return (
-    <section className="page years">
+    <section className="page you years">
       <div className="titlebar">
         <h1>{t('stats.progress')}</h1>
         <InfoTip text={t('stats.progressNote')} />
       </div>
       {lines.isPending ? (
-        <Pulse className="panel yearspanel">
+        <Pulse className="yearspanel">
           <ChartSkeleton height={320} />
         </Pulse>
       ) : lines.data?.length ? (
-        <div className="panel yearspanel">
+        <div className="yearspanel">
           <ProgressChart
             lines={lines.data}
             selected={selected}
             theme={theme}
             distanceUnit={unit}
-            height="100%"
+            height={360}
             className="yearschart"
             onSelect={setSelected}
           />
-          {/* In place of a legend, as the app: each year's colour and total, a button that picks it. */}
-          <ul className="rows years" aria-label={t('stats.progress')}>
-            {lines.data.map((l) => (
-              <li key={l.year} className={l.year === selected ? 'on' : undefined}>
-                <button type="button" aria-pressed={l.year === selected} onClick={() => setSelected(l.year)}>
-                  <span>
-                    <i style={{ background: colours.get(l.year), opacity: l.year === selected ? 1 : 0.5 }} />
-                    {l.year}
-                  </span>
-                  <span className="num">
-                    {Math.round((l.cumulative_m.at(-1) ?? 0) / scale).toLocaleString(locale)} {unit}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {/* In place of a legend: each year and its total; a year's button makes its line stand out. */}
+          <TableScroll label={t('stats.progress')}>
+            <table className="years">
+              <thead>
+                <tr>
+                  <th scope="col">{t('stats.mode.year')}</th>
+                  <th scope="col" className="num">
+                    {t('feed.stat.distance')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {years.map((l) => (
+                  <tr key={l.year} className={l.year === selected ? 'on' : undefined}>
+                    <th scope="row">
+                      <button
+                        type="button"
+                        className="yearpick"
+                        aria-pressed={l.year === selected}
+                        onClick={() => setSelected(l.year)}
+                      >
+                        <i aria-hidden="true" />
+                        {l.year}
+                      </button>
+                    </th>
+                    <td className="num">
+                      {Math.round((l.cumulative_m.at(-1) ?? 0) / scale).toLocaleString(locale)} {unit}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </div>
       ) : (
         <p className="note">{t('stats.empty')}</p>

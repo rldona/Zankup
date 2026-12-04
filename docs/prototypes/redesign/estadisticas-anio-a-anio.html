@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zankup · Año a año (prototipo)</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="zk" id="zk" data-theme="light" style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Principal" style="flex: 1 0 72px; max-width: 72px; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 0; box-sizing: border-box">
+<svg aria-hidden="true" viewBox="0 0 1106 1300" style="width: 20px; height: 24px; align-self: center; margin-bottom: 20px; stroke-width: 260; stroke-linecap: butt"><path d="M140 710 V346 A206 206 0 0 1 553 346 V954 A206 206 0 0 0 966 954 V590"/></svg>
+<a href="inicio.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a>
+<a href="actividades.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Actividades</a>
+<a href="progreso.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/></svg>Progreso</a>
+<a href="salud.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Salud</a>
+<a href="calendario.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendario</a>
+<a href="tu.html" class="on" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Tú</a>
+<div style="flex-grow: 1"></div>
+<a href="coach.html" aria-label="Zankup Coach"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v10H10l-5 4z"/></svg></a>
+<a href="notificaciones.html" aria-label="Notificaciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/></svg></a>
+<a href="ajustes.html" aria-label="Ajustes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<a class="m" href="estadisticas.html" style="display: inline-block; margin-bottom: 10px; text-decoration: none">‹ Estadísticas</a>
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; min-height: 36px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 600">Año a año</h1>
+<div class="seg" role="group" aria-label="Métrica"><button type="button" aria-pressed="true">Distancia</button><button type="button" aria-pressed="false">Tiempo</button><button type="button" aria-pressed="false">Desnivel</button></div>
+</header>
+<svg role="img" aria-label="Distancia acumulada por año, de enero a diciembre" viewBox="0 0 660 124" preserveAspectRatio="none" style="width: 100%; height: 360px; display: block"><path class="gr" d="M0 10 H660 M0 64 H660 M0 118 H660"/><path class="ln" style="opacity: 0.35" d="M0 118.0 L60 112.6 L120 106.8 L180 100.0 L240 92.8 L300 85.6 L360 79.3 L420 73.0 L480 66.7 L540 58.6 L600 52.3 L660 47.1"/><path class="ln" style="opacity: 0.35" d="M0 118.0 L60 116.9 L120 115.8 L180 114.4 L240 113.3 L300 112.1 L360 110.4 L420 108.6 L480 101.8 L540 94.6 L600 87.4 L660 81.2"/><path class="ln" style="opacity: 0.35" d="M0 118.0 L60 113.5 L120 107.2 L180 98.2 L240 87.4 L300 74.8 L360 64.0 L420 53.2 L480 42.4 L540 35.2 L600 29.8 L660 26.9"/><path class="ln" style="opacity: 0.35" d="M0 118.0 L60 113.0 L120 106.5 L180 99.1 L240 94.6 L300 91.0 L360 82.0 L420 73.0 L480 64.0 L540 55.0 L600 48.7 L660 45.3"/><path class="ln la" d="M0.0 118.0 L60.0 115.8 L120.0 113.3 L180.0 112.1 L240.0 110.4 L300.0 107.9 L360.0 103.2 L420.0 99.1 L480.0 95.5 L540.0 92.4 L600.0 89.2 L660.0 88.4"/></svg>
+<div class="l" style="display: flex; justify-content: space-between; margin-top: 6px"><span>1 ene</span><span>3 mar</span><span>4 may</span><span>5 jul</span><span>5 sept</span><span>6 nov</span><span>31 dic</span></div>
+<div style="margin-top: 24px"><div style="overflow-x: auto"><table><thead><tr><th>Año</th><th class="n">Distancia acumulada</th></tr></thead><tbody>
+<tr><td><b>2026 · este año</b></td><td class="n"><b>1647 km</b></td></tr>
+<tr><td>2025</td><td class="n">4038 km</td></tr>
+<tr><td>2024</td><td class="n">5059 km</td></tr>
+<tr><td>2023</td><td class="n">2045 km</td></tr>
+<tr><td>2022</td><td class="n">3938 km</td></tr>
+</tbody></table></div>
+</div><p class="l" style="margin: 12px 0 0">El año en curso va en acento y los anteriores en gris; antes cada año tenía un color.</p>
+</div>
+</main>
+</div>
+<select class="proto-theme" id="tema" aria-label="Tema del prototipo"><option value="light">Claro</option><option value="dark">Oscuro</option><option value="oled">Negro OLED</option><option value="highContrast">Alto contraste</option><option value="forest">Bosque</option><option value="ocean">Océano</option><option value="sunset">Atardecer</option><option value="strava">Strava</option><option value="stravaDark">Strava oscura</option></select>
+<script>
+(function () {
+  var zk = document.getElementById('zk'), sel = document.getElementById('tema'), t = 'light';
+  try { t = localStorage.getItem('zk-proto-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  zk.dataset.theme = t; sel.value = t;
+  sel.onchange = function () { zk.dataset.theme = sel.value; try { localStorage.setItem('zk-proto-theme', sel.value); } catch (e) {} };
+})();
+</script>
+</body>
+</html>

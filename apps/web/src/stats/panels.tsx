@@ -86,41 +86,38 @@ function ChangePill({ change }: { change: Change | null }) {
 }
 
 /**
- * One estimate as a card (OS-316): its value, how much it moved in three months and how it moved, as
- * a chart. The card opens its full history, with the activities behind it.
+ * One estimate as a row of the table (OS-316): its name, value, how much it moved in three months and
+ * how it is made. The row is a button that opens its full history, with the activities behind it.
  */
-export function EstimateCard({
+export function EstimateRow({
   estimate,
   format,
-  theme,
   open,
   onOpen,
 }: {
   estimate: EstimateOut;
   format: Format;
-  theme: ThemeName;
   open: boolean;
   onOpen: () => void;
 }) {
-  const points = pointsOf(estimate);
   const name = t(`estimate.${estimate.kind}` as MessageKey);
-  const show = (v: number) => estimateValue(estimate.kind, v, format);
   return (
-    <button
-      type="button"
-      className={`panel estimate${open ? ' on' : ''}`}
-      aria-expanded={open}
-      aria-controls="estimate-detail"
-      onClick={onOpen}
-    >
-      <span className="ehead">
-        <span className="ename">{name}</span>
-        <ChangePill change={changeOf(estimate, format)} />
-      </span>
-      <span className="big num">{show(estimate.value)}</span>
-      {points.length > 1 && <TrendChart points={points} name={name} theme={theme} show={show} compact />}
-      <span className="note">{methodText(estimate.method)}</span>
-    </button>
+    <li>
+      <button
+        type="button"
+        className={`trow estimate${open ? ' on' : ''}`}
+        aria-expanded={open}
+        aria-controls="estimate-detail"
+        onClick={onOpen}
+      >
+        <span className="tname">{name}</span>
+        <span className="num tval">{estimateValue(estimate.kind, estimate.value, format)}</span>
+        <span className="tchg">
+          <ChangePill change={changeOf(estimate, format)} />
+        </span>
+        <span className="note tmeta">{methodText(estimate.method)}</span>
+      </button>
+    </li>
   );
 }
 
@@ -140,12 +137,11 @@ function EstimateDetail({
   const show = (v: number) => estimateValue(estimate.kind, v, format);
   const points = pointsOf(estimate);
   return (
-    <section className="panel estimatedetail" id="estimate-detail" aria-label={name}>
-      <div className="ph">
+    <section className="estimatedetail" id="estimate-detail" aria-label={name}>
+      <div className="hhead">
         <h2>
           {name} · <span className="num">{show(estimate.value)}</span>
         </h2>
-        <ChangePill change={changeOf(estimate, format)} />
         <button type="button" className="iconbtn" aria-label={t('common.close')} onClick={onClose}>
           <MaterialIcon name="close" />
         </button>
@@ -170,8 +166,8 @@ function EstimateDetail({
 }
 
 /**
- * Race predictions (OS-913): each distance's time, its pace and how it moved in three months, and the
- * picked distance's history, faster upwards.
+ * Race predictions (OS-913) as a table: each distance's time, its pace and how it moved in three
+ * months; a row picks the distance whose history shows under it, faster upwards.
  */
 function Predictions({ races, format, theme }: { races: EstimateOut[]; format: Format; theme: ThemeName }) {
   const [picked, setPicked] = useState<string>(
@@ -181,36 +177,45 @@ function Predictions({ races, format, theme }: { races: EstimateOut[]; format: F
   const points = shown ? pointsOf(shown) : [];
   const name = shown ? t(`estimate.${shown.kind}` as MessageKey) : '';
   return (
-    <section className="panel predictions">
-      <div className="ph">
-        <h2>{t('stats.predictions')}</h2>
-        <span className="note">{methodText(races[0]?.method ?? '')}</span>
-      </div>
-      <ul className="racelist">
-        {races.map((r) => {
-          const metres = RACE_METRES[r.kind];
-          return (
-            <li key={r.kind}>
-              <button
-                type="button"
-                className={r.kind === shown?.kind ? 'on' : undefined}
-                aria-pressed={r.kind === shown?.kind}
-                onClick={() => setPicked(r.kind)}
-              >
-                <span className="rname">{t(`estimate.${r.kind}` as MessageKey)}</span>
-                <span className="rtime num">{formatDuration(r.value)}</span>
-                {metres && r.value > 0 && (
-                  <span className="rpace note num">{format.pace(metres / r.value)}</span>
-                )}
-                <ChangePill change={changeOf(r, format)} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <>
+      <section className="predictions">
+        <h2>
+          {t('stats.predictions')} · {methodText(races[0]?.method ?? '')}
+        </h2>
+        <div className="rtable">
+          <div className="thead" aria-hidden="true">
+            <span>{t('feed.stat.distance')}</span>
+            <span className="num">{t('estimate.prediction')}</span>
+            <span className="num">{t('feed.stat.pace')}</span>
+            <span className="num">{t('stats.changeCol')}</span>
+          </div>
+          <ul className="racelist">
+            {races.map((r) => {
+              const metres = RACE_METRES[r.kind];
+              return (
+                <li key={r.kind}>
+                  <button
+                    type="button"
+                    className={`trow${r.kind === shown?.kind ? ' on' : ''}`}
+                    aria-pressed={r.kind === shown?.kind}
+                    onClick={() => setPicked(r.kind)}
+                  >
+                    <span className="tname">{t(`estimate.${r.kind}` as MessageKey)}</span>
+                    <span className="tval num">{formatDuration(r.value)}</span>
+                    <span className="num">{metres && r.value > 0 ? format.pace(metres / r.value) : ''}</span>
+                    <span className="tchg num">
+                      <ChangePill change={changeOf(r, format)} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
       {shown && points.length > 1 && (
-        <>
-          <h3 className="charttitle">{t('estimate.raceHistory', { race: name })}</h3>
+        <section>
+          <h2>{t('estimate.raceHistory', { race: name })}</h2>
           <TrendChart
             points={points}
             name={name}
@@ -220,9 +225,9 @@ function Predictions({ races, format, theme }: { races: EstimateOut[]; format: F
             times
             height={220}
           />
-        </>
+        </section>
       )}
-    </section>
+    </>
   );
 }
 
@@ -238,18 +243,26 @@ export function EstimatesPanel({ estimates }: { estimates: EstimateOut[] }) {
   if (!estimates.length) return <p className="state">{t('stats.estimatesEmpty')}</p>;
   return (
     <>
-      <div className="cards estimates">
-        {main.map((e) => (
-          <EstimateCard
-            key={e.kind}
-            estimate={e}
-            format={format}
-            theme={theme}
-            open={open === e.kind}
-            onOpen={() => setOpen(open === e.kind ? null : e.kind)}
-          />
-        ))}
-      </div>
+      <section className="etable">
+        {/* Column labels for sighted readers; each row's button reads as one sentence. */}
+        <div className="thead" aria-hidden="true">
+          <span>{t('stats.estimates')}</span>
+          <span className="num">{t('estimate.value')}</span>
+          <span>{t('stats.changeCol')}</span>
+          <span>{t('estimate.method')}</span>
+        </div>
+        <ul className="erows">
+          {main.map((e) => (
+            <EstimateRow
+              key={e.kind}
+              estimate={e}
+              format={format}
+              open={open === e.kind}
+              onOpen={() => setOpen(open === e.kind ? null : e.kind)}
+            />
+          ))}
+        </ul>
+      </section>
       {opened && (
         <EstimateDetail estimate={opened} format={format} theme={theme} onClose={() => setOpen(null)} />
       )}
@@ -258,7 +271,7 @@ export function EstimatesPanel({ estimates }: { estimates: EstimateOut[] }) {
   );
 }
 
-/** What the engine noticed lately (OS-319). */
+/** Each event's icon. */
 const EVENT_ICONS: Record<string, MaterialIconName> = {
   record: 'trophy',
   estimate_up: 'trending_up',
@@ -268,7 +281,7 @@ const EVENT_ICONS: Record<string, MaterialIconName> = {
 /**
  * What the engine noticed lately (OS-319), the same events that send a notification: a new record, an
  * estimate going up, a risky jump in load. As the app's Notifications screen (OS-916): every one, newest
- * first, each opening its activity when it has one.
+ * first, each opening its activity when it has one; with none, a centred note between hairlines.
  */
 export function EventsList() {
   const prefs = usePrefs();
@@ -276,19 +289,19 @@ export function EventsList() {
   const events = useQuery(eventsQuery(api));
   if (events.isPending) return null;
   const list = (events.data ?? []).filter((e) => eventShown(e, format.unit));
-  if (!list.length) return <p className="note">{t('notifications.empty')}</p>;
+  if (!list.length) return <p className="emptystate">{t('notifications.empty')}</p>;
   return (
-    <ul className="panel events">
+    <ul className="events hrows">
       {list.map((e) => {
         const activity = typeof e.payload.activity_id === 'number' ? e.payload.activity_id : null;
         const body = (
           <>
-            <span className={e.kind === 'ramp' ? 'eicon warn' : 'eicon'}>
+            <span className="eicon">
               <MaterialIcon name={EVENT_ICONS[e.kind] ?? 'notifications'} />
             </span>
-            <span className="etext">
+            <span className="hname">
               <span>{eventText(e, format)}</span>
-              <small className="note">
+              <small>
                 {new Date(e.created_at).toLocaleDateString(locale, {
                   day: 'numeric',
                   month: 'short',
@@ -296,12 +309,18 @@ export function EventsList() {
                 })}
               </small>
             </span>
-            {activity && <i aria-hidden="true">›</i>}
+            {activity && <MaterialIcon name="chevron_right" />}
           </>
         );
         return (
           <li key={e.id}>
-            {activity ? <Link to={`/activities/${activity}`}>{body}</Link> : <div>{body}</div>}
+            {activity ? (
+              <Link className="hrow" to={`/activities/${activity}`}>
+                {body}
+              </Link>
+            ) : (
+              <div className="hrow">{body}</div>
+            )}
           </li>
         );
       })}

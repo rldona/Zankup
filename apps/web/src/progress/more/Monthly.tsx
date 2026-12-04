@@ -1,18 +1,17 @@
 /**
  * Monthly activities (OS-1005), as the app's and Strava's: this month's moving time adding up day by
- * day over last month's, on Progress's card and, for all sports and each one, on its own page. Hovering
+ * day (in the accent) over last month's (muted), on Progress's row and, for all sports and each one, on its own page. Hovering
  * a day reads both months' totals up to it (the phone's tap).
  */
 import { formatDate, hoursMinutes, months, monthSports, type Month, type MonthFigures } from '@zankup/core';
 import { useMemo } from 'react';
-import { Link } from 'react-router';
 
 import { EChart } from '../../charts/EChart';
 import { locale, t } from '../../i18n';
-import { MaterialIcon } from '../../MaterialIcon';
-import { CardSkeleton, ChartSkeleton, Pulse } from '../../Skeleton';
+import { ChartSkeleton, Pulse } from '../../Skeleton';
 import { useResolvedTheme } from '../../theme';
-import { CardTitle } from '../../ui';
+import { IndicatorRow, IndicatorSkeleton } from '../rows';
+import { sportDot } from '../volume/format';
 import { asSport, monthName, palette, useFormat, useMonths } from './data';
 import '../more.css';
 
@@ -37,7 +36,7 @@ function MonthChart({
     const c = palette(theme);
     const slots = Math.max(current.days, previous.days);
     const last = current.cumulative.length - 1;
-    const width = label ? 3 : 2.5;
+    const width = 1.5;
     const day = (m: Month, i: number) =>
       formatDate(new Date(m.start.getFullYear(), m.start.getMonth(), i + 1), locale, {
         day: 'numeric',
@@ -67,7 +66,7 @@ function MonthChart({
         show: label,
         axisTick: { show: false },
         axisLine: { lineStyle: { color: c.line } },
-        axisLabel: { color: c.muted, hideOverlap: true },
+        axisLabel: { color: c.muted, fontSize: 12, hideOverlap: true },
       },
       yAxis: {
         type: 'value',
@@ -87,11 +86,11 @@ function MonthChart({
             markLine: {
               silent: true,
               symbol: 'none',
-              lineStyle: { color: c.muted, type: 'dashed', width: 1.5 },
+              lineStyle: { color: c.line, type: 'solid', width: 1 },
               label: {
                 position: 'insideStartTop',
-                color: c.fg,
-                fontWeight: 700,
+                color: c.muted,
+                fontSize: 12,
                 formatter: `${monthName(previous)} · ${hoursMinutes(previous.totals.time)}`,
               },
               data: [{ yAxis: previous.totals.time }],
@@ -107,7 +106,7 @@ function MonthChart({
           itemStyle: { color: c.accent },
           z: 3,
         },
-        // Today: a dot with a soft halo, at the end of this month's line.
+        // Today: a dot at the end of this month's line.
         ...(last >= 0
           ? [
               {
@@ -115,16 +114,7 @@ function MonthChart({
                 silent: true,
                 tooltip: { show: false },
                 data: [[last, current.cumulative[last]]],
-                symbolSize: label ? 26 : 32,
-                itemStyle: { color: c.accent, opacity: 0.25 },
-                z: 4,
-              },
-              {
-                type: 'scatter',
-                silent: true,
-                tooltip: { show: false },
-                data: [[last, current.cumulative[last]]],
-                symbolSize: label ? 12 : 14,
+                symbolSize: 7,
                 itemStyle: { color: c.accent },
                 z: 5,
               },
@@ -144,47 +134,39 @@ function MonthChart({
   );
 }
 
-/** Progress's card: this month's time, last month's, and the two lines small. */
+/** Progress's row: this month's time, last month's, and this month's line. */
 export function MonthlyCard() {
   const { calendar, today, pending } = useMonths();
-  if (pending || !calendar)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
+  if (pending || !calendar) return <IndicatorSkeleton />;
   const { current, previous } = months(calendar, today);
   return (
-    <Link to="/progress/monthly" className="panel morecard monthlycard tap">
-      <CardTitle
-        right={
-          <span className="morehint">
-            {t('monthly.thisMonth')}
-            <MaterialIcon name="chevron_right" />
-          </span>
-        }
-      >
-        <MaterialIcon name="calendar_month" />
-        {t('monthly.title')}
-      </CardTitle>
-      <div className="monthlybody">
-        <div className="monthlyfigures">
-          <small>{t('monthly.time')}</small>
-          <b className="num">{hoursMinutes(current.totals.time)}</b>
-          <small>{t('monthly.lastMonth', { value: hoursMinutes(previous.totals.time) })}</small>
-        </div>
-        <MonthChart current={current} previous={previous} height={90} />
-      </div>
-    </Link>
+    <IndicatorRow
+      to="/progress/monthly"
+      name={t('monthly.title')}
+      note={t('monthly.thisMonth')}
+      value={hoursMinutes(current.totals.time)}
+      change={t('monthly.lastMonth', { value: hoursMinutes(previous.totals.time) })}
+      values={current.cumulative}
+      label={`${t('monthly.title')}: ${hoursMinutes(current.totals.time)}`}
+    />
   );
 }
 
 /** A month's figures; a sport with nothing this month shows only its count, as Strava's. */
-function Figures({ totals, count }: { totals: MonthFigures; count: boolean }) {
+function Figures({
+  totals,
+  count,
+  skipTime = false,
+}: {
+  totals: MonthFigures;
+  count: boolean;
+  /** Left out when the time is the hero figure above. */
+  skipTime?: boolean;
+}) {
   const format = useFormat();
   const figures: [string, string][] = totals.count
     ? [
-        [t('monthly.time'), hoursMinutes(totals.time)],
+        ...(skipTime ? [] : ([[t('monthly.time'), hoursMinutes(totals.time)]] as [string, string][])),
         ...(totals.distance > 0
           ? ([
               [t('monthly.distance'), format.distance(totals.distance)],
@@ -195,7 +177,7 @@ function Figures({ totals, count }: { totals: MonthFigures; count: boolean }) {
       ]
     : [[t('monthly.count'), '0']];
   return (
-    <dl className="monthfigures">
+    <dl className="pfigs monthfigures">
       {figures.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
@@ -224,18 +206,29 @@ export function MonthlyPage() {
         </Pulse>
       ) : (
         <>
-          <article className="panel monthpanel">
-            <h2>{t('monthly.activities', { count: all.current.totals.count })}</h2>
-            <Figures totals={all.current.totals} count={false} />
+          <section className="monthmain" aria-labelledby="m-all">
+            <div className="plead">
+              <div>
+                <h2 id="m-all">{t('monthly.activities', { count: all.current.totals.count })}</h2>
+                <b className="hero num">{hoursMinutes(all.current.totals.time)}</b>
+                <span className="note">
+                  {t('monthly.lastMonth', { value: hoursMinutes(all.previous.totals.time) })}
+                </span>
+              </div>
+              <Figures totals={all.current.totals} count={false} skipTime />
+            </div>
             <MonthChart {...all} height={260} label />
-          </article>
+          </section>
           <div className="monthsports">
             {sections.map((s) => (
-              <article key={s.sport} className="panel monthpanel">
-                <h2>{t(`sport.${asSport(s.sport)}`)}</h2>
+              <section key={s.sport} className="monthsport" aria-labelledby={`m-${s.sport}`}>
+                <h2 id={`m-${s.sport}`} className="monthsporthead">
+                  <i className="sdot" style={sportDot(s.sport)} aria-hidden="true" />
+                  {t(`sport.${asSport(s.sport)}`)}
+                </h2>
                 <Figures totals={s.current.totals} count />
-                <MonthChart current={s.current} previous={s.previous} height={220} label />
-              </article>
+                <MonthChart current={s.current} previous={s.previous} height={160} label />
+              </section>
             ))}
           </div>
         </>

@@ -1,7 +1,7 @@
 /**
- * Training zones on Progress (OS-1004), as the app's: the card says where most of the last month's
- * time went (heart rate, every sport) beside a bar per zone; the page has the zones in full for 7 days
- * to a year, every sport or one, heart rate in reds, pace in blues and power in purples, the zone with
+ * Training zones on Progress (OS-1004), as the app's: the row says where most of the last month's time
+ * went (heart rate, every sport); the page has the zones in full for 7 days to a year, every sport or
+ * one, each kind in one hue from light to dark (ZONE_SCALES: heart rate, pace, power), the zone with
  * most time, how its share moved and a sentence on what moved most. The pencil opens the zones'
  * settings.
  */
@@ -30,9 +30,9 @@ import { api } from '../../api';
 import { t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
 import { usePrefs } from '../../prefs';
-import { Bone, CardSkeleton, Pulse } from '../../Skeleton';
-import { SportGlyph } from '../../SportIcon';
-import { CardTitle, InfoTip } from '../../ui';
+import { Bone } from '../../Skeleton';
+import { InfoTip } from '../../ui';
+import { Change, IndicatorRow, IndicatorSkeleton } from '../rows';
 import { asSport, longDate, useToday } from './data';
 
 const KIND_LABEL = {
@@ -41,75 +41,31 @@ const KIND_LABEL = {
   pace: 'progress.pace',
 } as const;
 
-/** A change in points of share: ▲ 4 % or ▼ 3 %. */
-function ShareBadge({ points }: { points: number }) {
-  return (
-    <span className="pz-badge num">
-      <i aria-hidden="true">{points >= 0 ? '▲' : '▼'}</i>
-      {Math.abs(points)} %
-    </span>
-  );
+/** A change in points of share, a neutral fact: ▲ 4 % or ▼ 3 %. */
+function ShareChange({ points }: { points: number }) {
+  return <Change up={points >= 0}>{Math.abs(points)} %</Change>;
 }
 
 export function ZonesCard() {
   const today = useToday();
   const { current } = volumeRange('1m', today);
   const zones = useQuery(zonesQuery(api, 'hr', current));
-  if (zones.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
+  if (zones.isPending) return <IndicatorSkeleton />;
   const seconds = zones.data?.seconds ?? [];
   const top = topZone(seconds);
   const change = top ? shareChange(seconds, zones.data?.previous ?? [], top.index) : null;
-  const most = Math.max(1, ...seconds);
-  const colours = zoneScale('hr', seconds.length);
+  const value = top ? t('progress.zonesTop', { share: top.share, zone: top.index + 1 }) : '–';
   return (
-    <Link to="/progress/zones" className="panel pz-card tap">
-      <CardTitle
-        right={
-          <span className="pz-more">
-            {t('progress.lastMonth')}
-            <MaterialIcon name="chevron_right" />
-          </span>
-        }
-      >
-        <MaterialIcon name="monitor_heart" />
-        {t('progress.zones')}
-      </CardTitle>
-      {!top ? (
-        <p className="note">{t('progress.noZones')}</p>
-      ) : (
-        <div className="pz-cardbody">
-          <div>
-            <span>{t('progress.mostTime')}</span>
-            <div className="pz-figure">
-              <b className="num">{t('progress.zonesTop', { share: top.share, zone: top.index + 1 })}</b>
-              {change != null && change !== 0 && <ShareBadge points={change} />}
-            </div>
-          </div>
-          {/* A bar per zone, the highest on top: the one with the most time in its colour. */}
-          <ol className="pz-mini" aria-hidden="true">
-            {seconds
-              .map((s, i) => ({ s, i }))
-              .reverse()
-              .map(({ s, i }) => (
-                <li key={i}>
-                  <small>{i === top.index ? `Z${i + 1}` : ''}</small>
-                  <i
-                    style={{
-                      width: `${Math.max(12, (s / most) * 100) * 0.8}%`,
-                      background: i === top.index ? colours[i] : undefined,
-                    }}
-                  />
-                </li>
-              ))}
-          </ol>
-        </div>
-      )}
-    </Link>
+    <IndicatorRow
+      to="/progress/zones"
+      name={t('progress.zones')}
+      note={top ? t('progress.lastMonth') : t('progress.noZones')}
+      value={value}
+      change={change ? <ShareChange points={change} /> : undefined}
+      // The time in each zone, Z1 to Z5.
+      values={seconds}
+      label={`${t('progress.zones')}: ${value}`}
+    />
   );
 }
 
@@ -136,10 +92,12 @@ function ZoneRows({ kind, seconds, bounds }: { kind: ZoneKind; seconds: number[]
             <b>Z{i + 1}</b>
             <span className="pz-track">
               <i
-                style={{ '--w': `${Math.max(2, (s / most) * 70)}%`, background: colours[i] } as CSSProperties}
+                style={
+                  { '--w': `${Math.max(1, (s / most) * 100)}%`, background: colours[i] } as CSSProperties
+                }
               />
-              <b className="num">{changeText(s)}</b>
             </span>
+            <b className="num pz-time">{changeText(s)}</b>
             <span className="num pz-range">{range(i)}</span>
           </li>
         ))}
@@ -181,71 +139,71 @@ export function ZonesPage() {
     <section className="page pz-page">
       <div className="titlebar">
         <h1>{t('progress.zones')}</h1>
-        <Link
-          to="/settings/heart"
-          className="iconbtn"
-          aria-label={t('progress.editZones')}
-          title={t('progress.editZones')}
-        >
-          <MaterialIcon name="edit" />
-        </Link>
-        <InfoTip text={t('progress.zonesInfo')} />
-      </div>
-      <div className="panel pz-main">
-        <div className="chips wrap" role="radiogroup" aria-label={t('progress.filterSport')}>
-          {[null, ...ZONE_SPORTS].map((s) => (
-            <button
-              key={s ?? 'all'}
-              type="button"
-              role="radio"
-              className="chip"
-              aria-checked={s === sport}
-              onClick={() => pick(s)}
-            >
-              {s && <SportGlyph sport={asSport(s)} />}
-              {s ? t(`sport.${asSport(s)}`) : t('progress.allSports')}
-            </button>
-          ))}
-        </div>
-        {kinds.length > 1 && (
-          <div className="seg" role="group" aria-label={t('progress.zones')}>
-            {kinds.map((k) => (
-              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {t(KIND_LABEL[k])}
+        <div className="pactions">
+          <div className="seg" role="radiogroup" aria-label={t('progress.filterSport')}>
+            {[null, ...ZONE_SPORTS].map((s) => (
+              <button
+                key={s ?? 'all'}
+                type="button"
+                role="radio"
+                aria-checked={s === sport}
+                onClick={() => pick(s)}
+              >
+                {s ? t(`sport.${asSport(s)}`) : t('progress.all')}
               </button>
             ))}
           </div>
-        )}
-        <div className="pz-head">
-          <div>
-            <h2>
-              {top ? (
-                t('progress.zonesTopLong', { share: top.share, zone: top.index + 1 })
-              ) : zones.data || zones.isError ? (
-                t('progress.noZones')
-              ) : (
-                <Bone width={220} height={24} />
-              )}
-            </h2>
-            <p className="note">
-              {longDate(current.from)} – {t('progress.today')}
-            </p>
-          </div>
-          {change != null && change !== 0 && (
-            <div className="pz-change">
-              <ShareBadge points={change} />
-              <small className="note">{t('progress.vsBefore')}</small>
-            </div>
-          )}
+          <Link
+            to="/settings/heart"
+            className="iconbtn"
+            aria-label={t('progress.editZones')}
+            title={t('progress.editZones')}
+          >
+            <MaterialIcon name="edit" />
+          </Link>
+          <InfoTip text={t('progress.zonesInfo')} />
         </div>
-        <ZoneRows kind={kind} seconds={seconds} bounds={zones.data?.bounds ?? []} />
-        {loaded && kind === 'power' && !zones.data?.bounds.length && (
-          <p className="note">{t('progress.noFtp')}</p>
+      </div>
+      <div className="plead">
+        <div>
+          <h2 className="hero num pz-hero">
+            {top ? (
+              t('progress.zonesTopLong', { share: top.share, zone: top.index + 1 })
+            ) : zones.data || zones.isError ? (
+              t('progress.noZones')
+            ) : (
+              <Bone width={220} height={36} />
+            )}
+          </h2>
+          <span className="note">
+            {longDate(current.from)} – {t('progress.today')}
+          </span>
+        </div>
+        {change != null && change !== 0 && (
+          <div className="pright">
+            <ShareChange points={change} />
+            <div className="note">{t('progress.vsBefore')}</div>
+          </div>
         )}
-        {loaded && kind === 'pace' && !zones.data?.bounds.length && (
-          <p className="note">{t('progress.noThreshold')}</p>
-        )}
-        <div className="seg pz-ranges" role="group" aria-label={t('progress.filters')}>
+      </div>
+      {kinds.length > 1 && (
+        <div className="seg pz-kinds" role="group" aria-label={t('progress.zones')}>
+          {kinds.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {t(KIND_LABEL[k])}
+            </button>
+          ))}
+        </div>
+      )}
+      <ZoneRows kind={kind} seconds={seconds} bounds={zones.data?.bounds ?? []} />
+      {loaded && kind === 'power' && !zones.data?.bounds.length && (
+        <p className="pfoot">{t('progress.noFtp')}</p>
+      )}
+      {loaded && kind === 'pace' && !zones.data?.bounds.length && (
+        <p className="pfoot">{t('progress.noThreshold')}</p>
+      )}
+      <div className="pcontrols">
+        <div className="seg" role="group" aria-label={t('progress.filters')}>
           {PROGRESS_RANGES.map((r) => (
             <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}>
               {t(`progress.range.${r}`)}
@@ -254,11 +212,8 @@ export function ZonesPage() {
         </div>
       </div>
       {note && (
-        <div className="panel pz-glance">
-          <CardTitle>
-            {sport ? <SportGlyph sport={asSport(sport)} /> : <MaterialIcon name="monitor_heart" />}
-            {t('progress.zonesGlance')}
-          </CardTitle>
+        <section className="pglance" aria-labelledby="pz-glance">
+          <h2 id="pz-glance">{t('progress.zonesGlance')}</h2>
           <p>
             {t(note.up ? 'progress.zoneUp' : 'progress.zoneDown', {
               zone: note.zone + 1,
@@ -267,7 +222,7 @@ export function ZonesPage() {
             })}{' '}
             {t(`progress.zoneAdvice.${note.band}.${note.up ? 'up' : 'down'}`)}
           </p>
-        </div>
+        </section>
       )}
     </section>
   );

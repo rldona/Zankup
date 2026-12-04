@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs';
+
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { fakeApi, signIn, word } from './api';
+
+/** The nine themes, from the tokens (read as data: Playwright does not load the package's JSON). */
+const THEMES = Object.keys(
+  (
+    JSON.parse(
+      readFileSync(new URL('../../../packages/core/src/tokens/tokens.json', import.meta.url), 'utf8'),
+    ) as { themes: Record<string, unknown> }
+  ).themes,
+);
+/** Where the boot script reads the chosen theme (THEME_STORAGE_KEY in packages/core). */
+const THEME_STORAGE_KEY = 'zankup-theme';
 
 /** English on desktop, Spanish on a tablet and a phone: the language comes from the browser (OS-223). */
 const lang = (name: string): 'en' | 'es' => (name.endsWith('-es') ? 'es' : 'en');
@@ -24,8 +37,9 @@ test('sign in with password and code, then the feed', async ({ page }, info) => 
     .first()
     .click();
   await expect(page).toHaveURL(/\/activities/);
-  await expect(page.getByRole('link', { name: /Morning run/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Hill ride/ }).first()).toBeVisible();
+  const feed = page.locator('.feedcol');
+  await expect(feed.getByRole('link', { name: /Morning run/ })).toBeVisible();
+  await expect(feed.getByRole('link', { name: /Hill ride/ }).first()).toBeVisible();
   await expect(page.locator('.mhead').first()).toContainText('2026');
 });
 
@@ -113,27 +127,26 @@ test('the frame: tab bar on a phone, the rail from 600 px, one header, no sidewa
   }
 });
 
-test("Home in the app's order at every size, with This week as the app's", async ({ page }, info) => {
+test('Home: two columns on a desktop, stacked under that, with This week as a strip of days', async ({
+  page,
+}, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
+  const width = page.viewportSize()?.width ?? 0;
   await signIn(page, lang(info.project.name));
   await page.goto('/');
-  const top = async (key: string) =>
-    (await page.getByRole('heading', { name: w(key), exact: true }).boundingBox())?.y ?? -1;
-  await expect(page.getByRole('heading', { name: w('home.last7'), exact: true })).toBeVisible();
-  const [week, last7, metrics] = [
-    await top('week.title'),
-    await top('home.last7'),
-    await top('home.metrics'),
-  ];
-  // The last seven days close the page, below the metrics.
-  expect(week).toBeLessThan(metrics);
-  expect(metrics).toBeLessThan(last7);
-  // Monday's run with a dot for the ride, Tuesday's ride, then the days' numbers.
+  const box = async (key: string) => page.getByRole('heading', { name: w(key), exact: true }).boundingBox();
+  await expect(page.getByRole('heading', { name: w('home.today'), exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: w('latest.title'), exact: true })).toBeVisible();
+  const [week, last, today] = [await box('week.title'), await box('latest.title'), await box('home.today')];
+  // The last activity under the week; today beside them on a desktop, after them below that.
+  expect(week?.y ?? -1).toBeLessThan(last?.y ?? -1);
+  if (width >= 1200) expect(today?.x ?? 0).toBeGreaterThan((week?.x ?? 0) + (week?.width ?? 0));
+  else expect(last?.y ?? -1).toBeLessThan(today?.y ?? -1);
+  // Monday's run and ride, each its own link in the day's cell (the ride is on Tuesday too).
   const days = page.locator('.week .days');
-  await expect(days.getByRole('link', { name: /Morning run, Hill ride/ }).locator('.second')).toBeVisible();
-  // The days still to come without an activity show their number (on a Monday, Tuesday has the ride);
-  // on a Sunday none is left.
-  if (new Date().getDay() !== 0) await expect(days.locator('li.future span.dot').first()).toHaveText(/^\d+$/);
+  await expect(days.getByRole('link', { name: /Morning run$/ })).toBeVisible();
+  await expect(days.getByRole('link', { name: /Hill ride$/ }).first()).toBeVisible();
+  await expect(days.locator('li.today')).toHaveCount(1);
   await expect(page.getByRole('progressbar', { name: w('home.vsUsual') })).toBeVisible();
 });
 
@@ -177,7 +190,7 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
   const width = page.viewportSize()?.width ?? 0;
   await signIn(page, lang(info.project.name));
 
-  // Stats: the calendar and the heatmap in the header; on a desktop the cards in rows of equal height.
+  // Stats: the calendar and the heatmap in the header; on a desktop the charts in a column beside the summary.
   await page.goto('/stats');
   const header = page.locator('.page.stats .titlebar');
   await expect(header.getByRole('link', { name: w('stats.calendar') })).toHaveAttribute(
@@ -189,11 +202,11 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
     '/stats/heatmap',
   );
   if (width >= 1200) {
-    const [a, b] = await page
-      .locator('.statgrid > .panel')
-      .evaluateAll((cards) => cards.slice(0, 2).map((c) => c.getBoundingClientRect()));
-    expect(a?.top).toBe(b?.top);
-    expect(a?.height).toBe(b?.height);
+    const [main, side] = await page
+      .locator('.statcols > div')
+      .evaluateAll((columns) => columns.map((c) => c.getBoundingClientRect()));
+    expect(main?.top).toBe(side?.top);
+    expect(side?.left ?? 0).toBeGreaterThan(main?.right ?? 0);
   }
 
   // The Coach: the weekly report inside the conversation, the page's own top margin.
@@ -249,7 +262,7 @@ test('the rest of the screens: one way back each, and the heatmap filling the sc
     });
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
-  // The heatmap: the sports over a map that fills the rest of the screen, the routes counted at its foot.
+  // The heatmap: the sports in its header over a map that fills the rest of the screen.
   await page.goto('/stats/heatmap');
   await page
     .getByRole('group', { name: w('feed.sports') })
@@ -285,7 +298,7 @@ test('a screen opens at its top, and going back returns to where it was left', a
   await signIn(page, lang(info.project.name));
   await page.goto('/progress');
   const main = page.locator('main');
-  await expect(page.locator('main a.tap').first()).toBeVisible();
+  await expect(page.locator('main a.hrow').first()).toBeVisible();
   const top = () => main.evaluate((m) => m.scrollTop);
   const target = await main.evaluate((m) => {
     m.scrollTop = Math.min(400, m.scrollHeight - m.clientHeight);
@@ -293,7 +306,7 @@ test('a screen opens at its top, and going back returns to where it was left', a
   });
   expect(target).toBeGreaterThan(0);
   // A card lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
-  const card = page.locator('main a.tap[href="/progress/zones"]');
+  const card = page.locator('main a.hrow[href="/progress/zones"]');
   const open = () => card.evaluate((a: HTMLElement) => a.click());
   await open();
   await expect(page).toHaveURL(/\/progress\/zones$/);
@@ -320,41 +333,97 @@ test('a theme picked in Settings survives a reload with no flash', async ({ page
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('oled');
 });
 
-test('no serious accessibility problems on the main screens', async ({ page }, info) => {
-  // An axe scan of every main screen takes close to the default 30 s on its own.
-  test.setTimeout(90_000);
-  await page.goto('/sign-in');
+/** The screens axe scans: sign-in, then every main screen once signed in. */
+const SCANNED = [
+  '/',
+  '/activities',
+  '/activities/7',
+  '/goals',
+  '/estimates',
+  '/notifications',
+  '/search',
+  '/stats',
+  '/stats/calendar',
+  '/routes',
+  '/segments',
+  '/profile',
+  '/settings',
+  '/settings/general',
+  '/settings/account',
+  '/sync',
+  '/settings/import',
+  '/gear',
+  '/review/month/2026-11',
+  '/s/demo',
+];
+
+/** A contrast failure's colours and ratio, as axe measured them, so a report needs no rerun. */
+function figures(node: { any: { data?: unknown }[] }): string {
+  const data = node.any[0]?.data as
+    | { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string }
+    | undefined;
+  if (!data?.contrastRatio) return '';
+  return ` (${data.fgColor} on ${data.bgColor}: ${data.contrastRatio} < ${data.expectedContrastRatio})`;
+}
+
+/**
+ * Serious problems the scan lets through, as `<theme> <path>: <rule> on <target>`, each with why and the
+ * block of docs/web-redesign.md that is to fix it. Empty: every screen passes on every theme. Take an
+ * entry out as soon as its screen no longer shows it.
+ */
+const KNOWN: readonly string[] = [];
+
+async function scanScreens(page: Page, language: 'en' | 'es', theme?: string): Promise<void> {
+  const tag = theme ? `${theme} ` : '';
+  const serious: string[] = [];
   const scan = async (where: string) => {
+    if (theme) await expect(page.locator('html'), where).toHaveAttribute('data-theme', theme);
     const result = await new AxeBuilder({ page }).analyze();
-    const serious = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(serious.map((v) => `${where}: ${v.id} (${v.nodes.length})`)).toEqual([]);
+    serious.push(
+      ...result.violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .flatMap((v) =>
+          v.nodes.map((node) => `${tag}${where}: ${v.id} on ${node.target.join(' ')}${figures(node)}`),
+        ),
+    );
   };
+  await page.goto('/sign-in');
   await scan('sign-in');
-  await signIn(page, lang(info.project.name));
-  for (const path of [
-    '/',
-    '/activities',
-    '/activities/7',
-    '/goals',
-    '/estimates',
-    '/notifications',
-    '/search',
-    '/stats',
-    '/stats/calendar',
-    '/routes',
-    '/segments',
-    '/profile',
-    '/settings',
-    '/settings/general',
-    '/settings/account',
-    '/sync',
-    '/settings/import',
-    '/gear',
-    '/review/month/2026-11',
-    '/s/demo',
-  ]) {
+  await signIn(page, language);
+  for (const path of SCANNED) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await scan(path);
+  }
+  // Every screen's problems at once, rather than only the first screen's.
+  expect(serious.filter((problem) => !KNOWN.some((known) => problem.startsWith(`${known} (`)))).toEqual([]);
+}
+
+test('no serious accessibility problems on the main screens', async ({ page }, info) => {
+  // An axe scan of every main screen takes close to the default 30 s on its own.
+  test.setTimeout(90_000);
+  await scanScreens(page, lang(info.project.name));
+});
+
+/**
+ * The same scan with each of the nine themes applied (docs/web-redesign.md, block 7), as the stored
+ * choice the boot script reads before the first paint. On the desktop project only: the screens' markup
+ * is the same at every size, and nine full scans on three projects would take too long.
+ */
+test.describe('no serious accessibility problems on any theme', () => {
+  for (const theme of THEMES) {
+    test(theme, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop-en', 'the themes are scanned on the desktop only');
+      // A full scan, as above, with room for the other projects' tests running beside it.
+      test.setTimeout(150_000);
+      // The account's saved theme too, or the app would take it back to "system" once signed in.
+      await page.unrouteAll();
+      await fakeApi(page, { theme });
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+        THEME_STORAGE_KEY,
+        theme,
+      ] as const);
+      await scanScreens(page, lang(info.project.name), theme);
+    });
   }
 });

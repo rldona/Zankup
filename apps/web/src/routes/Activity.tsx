@@ -32,7 +32,7 @@ import {
   effortShown,
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 
 import { api } from '../api';
@@ -61,7 +61,6 @@ import { Summary } from '../detail/Summary';
 import { workoutTypeSuffix } from '../detail/workoutTypes';
 import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
-import { SportIcon } from '../SportIcon';
 import { useResolvedTheme } from '../theme';
 import { ActivitySkeleton, ChartSkeleton, Pulse } from '../Skeleton';
 import { CardTitle } from '../ui';
@@ -339,6 +338,7 @@ function Detail({ activity }: { activity: ActivityDetail }) {
   }
   const aside =
     (sport === 'strength' && (activity.sets ?? []).length > 0) || contextHasBlocks(context, sport);
+  const summary = <Summary activityId={activity.id} name={activity.name} />;
 
   return (
     <article className={`page detail${cover ? ' withmap' : ''}`}>
@@ -347,9 +347,11 @@ function Detail({ activity }: { activity: ActivityDetail }) {
       {/* As on the app: the map across the top, then the title, the figures and the Coach's summary. */}
       {cover}
       <header className="dhead">
-        <SportIcon sport={sport} />
         <div>
-          <h1>{activity.name ?? t(`sport.${sport}`)}</h1>
+          <h1>
+            <span className="sdot" style={{ '--sport': `var(--${sport})` } as CSSProperties} />
+            {activity.name ?? t(`sport.${sport}`)}
+          </h1>
           <p className="csub">
             {formatActivityDate(localStart(activity.start_utc, activity.timezone), locale)}
             {workoutTypeSuffix(activity)}
@@ -360,15 +362,21 @@ function Detail({ activity }: { activity: ActivityDetail }) {
         {!phone && <ActivityActions activity={activity} />}
       </header>
 
-      {/* As on the app: the figures, the goals it reached, the Coach's summary, then the rest. */}
+      {/* The figures and the goals it reached; then, from 1200 px, the charts and sections on the left
+        and its context on the right (the Coach first): stacked under that, the context first. */}
       {figures}
       <GoalReachedBanner goals={context?.goals_reached} />
-      <Summary activityId={activity.id} name={activity.name} />
       <div className={`dlayout${aside ? ' withside' : ''}`}>
-        {aside && (
-          <aside className="dside" aria-label={t('activity.context')}>
+        {aside ? (
+          <aside className="dside" aria-labelledby="dside-title">
+            <h2 id="dside-title" className="dsidehead">
+              {t('activity.context')}
+            </h2>
+            {summary}
             {blocks}
           </aside>
+        ) : (
+          summary
         )}
         <div className="dmain">{body}</div>
       </div>

@@ -208,7 +208,7 @@ describe('settings and profile', () => {
     expect(screen.getByText('12 weeks in a row')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2026' })).toBeInTheDocument();
     expect(screen.getByText('121')).toBeInTheDocument(); // activities this year
-    expect(screen.getByText('120 activities')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^Run 120 / })).toBeInTheDocument(); // count as a figure
     expect(screen.getByRole('link', { name: /Apr.*2025/ })).toHaveAttribute('href', '/activities/42');
     expect(screen.getByRole('row', { name: /10 km 45:00 4:30 \/km/ })).toBeInTheDocument();
     expect(screen.getByText('72.5')).toBeInTheDocument();

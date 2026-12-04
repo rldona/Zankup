@@ -16,47 +16,37 @@ import { Link } from 'react-router';
 import { api } from '../../api';
 import { t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { CardSkeleton, Pulse } from '../../Skeleton';
-import { CardTitle } from '../../ui';
+import { Bone, Pulse } from '../../Skeleton';
+import { SideSection } from '../rows';
 import { deviceName, lastUsed } from './data';
 import '../more.css';
 
+/** The side section on Progress: the devices used in the last 30 days, the way to manage them. */
 export function SourcesCard() {
   const devices = useQuery(devicesUsedQuery(api, 30));
-  if (devices.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={4} />
-      </Pulse>
-    );
   return (
-    <div className="panel sourcescard">
-      <CardTitle>{t('sources.title')}</CardTitle>
-      <p className="note">{t('sources.note')}</p>
-      <ul className="sourcerows">
-        {(devices.data ?? []).map((d) => (
-          <li key={`${d.kind}-${deviceName(d)}`}>
-            <MaterialIcon name="devices" />
-            <span>
-              <b>{deviceName(d)}</b>
+    <SideSection
+      id="p-sources"
+      title={t('sources.title')}
+      right={<Link to="/progress/sources">{t('sources.manage')}</Link>}
+    >
+      {devices.isPending ? (
+        <Pulse>
+          <Bone height={44} />
+        </Pulse>
+      ) : !devices.data?.length ? (
+        <p className="note">{t('sources.connectNote')}</p>
+      ) : (
+        <div className="hrows">
+          {devices.data.map((d) => (
+            <div key={`${d.kind}-${deviceName(d)}`} className="hrow sidrow">
+              <span>{deviceName(d)}</span>
               <small>{t('sources.lastUsed', { when: lastUsed(d.last_used) })}</small>
-            </span>
-          </li>
-        ))}
-        <li>
-          <Link to="/progress/sources">
-            <MaterialIcon name="link" />
-            <span>
-              <b>{t('sources.connect')}</b>
-              <small>{t('sources.connectNote')}</small>
-            </span>
-          </Link>
-        </li>
-      </ul>
-      <Link to="/progress/sources" className="sourcesmanage">
-        {t('sources.manage')}
-      </Link>
-    </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </SideSection>
   );
 }
 
@@ -112,9 +102,9 @@ export function SourcesPage() {
       </div>
       {sources.isPending || health.isPending ? (
         <Pulse className="sourcegroups">
-          <CardSkeleton lines={2} />
-          <CardSkeleton lines={1} />
-          <CardSkeleton lines={2} />
+          <Bone height={120} radius={0} />
+          <Bone height={64} radius={0} />
+          <Bone height={120} radius={0} />
         </Pulse>
       ) : (
         <div className="sourcegroups">
