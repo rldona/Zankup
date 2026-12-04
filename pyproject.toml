@@ -20,7 +20,7 @@ dev = [
 [tool.uv]
 package = false
 # Supply-chain guard: only resolve releases at least two weeks old. Move the date forward when upgrading.
-exclude-newer = "2026-10-25T00:00:00Z"
+exclude-newer = "2026-11-01T00:00:00Z"
 
 [tool.uv.workspace]
 members = ["backend", "packages/metrics"]
