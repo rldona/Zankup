@@ -883,7 +883,7 @@ export const healthHandlers = [
   route('post', '/api/ai/tokens', async ({ request }) => {
     const body = await request.json();
     const state = ai();
-    const secret = `zk_${Array.from({ length: 32 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('')}`;
+    const secret = `zk_${Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')}`;
     const token: Token = {
       id: state.nextToken++,
       name: body.name,
