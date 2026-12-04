@@ -2410,7 +2410,8 @@ a.button.block {
   align-content: start;
 }
 
-/* Theme picker (OS-214): each preview is a tiny app drawn with its own theme's variables. */
+/* Theme picker (OS-214, docs/web-redesign.md): bordered 8 px tiles, each with a small preview drawn
+   with its own theme's variables (its page, a line of its text, a dot of its accent) over its name. */
 .page h2 {
   font-size: 16px;
   margin: 18px 0 4px;
@@ -2418,89 +2419,59 @@ a.button.block {
 
 .themes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
-  margin: 12px 0 20px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
 }
 
-.theme {
+.theme,
+.theme:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  padding: 0;
   text-align: left;
-  padding: 8px;
-  border-radius: 12px;
-}
-
-.theme[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.theme .tname {
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.theme .note {
-  margin: -4px 0 0;
-  font-size: 12px;
-}
-
-.tprev {
-  position: relative;
-  display: block;
-  height: 68px;
-  border-radius: 8px;
-  background: var(--bg);
+  background: none;
   border: 1px solid var(--line);
+  border-radius: var(--r-box);
   overflow: hidden;
 }
 
-.tprev .tbar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 22%;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+.theme:hover:not(:disabled) {
+  border-color: var(--muted);
 }
 
-.tprev .tcard {
-  position: absolute;
-  left: 30%;
-  right: 8%;
-  top: 12px;
-  height: 40px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+.theme[aria-pressed='true'],
+.theme[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--fg);
+  box-shadow: 0 0 0 1px var(--fg);
+}
+
+.tprev {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 7px;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
 
-.tprev .tcard b {
-  display: block;
-  height: 5px;
-  border-radius: 3px;
+.tprev:is([data-theme='dark'], [data-theme='oled'], [data-theme='forest'], [data-theme='stravaDark']) {
+  background: var(--bg);
+}
+
+.tprev .tline {
+  flex: 1 1 auto;
+  height: 4px;
   background: var(--fg);
-  opacity: 0.75;
-  width: 70%;
-}
-
-.tprev .tcard b + b {
-  background: var(--muted);
-  width: 45%;
-  opacity: 0.6;
+  opacity: 0.85;
 }
 
 .tprev .tdot {
-  position: absolute;
-  right: 12%;
-  bottom: 20px;
-  width: 14px;
-  height: 14px;
+  flex: none;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -2512,6 +2483,22 @@ a.button.block {
 
 .tprev:not([data-theme]) > i {
   display: none;
+}
+
+.tlabel {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 10px;
+}
+
+.theme .tname {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.theme .note {
+  margin: 0;
+  font-size: var(--fs-label);
 }
 
 /* High contrast: thicker borders where the prototype has them. */
@@ -3109,10 +3096,6 @@ a.button {
   accent-color: var(--accent);
 }
 
-.rows.links li a {
-  font-weight: 600;
-}
-
 .shared {
   max-width: 760px;
   margin: 0 auto;
@@ -3245,54 +3228,161 @@ a.button {
   margin-top: 16px;
 }
 
-.weekly h3 {
-  margin: 4px 0 8px;
-  font-size: 17px;
+/* The Coach (docs/web-redesign.md): the weekly report as an article on the left, the conversation on
+   the right with the question field at its foot. Text on the page, not bubbles or tinted boxes. */
+.coachgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 56px;
+  align-items: stretch;
 }
 
-.weekly .recommendation {
-  margin: 10px 0 0;
+.coachgrid > :only-child {
+  grid-column: 1 / -1;
+}
+
+.weeklyhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.page .weeklyhead h2 {
+  margin: 0;
+}
+
+.weeklyhead .note {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.weeklyhead .note::before {
+  content: '· ';
+}
+
+.weekly .headline {
+  margin: 6px 0 20px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* The highlights: short facts in a row between two hairlines. */
+.weeklyfacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 16px 0;
+  list-style: none;
+  border-block: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.weekly .recommendation h4 {
+  margin: 24px 0 6px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.weekly .recommendation p,
+.weekly .desc {
+  margin: 0;
+  max-width: 60ch;
+  line-height: 1.6;
+}
+
+.weekly .desc {
+  margin-top: 16px;
+}
+
+.weekly > .note {
+  margin: 12px 0;
+}
+
+.weekly .more {
+  display: block;
+  width: auto;
+  margin-top: 16px;
+}
+
+.weekly > button:not(.link) {
+  margin-top: 4px;
 }
 
 .chat {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  min-width: 0;
 }
 
-.chat .weekly {
-  margin: 0;
+.coachgrid > .weekly + .chat {
+  border-left: 1px solid var(--line);
+  padding-left: 32px;
 }
 
-.chat .intro p {
-  margin: 0 0 10px;
-  color: var(--muted);
+/* The examples sit just over the question field, as rows that lead somewhere. */
+.chat .intro {
+  margin-top: auto;
+  padding-bottom: 20px;
+}
+
+.chat .intro > .note {
+  margin: 0 0 8px;
+  font-size: var(--fs-label);
 }
 
 .suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
 }
 
-.suggestions button {
-  border-radius: 999px;
+.suggestions button,
+.suggestions button:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: var(--row-pad) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.suggestions button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.suggestions svg.i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
 }
 
 .turns {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 0;
+  gap: 20px;
+  padding: 0 0 20px;
   margin: 0;
   list-style: none;
 }
 
+.turns:empty {
+  display: none;
+}
+
 .turns li {
-  max-width: 85%;
-  padding: 10px 14px;
-  border-radius: 16px;
-  line-height: 1.45;
+  line-height: 1.6;
 }
 
 .turns li p,
@@ -3306,52 +3396,82 @@ a.button {
   margin-top: 8px;
 }
 
+/* The question asked: a shaded block on the right; the answer, plain text under it. */
 .turns li.user {
   align-self: flex-end;
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-bottom-right-radius: 4px;
-}
-
-.turns li.assistant {
-  align-self: flex-start;
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: var(--r-control);
   background: var(--surface-2);
-  border-bottom-left-radius: 4px;
 }
 
 .turns li.working {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-small);
 }
 
 .composer {
   display: flex;
   gap: 8px;
   align-items: flex-end;
-  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.chat .intro + .turns + div + .composer {
+  margin-top: 0;
 }
 
 .composer textarea {
-  flex: 1 1 240px;
-  min-height: 48px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  resize: vertical;
 }
 
-.chat .disclaimer {
-  margin: 0;
-  font-size: 12px;
+.composer > button {
+  min-height: 40px;
 }
 
+/* From a desktop the conversation is as tall as the screen, its field held at the foot while it scrolls. */
+@media (min-width: 1200px) {
+  .coachgrid > .chat {
+    min-height: calc(100dvh - 160px);
+  }
+
+  .coachgrid > .chat .composer {
+    position: sticky;
+    bottom: 0;
+    padding: 8px 0 12px;
+    background: var(--canvas);
+  }
+}
+
+@media (max-width: 899px) {
+  .coachgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--section-gap);
+  }
+
+  .coachgrid > .weekly + .chat {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+/* What the model receives and never receives (Settings, Coach): two columns of short lines. */
 .aiprivacy {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px 24px;
-  margin-top: 12px;
+  gap: 16px 32px;
+  margin-top: 16px;
 }
 
 .settingsmain .aiprivacy h3,
 .aiprivacy h3 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 .aiprivacy ul {
@@ -3360,8 +3480,8 @@ a.button {
   margin: 0;
   padding-left: 18px;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: var(--fs-small);
+  line-height: 1.5;
 }
 
 /* A health figure's source (Garmin, Google Health, Health Connect) beside its label. */
@@ -3701,10 +3821,6 @@ input[type='checkbox'] {
 
 .page > h1 {
   margin-bottom: 28px;
-}
-
-.page.coach .titlebar {
-  margin-bottom: 34px;
 }
 
 .titlebar .iconbtn {
@@ -4775,12 +4891,13 @@ button.danger svg.i {
   background: var(--surface-2);
 }
 
-/* Settings in the app's sections (OS-914): the list on the left and the open one on the right on a large
-   screen; on a phone the list is a page and each section another. */
+/* Settings in the app's sections (OS-914, docs/web-redesign.md): the list of sections on the left as
+   hairline rows, the open one beside it; the current row marked by a 2 px accent bar. On a phone and a
+   tablet the list is a page and each section another. */
 .settingswrap {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  gap: 56px;
   align-items: start;
 }
 
@@ -4789,95 +4906,59 @@ button.danger svg.i {
   top: 16px;
 }
 
-/* The chosen row keeps its rounded background inside the card. The shadow sets the card apart, so it
-   has no border. */
-.panel.menu.settingslist {
-  padding: 8px 10px;
-  overflow: hidden;
-  border: 0;
+.settingslist a {
+  padding-inline: 0 4px;
 }
 
-.panel.menu.settingslist a {
-  padding: 11px 12px;
-  border-radius: 10px;
+.settingslist a b {
+  font-weight: 400;
 }
 
-.panel.menu.settingslist a.on {
-  background: var(--accent-soft);
-  border-radius: 10px;
+.settingslist a small {
+  line-height: 1.35;
 }
 
-.settingslist a.on {
-  color: var(--accent);
+.settingslist a > svg.i {
+  flex: none;
+  color: var(--muted);
+}
+
+/* The open section: shaded and marked by the accent bar, its text in the foreground and muted colours
+   (never the accent, nor the accent's soft tint, which fall under 4.5:1 on some themes). */
+.settingslist a.on,
+.settingslist a.on:hover {
+  padding-left: 14px;
+  background: var(--surface-2);
+  color: var(--fg);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .settingslist a.on b {
-  color: var(--accent);
+  font-weight: 600;
+  color: var(--fg);
 }
 
-.settingsmain .sectiontitle {
-  margin: 0 0 12px;
-  font-size: 20px;
+.settingslist a.on small {
+  color: var(--muted);
 }
 
-/* Settings (and Import): every group is a card of its own, its title, help, fields and actions inside,
-   with the same rhythm in each. */
+.settingsmain h2.sectiontitle {
+  margin: 0 0 20px;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Each group a section: a hairline over its heading, its help, fields and actions, and white space
+   before the next. */
 .settingsmain > .panel,
 .settingsmain > section,
-.settingsmain > form.panel {
-  margin-bottom: 14px;
+.settingsmain > form {
+  margin-bottom: 36px;
 }
 
-.settingsmain .panel > .note,
-.page > .panel > .note {
-  max-width: 72ch;
-}
-
-.settingsmain .panel > .fields,
-.settingsmain .panel > form > .fields {
-  margin: 12px 0;
-}
-
-.settingsmain .panel > .actions:last-child,
-.settingsmain .panel > .rows:last-child,
-.settingsmain .panel > .themes:last-child,
-.page > .panel > .actions:last-child {
-  margin-bottom: 0;
-}
-
-.settingsmain .panel > .rows,
-.page > .panel > .rows {
-  margin: 4px 0 0;
-}
-
-.settingsmain .panel .rows li:last-child,
-.page > .panel .rows li:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-/* A card's title sits close to what it heads, the help keeps its distance from what follows. */
-.settingsmain .panel > .ph,
-.page > .panel > .ph {
-  margin-bottom: 10px;
-}
-
-.settingsmain .panel.stack > .ph {
-  margin-bottom: 0;
-}
-
-.settingsmain .panel > .note:not(:last-child) {
-  margin-bottom: 10px;
-}
-
-/* Room between the texts in Settings, which sat on each other: the menu's titles and their lines, the
-   help's lines, the headings and what they head, the checkboxes, a row's name and its detail. */
-.panel.menu.settingslist a > span {
-  gap: 4px;
-}
-
-.panel.menu.settingslist a small {
-  line-height: 1.35;
+.settingsmain .panel > .ph {
+  margin-bottom: 8px;
 }
 
 .settingsmain .note,
@@ -4885,30 +4966,55 @@ button.danger svg.i {
   line-height: 1.5;
 }
 
+.settingsmain .panel > .note {
+  max-width: 72ch;
+  margin: 0 0 14px;
+}
+
+.settingsmain .panel > .note:last-child {
+  margin-bottom: 0;
+}
+
+/* Fields in rows of two or three, their labels level at the top. */
+.settingsmain .fields {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px 20px;
+  margin: 14px 0;
+}
+
+.settingsmain .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+}
+
+.settingsmain .panel > .actions + :is(.note, .warn, .rows, fieldset) {
+  margin-top: 16px;
+}
+
 .settingsmain .panel h3 {
-  margin: 18px 0 6px;
-  font-size: 15px;
+  margin: 24px 0 6px;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
 .settingsmain .panel > h3:first-child {
   margin-top: 0;
 }
 
-.settingsmain fieldset.checks {
-  gap: 10px;
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
+/* Lists in a section: hairline rows, the text taking the room, a badge or a button keeping its size. */
+.settingsmain .panel .rows {
+  margin: 8px 0 0;
 }
 
-.settingsmain .checks legend {
-  margin-bottom: 10px;
-  padding: 0;
-  font-weight: 700;
+.settingsmain .rows li {
+  padding: var(--row-pad) 0;
 }
 
-.settingsmain .checks + :is(.note, .warn) {
-  margin-top: 12px;
+.settingsmain .panel .rows li:last-child {
+  border-bottom: 0;
 }
 
 .settingsmain .rows li > span:not(.sp) {
@@ -4919,26 +5025,98 @@ button.danger svg.i {
   margin: 0;
 }
 
-.settingsmain .panel > .rows + button,
-.settingsmain .panel > .rows + .actions {
-  margin-top: 14px;
+.settingsmain .rows li > span,
+.settingsmain .rows li > div:first-child {
+  min-width: 0;
+  flex: 1;
 }
 
-/* Signing out ends the sign-in card, apart from the passkeys above it. */
+.settingsmain .rows li > .badge,
+.settingsmain .rows li > button,
+.settingsmain .rows li > .actions {
+  flex: none;
+}
+
+.settingsmain .rows li > .actions {
+  margin: 0;
+}
+
+.settingsmain .panel > .rows + button,
+.settingsmain .panel > .rows + .actions {
+  margin-top: 16px;
+}
+
+/* Options: no frame, the legend as a field's label, the boxes a step apart. */
+.settingsmain fieldset.checks {
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.settingsmain .checks legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: var(--fs-label);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.settingsmain .checks + :is(.note, .warn) {
+  margin-top: 12px;
+}
+
+/* A section straight on a page (Import): the same rhythm as in Settings. */
+.page > .panel > .note {
+  max-width: 72ch;
+}
+
+.page > .panel > .actions:last-child {
+  margin-bottom: 0;
+}
+
+.page > .panel > .rows {
+  margin: 4px 0 0;
+}
+
+.page > .panel .rows li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.page > .panel > .ph {
+  margin-bottom: 10px;
+}
+
+/* A field on its own (Garmin's interval) as wide as one of a row of three, not the whole section. */
+.settingsmain .panel > .field {
+  max-width: 320px;
+}
+
+/* A key's form keeps its distance from what follows it in the section. */
+.settingsmain .service-key {
+  margin: 14px 0 16px;
+}
+
+/* Your data: import and gear as rows that lead somewhere. */
+.settingsmain .panel.menu.datalinks {
+  padding: 0;
+}
+
+.panel.menu.datalinks a b {
+  font-weight: 400;
+}
+
+.panel.menu.datalinks a > svg.i {
+  flex: none;
+  color: var(--muted);
+}
+
+/* Signing out ends the sign-in section, apart from the passkeys above it. */
 .actions.signout {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
-}
-
-/* A list that is a card on its own (Your data): its rows reach the card's padding. */
-.panel.rows {
-  margin: 0 0 14px;
-  padding-block: 4px;
-}
-
-.panel.rows li:last-child {
-  border-bottom: 0;
 }
 
 /* A label and its button on one line (a token's name and Create): the button sits on the field. */
@@ -4950,19 +5128,6 @@ button.danger svg.i {
 
 .fields.inline .actions {
   margin: 0;
-}
-
-/* Lists in settings: the text takes the room, a badge or button keeps its size. */
-.settingsmain .rows li > span,
-.settingsmain .rows li > div:first-child {
-  min-width: 0;
-  flex: 1;
-}
-
-.settingsmain .rows li > .badge,
-.settingsmain .rows li > button,
-.settingsmain .rows li > .actions {
-  flex: none;
 }
 
 /* Options in a card: no browser frame, the legend as a small heading. */
@@ -5005,107 +5170,16 @@ button.danger svg.i {
     display: none;
   }
 
-  .page.settings:not(.picked) .settingslist a.on,
-  .page.settings:not(.picked) .settingslist a.on b {
-    color: var(--fg);
+  /* The list alone, as a page: no row is open. */
+  .page.settings:not(.picked) .settingslist a.on {
+    padding-left: 0;
+    background: none;
+    box-shadow: none;
   }
-}
 
-/* The Coach (OS-915), as the app's: a compact report, two examples and a question field that shows. */
-.weekly .weekof {
-  margin: -8px 0 8px;
-}
-
-.weekly .headline {
-  margin: 0 0 4px;
-  font-size: 18px;
-}
-
-.weekly .highlights li {
-  background: var(--surface-2);
-}
-
-.weekly .recommendation {
-  margin: 12px 0 0;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-}
-
-.weekly .recommendation p {
-  margin: 4px 0 0;
-}
-
-.weekly .more {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-top: 10px;
-}
-
-.weekly .more svg.i {
-  width: 20px;
-  height: 20px;
-}
-
-.weekly .quiet {
-  display: block;
-  margin: 8px auto 0;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 13px;
-  text-decoration: underline;
-}
-
-.suggestions {
-  display: grid;
-  gap: 8px;
-}
-
-.suggestions button {
-  border-radius: 12px;
-  border-color: var(--line);
-  text-align: left;
-  font-weight: 400;
-  padding: 12px;
-}
-
-.composer {
-  position: relative;
-  align-items: center;
-}
-
-.composer > svg.i {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 22px;
-  height: 22px;
-  color: var(--accent);
-  pointer-events: none;
-}
-
-.composer textarea {
-  box-sizing: border-box;
-  height: 42px;
-  min-height: 42px;
-  padding: 10px 14px 10px 46px;
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 16px;
-  background: var(--surface);
-  resize: vertical;
-}
-
-.composer > button {
-  box-sizing: border-box;
-  height: 42px;
-  min-height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 0;
-  padding-bottom: 0;
+  .page.settings:not(.picked) .settingslist a.on b {
+    font-weight: 400;
+  }
 }
 
 .popmenu.tip {
@@ -5617,76 +5691,6 @@ h1.greeting {
 
 .goalhead.fixed {
   cursor: default;
-}
-
-.settingslist a.on {
-  background: var(--accent-soft);
-  border-radius: 12px;
-}
-
-/* The Coach (docs/prototypes/web) as wide as the Activities list: on a desktop the weekly report above
-   the conversation, in a card the height of the screen, the suggestions centred in it and the question
-   field held at its foot. */
-.page.coach {
-  max-width: calc(720px + 2 * var(--gutter));
-}
-
-@media (min-width: 1200px) {
-  .coachgrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-
-  .coachgrid > .weekly {
-    margin: 0;
-  }
-
-  .coachgrid > :only-child {
-    grid-column: 1 / -1;
-  }
-
-  .coachgrid > .chat {
-    box-sizing: border-box;
-    min-height: calc(100dvh - 160px);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 20px 24px;
-  }
-
-  .coachgrid > .chat .intro {
-    flex: 1;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    text-align: center;
-  }
-
-  .coachgrid > .chat .suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .coachgrid > .chat .turns {
-    flex: 1;
-  }
-
-  .coachgrid > .chat .composer {
-    position: sticky;
-    bottom: 0;
-    margin-top: auto;
-    padding-top: 8px;
-    background: var(--surface);
-  }
-}
-
-@media (min-width: 1200px) {
-  .coachgrid > .chat .turns:empty {
-    display: none;
-  }
 }
 
 /* "Tell me more": the longer report on an activity, in a dialog. */
