@@ -202,11 +202,12 @@ describe('app skeleton', () => {
       'November 20263 activities · 21 km · 2 h 3 min',
       'October 20269 activities · 98 km · 8 h 20 min',
     ]);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities · 12 since 2026');
-    const run = screen.getByRole('link', { name: /Morning run/ });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities 12 since 2026');
+    // A row per activity from 600 px: its figures in the row of its name.
+    const run = screen.getByRole('link', { name: /Morning run/ }).closest('tr');
     expect(run).toHaveTextContent('6.00 km');
     expect(run).toHaveTextContent('4:52 /km'); // 6 km in 29:10 moving
-    expect(screen.getByRole('link', { name: /Long ride/ })).toHaveTextContent('km/h');
+    expect(screen.getByRole('link', { name: /Long ride/ }).closest('tr')).toHaveTextContent('km/h');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ride' }));
     await waitFor(() => expect(screen.queryByText('Morning run')).not.toBeInTheDocument());
@@ -214,7 +215,7 @@ describe('app skeleton', () => {
     expect(router.state.location.search).toBe('?sport=ride');
     expect(calls).toContain('GET /api/activities?limit=30&sport=ride');
     expect(calls).toContain('GET /api/activities/months?sport=ride');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities · 12 since 2026');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities 12 since 2026');
     expect(screen.getByRole('link', { name: /Long ride/ })).toHaveAttribute(
       'href',
       '/activities/5?sport=ride',

@@ -1,17 +1,10 @@
 /**
  * A run's splits as Strava's (OS-1007, the app's #308 to #310): the training analysis chart (a bar per
- * split, as wide as its distance and taller the faster, in pace blue, the two fastest darker, under the
- * elevation as a see-through grey area, the average dashed across), its card on the activity's page and
- * the splits' table (Km · Pace · bar · Elev. · HR).
+ * split, as wide as its distance and taller the faster, in a neutral grey with the two fastest, or the
+ * one picked, in the accent, over the elevation as an area, the average dashed across), its card on the
+ * activity's page and the splits' table (Km · Pace · a thin bar · Elev. · HR).
  */
-import {
-  fastestSplits,
-  formatters,
-  splitAt,
-  splitSpeeds,
-  ZONE_SCALES,
-  type ActivityDetail,
-} from '@zankup/core';
+import { fastestSplits, formatters, splitAt, splitSpeeds, type ActivityDetail } from '@zankup/core';
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 
@@ -24,9 +17,9 @@ import './activity.css';
 type Format = ReturnType<typeof formatters>;
 type Split = { distance_m: number; time_s: number | null };
 
-/** The bars' blues, as Strava's: the lighter pace blue, and a darker one for the two fastest splits. */
-const SPLIT_BLUE = ZONE_SCALES.pace[2];
-const SPLIT_FAST = ZONE_SCALES.pace[3];
+/** The bars: a neutral grey, and the accent for what the chart is about (the fastest, or the one picked). */
+const SPLIT_BAR = 'color-mix(in srgb, var(--fg) 25%, transparent)';
+const SPLIT_ON = 'var(--accent)';
 
 /**
  * The training analysis chart. With `axis`, the pace on the left; with `numbers`, each split's number
@@ -151,13 +144,12 @@ export function SplitsChart({
                 {
                   flexGrow: width(s),
                   height: h(speeds[i] ?? 0),
-                  background: fast.has(i) ? SPLIT_FAST : SPLIT_BLUE,
-                  opacity: selected == null || selected === i ? 1 : 0.5,
+                  background: (selected == null ? fast.has(i) : selected === i) ? SPLIT_ON : SPLIT_BAR,
                 } as CSSProperties
               }
             />
           ))}
-          {/* The elevation over the bars, see-through, as Strava's: it greys the bars where it rises. */}
+          {/* The elevation behind the bars, as an area. */}
           {area && (
             <svg
               className="selev"
@@ -222,9 +214,9 @@ export function TrainingAnalysis({
 }
 
 /**
- * The splits as Strava's table: Km (or Mi) · Pace · a thick pace-blue bar that starts a quarter below
- * the slowest split, so the differences show · Elev. · HR. A last, shorter split shows how much of a
- * kilometre (or mile) it was: 0.6.
+ * The splits as Strava's table: Km (or Mi) · Pace · a thin bar as long as its speed against the fastest,
+ * in the text colour, the fastest in the accent and the slowest in grey · Elev. · HR. A last, shorter
+ * split shows how much of a kilometre (or mile) it was: 0.6.
  */
 export function SplitsTable({
   activity,
@@ -239,10 +231,13 @@ export function SplitsTable({
   const splits = activity.splits;
   if (splits.length < 2) return null;
   const speeds = splitSpeeds(splits);
-  const usable = speeds.filter((v) => v > 0);
-  const lo = Math.min(...usable) * 0.75;
-  const hi = Math.max(...usable) || 1;
   const unit = imperial ? 1609.344 : 1000;
+  // A short last split is not the slowest: only the whole ones count.
+  const whole = speeds.map((v, i) => ((splits[i]?.distance_m ?? 0) >= unit * 0.95 && v > 0 ? v : null));
+  const usable = whole.filter((v): v is number => v != null);
+  const hi = Math.max(0, ...speeds) || 1;
+  const slowest = usable.length > 1 ? whole.indexOf(Math.min(...usable)) : -1;
+  const fastest = speeds.indexOf(Math.max(...speeds));
   return (
     <section className="panel">
       <CardTitle>{t('activity.splits')}</CardTitle>
@@ -268,10 +263,8 @@ export function SplitsTable({
                 <td>{v ? format.speedFor(v, pace).split(' ')[0] : '–'}</td>
                 <td className="sbarcell" aria-hidden="true">
                   <i
-                    style={{
-                      width: `${Math.max(4, ((v - lo) / (hi - lo || 1)) * 100)}%`,
-                      background: SPLIT_FAST,
-                    }}
+                    className={i === fastest ? 'fast' : i === slowest ? 'slow' : undefined}
+                    style={{ width: `${Math.max(2, (v / hi) * 100)}%` }}
                   />
                 </td>
                 <td>
@@ -285,6 +278,7 @@ export function SplitsTable({
           })}
         </tbody>
       </table>
+      <p className="note splitskey">{t('detail.splitsKey')}</p>
     </section>
   );
 }
