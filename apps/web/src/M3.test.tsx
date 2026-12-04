@@ -349,7 +349,7 @@ describe('phase 3 screens', () => {
     });
   });
 
-  it('calendar: bubbles per activity, form per day and the week totals', async () => {
+  it('calendar: each activity as its name and time, form per day and the week totals', async () => {
     mockApi(
       route('get', '/api/stats/calendar', () =>
         json(
@@ -381,7 +381,8 @@ describe('phase 3 screens', () => {
       ),
     );
     renderAt('/stats/calendar?month=2026-11');
-    expect(await screen.findByRole('link', { name: 'Tempo · 50:00' })).toHaveAttribute(
+    // The name and the time are grid items: browsers put a space either side of the hidden dot.
+    expect(await screen.findByRole('link', { name: /^Tempo\s*·\s*50:00$/ })).toHaveAttribute(
       'href',
       '/activities/9',
     );
