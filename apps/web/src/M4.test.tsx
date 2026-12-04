@@ -194,7 +194,7 @@ describe('phase 4 screens', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(patches.at(-1)).toEqual({ privacy_zones: [] }));
     await userEvent.click(screen.getByRole('link', { name: /^Your data/ }));
-    expect(await screen.findByRole('link', { name: 'Gear' })).toHaveAttribute('href', '/gear');
+    expect(await screen.findByRole('link', { name: /^Gear/ })).toHaveAttribute('href', '/gear');
     expect(screen.getByRole('button', { name: 'Prepare export' })).toBeInTheDocument();
   });
 
