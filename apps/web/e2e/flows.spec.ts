@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs';
+
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { fakeApi, signIn, word } from './api';
+
+/** The nine themes, from the tokens (read as data: Playwright does not load the package's JSON). */
+const THEMES = Object.keys(
+  (
+    JSON.parse(
+      readFileSync(new URL('../../../packages/core/src/tokens/tokens.json', import.meta.url), 'utf8'),
+    ) as { themes: Record<string, unknown> }
+  ).themes,
+);
+/** Where the boot script reads the chosen theme (THEME_STORAGE_KEY in packages/core). */
+const THEME_STORAGE_KEY = 'zankup-theme';
 
 /** English on desktop, Spanish on a tablet and a phone: the language comes from the browser (OS-223). */
 const lang = (name: string): 'en' | 'es' => (name.endsWith('-es') ? 'es' : 'en');
@@ -320,41 +333,116 @@ test('a theme picked in Settings survives a reload with no flash', async ({ page
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('oled');
 });
 
-test('no serious accessibility problems on the main screens', async ({ page }, info) => {
-  // An axe scan of every main screen takes close to the default 30 s on its own.
-  test.setTimeout(90_000);
-  await page.goto('/sign-in');
+/** The screens axe scans: sign-in, then every main screen once signed in. */
+const SCANNED = [
+  '/',
+  '/activities',
+  '/activities/7',
+  '/goals',
+  '/estimates',
+  '/notifications',
+  '/search',
+  '/stats',
+  '/stats/calendar',
+  '/routes',
+  '/segments',
+  '/profile',
+  '/settings',
+  '/settings/general',
+  '/settings/account',
+  '/sync',
+  '/settings/import',
+  '/gear',
+  '/review/month/2026-11',
+  '/s/demo',
+];
+
+/** A contrast failure's colours and ratio, as axe measured them, so a report needs no rerun. */
+function figures(node: { any: { data?: unknown }[] }): string {
+  const data = node.any[0]?.data as
+    | { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string }
+    | undefined;
+  if (!data?.contrastRatio) return '';
+  return ` (${data.fgColor} on ${data.bgColor}: ${data.contrastRatio} < ${data.expectedContrastRatio})`;
+}
+
+/**
+ * Contrast failures found when the theme scan was added, on screens blocks 3, 5 and 6 of
+ * docs/web-redesign.md are rewriting: left to those blocks, not fixed here. The scan still fails on any
+ * other problem. Take an entry out once its screen no longer shows it.
+ * - The selected settings section: --muted on --accent-soft (ocean 4.19, sunset 4.45) and Strava's
+ *   --accent on --accent-soft (3.16). Block 6.
+ * - White on Strava's orange, which the tokens allow at 3:1 for bold and large text (packages/core's
+ *   contrast test) but axe measures as body text: the Goals button (block 3), the Stats period chip
+ *   and the month review's link (block 5).
+ */
+const KNOWN: readonly string[] = [
+  ...(['ocean', 'sunset'] as const).flatMap((theme) => [
+    `${theme} /settings: color-contrast on a[href$="general"] > span > small`,
+    `${theme} /settings/general: color-contrast on .active > span > small`,
+    `${theme} /settings/account: color-contrast on .active > span > small`,
+  ]),
+  'strava /settings: color-contrast on a[href$="general"] > span > b',
+  'strava /settings/general: color-contrast on .active > span > b',
+  'strava /settings/account: color-contrast on .active > span > b',
+  ...(['strava', 'stravaDark'] as const).flatMap((theme) => [
+    `${theme} /goals: color-contrast on .primary > span[aria-hidden="true"]`,
+    `${theme} /stats: color-contrast on .chip[role="radio"]:nth-child(3)`,
+    `${theme} /review/month/2026-11: color-contrast on a[href="/review/month/2026-11"]`,
+  ]),
+];
+
+async function scanScreens(page: Page, language: 'en' | 'es', theme?: string): Promise<void> {
+  const tag = theme ? `${theme} ` : '';
+  const serious: string[] = [];
   const scan = async (where: string) => {
+    if (theme) await expect(page.locator('html'), where).toHaveAttribute('data-theme', theme);
     const result = await new AxeBuilder({ page }).analyze();
-    const serious = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(serious.map((v) => `${where}: ${v.id} (${v.nodes.length})`)).toEqual([]);
+    serious.push(
+      ...result.violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .flatMap((v) =>
+          v.nodes.map((node) => `${tag}${where}: ${v.id} on ${node.target.join(' ')}${figures(node)}`),
+        ),
+    );
   };
+  await page.goto('/sign-in');
   await scan('sign-in');
-  await signIn(page, lang(info.project.name));
-  for (const path of [
-    '/',
-    '/activities',
-    '/activities/7',
-    '/goals',
-    '/estimates',
-    '/notifications',
-    '/search',
-    '/stats',
-    '/stats/calendar',
-    '/routes',
-    '/segments',
-    '/profile',
-    '/settings',
-    '/settings/general',
-    '/settings/account',
-    '/sync',
-    '/settings/import',
-    '/gear',
-    '/review/month/2026-11',
-    '/s/demo',
-  ]) {
+  await signIn(page, language);
+  for (const path of SCANNED) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await scan(path);
+  }
+  // Every screen's problems at once, rather than only the first screen's.
+  expect(serious.filter((problem) => !KNOWN.some((known) => problem.startsWith(`${known} (`)))).toEqual([]);
+}
+
+test('no serious accessibility problems on the main screens', async ({ page }, info) => {
+  // An axe scan of every main screen takes close to the default 30 s on its own.
+  test.setTimeout(90_000);
+  await scanScreens(page, lang(info.project.name));
+});
+
+/**
+ * The same scan with each of the nine themes applied (docs/web-redesign.md, block 7), as the stored
+ * choice the boot script reads before the first paint. On the desktop project only: the screens' markup
+ * is the same at every size, and nine full scans on three projects would take too long.
+ */
+test.describe('no serious accessibility problems on any theme', () => {
+  for (const theme of THEMES) {
+    test(theme, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop-en', 'the themes are scanned on the desktop only');
+      // A full scan, as above, with room for the other projects' tests running beside it.
+      test.setTimeout(150_000);
+      // The account's saved theme too, or the app would take it back to "system" once signed in.
+      await page.unrouteAll();
+      await fakeApi(page, { theme });
+      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+        THEME_STORAGE_KEY,
+        theme,
+      ] as const);
+      await scanScreens(page, lang(info.project.name), theme);
+    });
   }
 });
