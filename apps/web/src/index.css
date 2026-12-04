@@ -1030,20 +1030,6 @@ a.stepbtn:hover {
   color: var(--muted);
 }
 
-/* The year's figures in a card of their own (You), headed by the year: four figures in a row, no box
-   around each. */
-.yearcard .kpis {
-  margin: 0;
-}
-
-.yearcard .kpi {
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  gap: 2px;
-}
-
 .ph {
   display: flex;
   flex-wrap: wrap;
@@ -1415,40 +1401,6 @@ input[type='checkbox']:disabled {
   margin: 0 0 4px;
 }
 
-.phead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 8px;
-}
-
-.phead h1 {
-  margin: 0;
-  font-size: 22px;
-}
-
-.phead .note {
-  margin: 2px 0 6px;
-}
-
-.avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 700;
-  font-size: 22px;
-  flex: none;
-}
-
-img.avatar {
-  object-fit: cover;
-}
-
 .tabs {
   display: flex;
   gap: 4px;
@@ -1472,51 +1424,6 @@ img.avatar {
   color: var(--fg);
   border-bottom-color: var(--accent);
   font-weight: 600;
-}
-
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 0 14px;
-}
-
-.grid2 .panel th,
-.grid2 .panel td {
-  white-space: normal;
-}
-
-.pairs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.pairs dt {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pairs dd {
-  margin: 0;
-  font-weight: 650;
-}
-
-.cell-sport {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cell-sport .sp {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.cell-sport .sp svg.i {
-  width: 15px;
-  height: 15px;
 }
 
 /* Sync (OS-209, OS-226): a sheet with the run's progress, over the page. */
@@ -2205,162 +2112,6 @@ a.button.block {
   margin: 0;
 }
 
-.estimate h3 {
-  margin: 0 0 4px;
-}
-
-/* Estimates (OS-913): each card a button that opens its history; its name and how much it moved in
-   three months on top, the value, its line, and how it is made. */
-.cards.estimates {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  margin-bottom: 14px;
-}
-
-button.panel.estimate,
-button.panel.estimate:hover:not(:disabled) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  text-align: left;
-  font-weight: 400;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 14px 16px;
-  min-width: 0;
-}
-
-button.panel.estimate:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-}
-
-button.panel.estimate.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-/* The name, then how much it moved: always one under the other, so every value sits at one height. */
-.estimate .ehead {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
-  min-width: 0;
-}
-
-.estimate .ename {
-  font-weight: 650;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.estimate .big {
-  margin: 0;
-}
-
-.estimate .trend.compact {
-  margin: 2px -2px 0;
-}
-
-.estimate .note {
-  margin: 0;
-}
-
-/* How much an estimate moved: green when it is good news, the sport's orange when it is not. */
-.delta {
-  flex: none;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--muted);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.delta.good {
-  background: color-mix(in srgb, var(--form-positive) 16%, var(--surface));
-  color: color-mix(in srgb, var(--form-positive) 70%, var(--fg));
-}
-
-.delta.bad {
-  background: color-mix(in srgb, var(--run) 12%, var(--surface));
-  color: color-mix(in srgb, var(--run) 75%, var(--fg));
-}
-
-.estimatedetail .ph h2 {
-  flex: 1;
-}
-
-.estimatedetail > .note {
-  margin: 8px 0 0;
-}
-
-/* Race predictions: one row per distance (time, pace, change), the picked one's history below. */
-.racelist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 10px;
-}
-
-.racelist button,
-.racelist button:hover:not(:disabled) {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 2px 8px;
-  text-align: left;
-  font-weight: 400;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.racelist button:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-}
-
-.racelist button.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-}
-
-.racelist .rname {
-  font-size: 13px;
-  color: var(--muted);
-  grid-column: 1 / -1;
-}
-
-.racelist .rtime {
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.racelist .rpace {
-  margin: 0;
-  text-align: right;
-}
-
-.racelist .delta {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-top: 4px;
-}
-
-.predictions .charttitle {
-  font-size: 14px;
-  margin: 18px 0 4px;
-}
-
 .goalform {
   align-items: end;
 }
@@ -2596,57 +2347,6 @@ button.panel.estimate.on {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-/* Your routes and segments: one card, each row a link from edge to edge, its icon, text and route
-   (or arrow) centred on one line however long the name. */
-.linkrows li {
-  padding: 0;
-}
-
-.linkrows .routerow {
-  flex: 1;
-  gap: 12px;
-  padding: 12px 0;
-}
-
-.linkrows .rtext {
-  flex: 1;
-  gap: 2px;
-}
-
-.linkrows .rtext b {
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-@media (max-width: 599px) {
-  .linkrows .routerow > .thumb {
-    width: 72px;
-    height: 52px;
-  }
-}
-
-.linkrows .rtext .note {
-  margin: 0;
-}
-
-.linkrows .routerow > .sp,
-.linkrows .routerow > .thumb,
-.linkrows .routerow > svg.i {
-  flex: none;
-}
-
-.linkrows .routerow > svg.i {
-  color: var(--muted);
-}
-
-.linkrows .routerow:hover b {
-  color: var(--accent);
 }
 
 .savesegment {
@@ -3368,131 +3068,13 @@ a.button {
   border-radius: 8px;
 }
 
-.gearlist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  /* Side by side where there is room, now that every screen is as wide as the others. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: 10px;
-}
-
-.gearlist > li {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* A gear card: name and Edit, the mileage, its bar and the details, each a step apart. */
-.gearlist > li > .ph {
-  margin: 0;
-}
-
-.gearlist > li > .gearkm,
-.gearlist > li > .note,
-.gearlist > li > .warn {
-  margin: 0;
-}
-
-.gearlist > li > .gearbar {
-  margin: 2px 0 4px;
-}
-
-.gearlist > li.retired {
-  opacity: 0.7;
-}
-
-.gearlist > li.over {
-  border-color: var(--warn, var(--accent));
-}
-
-.gearlist h2 .badge {
-  margin-left: 8px;
-}
-
-.gearkm {
-  font-size: 18px;
-  margin: 4px 0 8px;
-}
-
-.gearbar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.gearbar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.over .gearbar i {
-  background: var(--warn, var(--accent));
-}
-
-.bullets {
-  padding-left: 18px;
-}
-
-.imports progress,
 .panel progress {
   width: 100%;
   accent-color: var(--accent);
 }
 
-.imports details {
-  margin-top: 4px;
-  font-size: 13px;
-}
-
-.imports code {
-  word-break: break-all;
-}
-
 .rows.links li a {
   font-weight: 600;
-}
-
-.reviewcards {
-  display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-}
-
-.reviewcard .kpis {
-  margin-bottom: 10px;
-}
-
-/* The period's choice under the title, on the left, as the app's (#289). */
-.review .statshead {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.review .statshead .seg {
-  margin-left: 0;
-}
-
-.review .statshead .seg a {
-  padding: 6px 12px;
-  text-decoration: none;
-  color: var(--fg);
-}
-
-.review .statshead .seg a[aria-current='page'] {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-
-.review nav.actions {
-  justify-content: space-between;
 }
 
 .shared {
@@ -4087,10 +3669,6 @@ input[type='checkbox'] {
 
 .page.coach .titlebar {
   margin-bottom: 34px;
-}
-
-.page.notifications .panel.events {
-  max-width: none;
 }
 
 .titlebar .iconbtn {
@@ -4925,19 +4503,6 @@ button.danger svg.i {
   height: 18px;
 }
 
-/* The habitual gear (OS-910), as on the app: first, ringed in the accent, with its badge. */
-.gearlist > li.habitual {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.badge.good {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: transparent;
-  margin-left: 8px;
-}
-
 .habitualcheck {
   display: flex;
   align-items: flex-start;
@@ -5150,57 +4715,6 @@ button.danger svg.i {
   border-color: var(--fg);
 }
 
-/* Stats (OS-912), as the app's: the period over everything, the cards two by two on a large screen. */
-.periodbar {
-  /* Held at the top while the statistics scroll under it, on the page's background. */
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  margin: 0 calc(-1 * var(--gutter)) 16px;
-  padding: 10px var(--gutter);
-  background: var(--canvas);
-}
-
-.periodbar .chips {
-  margin: 0;
-  padding: 0;
-}
-
-.steppers {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.stepper b {
-  min-width: 84px;
-  text-align: center;
-  text-transform: capitalize;
-}
-
-.stepper .iconbtn {
-  background: transparent;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 0;
-  padding: 0;
-}
-
-.stepper .iconbtn:disabled {
-  opacity: 0.3;
-}
-
 .statgrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
@@ -5211,13 +4725,6 @@ button.danger svg.i {
 
 .statgrid > .panel {
   margin: 0;
-}
-
-.cardtotal {
-  text-align: right;
-  font-size: 17px;
-  font-weight: 700;
-  margin: -4px 0 6px;
 }
 
 .menuwrap {
@@ -5464,11 +4971,6 @@ button.danger svg.i {
   font-size: 13px;
 }
 
-.pairs dd.masked {
-  letter-spacing: 2px;
-  color: var(--muted);
-}
-
 @media (max-width: 1023px) {
   .settingswrap {
     grid-template-columns: minmax(0, 1fr);
@@ -5595,61 +5097,6 @@ button.danger svg.i {
   line-height: 1.45;
 }
 
-/* Notifications (OS-916), as the app's: one row per event, each opening its activity. */
-.panel.events {
-  list-style: none;
-  padding: 0 16px;
-  margin: 0;
-  max-width: 760px;
-}
-
-.panel.events li {
-  border-bottom: 1px solid var(--line);
-}
-
-.panel.events li:last-child {
-  border-bottom: 0;
-}
-
-.panel.events li > a,
-.panel.events li > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.panel.events .eicon {
-  color: var(--accent);
-  display: grid;
-}
-
-.panel.events .eicon.warn {
-  color: var(--zone-5);
-}
-
-.panel.events .etext {
-  flex: 1;
-  display: grid;
-  gap: 2px;
-}
-
-.panel.events small {
-  margin: 0;
-}
-
-.panel.events i {
-  color: var(--muted);
-  font-style: normal;
-  font-size: 20px;
-}
-
-.panel.events a:hover .etext > span {
-  color: var(--accent);
-}
-
 .popmenu button {
   all: unset;
   display: flex;
@@ -5699,112 +5146,6 @@ h1.greeting {
   background: var(--accent);
   color: var(--accent-fg);
   border-color: transparent;
-}
-
-/* Year by year: each year's colour and total, in place of the chart's legend (as the app). */
-.rows.years {
-  margin-top: 4px;
-}
-
-.rows.years li {
-  padding: 6px 0;
-}
-
-.rows.years li > span:first-child {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-}
-
-.rows.years li.on {
-  font-weight: 700;
-}
-
-.rows.years i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-/* Stats' summary against the same period a year before (as the app): figure, change, two bars. */
-.compare {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-}
-
-.compare li {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  column-gap: 8px;
-  row-gap: 4px;
-}
-
-.compare .clabel {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.compare .bar {
-  grid-column: 1 / -1;
-}
-
-.compare .pill {
-  --tone: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 1px 8px;
-  border-radius: 999px;
-  /* The tone towards the text colour, so it reads on its pale background in any theme. */
-  color: color-mix(in srgb, var(--tone) 55%, var(--fg));
-  background: color-mix(in srgb, var(--tone) 15%, transparent);
-}
-
-.compare .pill.up {
-  --tone: var(--form-positive);
-}
-
-.compare .pill.down {
-  --tone: var(--form-negative);
-}
-
-.compare .bar,
-.comparekey .bar {
-  display: block;
-  height: 7px;
-  border-radius: 4px;
-  min-width: 2px;
-}
-
-.compare .bar.now,
-.comparekey .bar.now {
-  background: var(--accent);
-}
-
-.compare .bar.before,
-.comparekey .bar.before {
-  background: color-mix(in srgb, var(--muted) 45%, transparent);
-}
-
-.comparekey {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin: 12px 0 0;
-}
-
-.comparekey span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.comparekey .bar {
-  display: inline-block;
-  width: 12px;
 }
 
 /* The activity (docs/web-redesign.md): from 600 px the map is a box in the page, under the way back;
@@ -6265,86 +5606,6 @@ h1.greeting {
   cursor: default;
 }
 
-/* You (docs/prototypes/web): on a desktop the profile and the menu in a fixed column on the left, the
-   year and the tables on the right. Tables scroll sideways instead of wrapping inside their cells. */
-.tablescroll {
-  overflow-x: auto;
-}
-
-.page.profile .tablescroll th,
-.page.profile .tablescroll td {
-  white-space: nowrap;
-}
-
-@media (min-width: 1200px) {
-  .page.profile {
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 0 24px;
-    align-items: start;
-  }
-
-  .youside {
-    position: sticky;
-    top: 20px;
-  }
-
-  .youside .phead {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    /* The cards' padding, and its top level with the first card beside it. */
-    padding: 14px 16px;
-    margin-top: 0;
-    margin-bottom: 16px;
-  }
-
-  .youside .phead .actions,
-  .youside .phead .actions button {
-    width: 100%;
-  }
-
-  .youmain > h2:first-child {
-    margin-top: 0;
-  }
-
-  .youmain .kpis {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* Stats (docs/prototypes/web): on a desktop the cards in rows of two of equal height, so there are no
-   holes; an odd one out across. */
-@media (min-width: 1200px) {
-  .page.stats:not(.health) .statgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-  }
-
-  .page.stats:not(.health) .statgrid > .wide,
-  .page.stats:not(.health) .statgrid > :nth-child(odd):has(+ .wide),
-  .page.stats:not(.health) .statgrid > :nth-child(odd):last-child {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Estimates: a page of its own, with room over the cards and a larger section heading. */
-.page.estimates > h1 {
-  font-size: 28px;
-  margin-bottom: 24px;
-}
-
-.page.estimates .cards {
-  margin-bottom: 14px;
-}
-
-.page.estimates .big {
-  font-size: 24px;
-}
-
-.page.estimates .ph h2 {
-  font-size: 20px;
-}
 .settingslist a.on {
   background: var(--accent-soft);
   border-radius: 12px;
@@ -6412,125 +5673,6 @@ h1.greeting {
 @media (min-width: 1200px) {
   .coachgrid > .chat .turns:empty {
     display: none;
-  }
-}
-
-/* The heatmap, full screen: the map fills all of the content area, edge to edge, with the way back
-   to Stats floating at its top left, the sports under it on the left and the routes counted at its foot.
-   The title stays for screen readers only. */
-.main:has(> .page.heatmap) {
-  position: relative;
-}
-
-.main:has(> .page.heatmap) > .crumbrow {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  left: 12px;
-  z-index: 3;
-  width: auto;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
-.main:has(> .page.heatmap) > .crumbrow .crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 34px;
-  padding: 0 12px 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.page.heatmap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  max-width: none;
-  padding: 0;
-}
-
-.page.heatmap .titlebar {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.heatwrap {
-  position: relative;
-  flex: 1;
-  min-height: 420px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-
-.heatwrap .map {
-  margin: 0;
-  border-radius: 0;
-  border: 0;
-}
-
-.heatwrap > .note {
-  padding: 108px 24px 24px;
-}
-
-/* The sports on the left, under the way back, as the app's (#290). */
-.heatwrap .heatchips {
-  position: absolute;
-  top: calc(58px + env(safe-area-inset-top, 0px));
-  left: 0;
-  right: 0;
-  margin: 0;
-  padding: 0 12px;
-  justify-content: flex-start;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.heatwrap .heatchips .chip {
-  pointer-events: auto;
-}
-
-.heatwrap .heatcount {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-weight: 600;
-  z-index: 2;
-  white-space: nowrap;
-}
-
-/* The map's zoom under the sports. */
-.heatwrap .maplibregl-ctrl-top-right {
-  top: 52px;
-}
-
-/* Narrow: the sports go under the way back, so they do not meet. */
-@media (max-width: 767px) {
-  .heatwrap .heatchips {
-    top: 58px;
-    justify-content: flex-start;
-  }
-
-  .heatwrap .maplibregl-ctrl-top-right {
-    top: 98px;
   }
 }
 

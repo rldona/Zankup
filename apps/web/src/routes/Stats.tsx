@@ -27,9 +27,12 @@ import { usePrefs } from '../prefs';
 import { CurveChart, EfficiencyChart, FitnessChart, VolumeChart } from '../stats/charts';
 import { effortName } from '../stats/format';
 import { MaterialIcon } from '../MaterialIcon';
-import { CardTitle, Menu } from '../ui';
+import { InfoTip, Menu } from '../ui';
+import { TableScroll } from '../stats/parts';
 import { useResolvedTheme } from '../theme';
 import '../stats/stats.css';
+
+const MINUS = '\u2212';
 
 const MODES = ['last12', 'year', 'month', 'all'] as const;
 type Mode = (typeof MODES)[number];
@@ -104,9 +107,47 @@ export function Stats() {
   const [reviews, setReviews] = useState(false);
 
   return (
-    <section className="page stats">
+    <section className="page you stats">
+      {/* The title, then the period and the ways to the reviews, the calendar and the heatmap. */}
       <div className="titlebar">
         <h1>{t('nav.stats')}</h1>
+        <div className="periodbar">
+          <div className="seg" role="radiogroup" aria-label={t('stats.period')}>
+            {MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={shown.mode === m}
+                onClick={() => choose(m)}
+              >
+                {t(`stats.mode.${m}`)}
+              </button>
+            ))}
+          </div>
+          {shown.mode === 'year' && (
+            <Stepper
+              label={String(shown.year)}
+              back={shown.year > first ? () => go(String(shown.year - 1)) : null}
+              forward={shown.year < today.getFullYear() ? () => go(String(shown.year + 1)) : null}
+            />
+          )}
+          {shown.mode === 'month' && (
+            <div className="steppers">
+              <Stepper
+                label={monthLabel(shown.from)}
+                back={shown.from > first * 12 ? () => months(shown.from - 1, shown.to) : null}
+                forward={shown.from < shown.to ? () => months(shown.from + 1, shown.to) : null}
+              />
+              <span className="note">–</span>
+              <Stepper
+                label={monthLabel(shown.to)}
+                back={shown.to > shown.from ? () => months(shown.from, shown.to - 1) : null}
+                forward={shown.to < now ? () => months(shown.from, shown.to + 1) : null}
+              />
+            </div>
+          )}
+        </div>
         <div className="menuwrap">
           <button
             type="button"
@@ -125,8 +166,7 @@ export function Stats() {
             </nav>
           )}
         </div>
-        {/* The calendar and the heatmap: icons on a phone, labelled buttons from 600 px
-            (docs/prototypes/web). */}
+        {/* The calendar and the heatmap: icons on a phone, labelled buttons from 600 px. */}
         <Link
           to="/stats/calendar"
           className="iconbtn labelled"
@@ -146,72 +186,39 @@ export function Stats() {
           <span aria-hidden="true">{t('stats.heatmap')}</span>
         </Link>
       </div>
-      <div className="periodbar">
-        <div className="chips" role="radiogroup" aria-label={t('stats.period')}>
-          {MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              className="chip"
-              role="radio"
-              aria-checked={shown.mode === m}
-              onClick={() => choose(m)}
-            >
-              {t(`stats.mode.${m}`)}
-            </button>
-          ))}
-        </div>
-        {shown.mode === 'year' && (
-          <Stepper
-            label={String(shown.year)}
-            back={shown.year > first ? () => go(String(shown.year - 1)) : null}
-            forward={shown.year < today.getFullYear() ? () => go(String(shown.year + 1)) : null}
-          />
-        )}
-        {shown.mode === 'month' && (
-          <div className="steppers">
-            <Stepper
-              label={monthLabel(shown.from)}
-              back={shown.from > first * 12 ? () => months(shown.from - 1, shown.to) : null}
-              forward={shown.from < shown.to ? () => months(shown.from + 1, shown.to) : null}
-            />
-            <span className="note">–</span>
-            <Stepper
-              label={monthLabel(shown.to)}
-              back={shown.to > shown.from ? () => months(shown.from, shown.to - 1) : null}
-              forward={shown.to < now ? () => months(shown.from, shown.to + 1) : null}
-            />
-          </div>
-        )}
-      </div>
       {engine.data?.running && (
         <p className="offline" role="status">
           {t('stats.recomputing', { done: engine.data.done, total: engine.data.total })}
         </p>
       )}
 
-      {/* Only what follows the period (#318), the summary first (#314): the period's figures against the
-          year before, then its charts, aerobic efficiency right under volume (#287), and its bests. Each
-          keeps the last period on screen while the next one loads, so its chart slides (OS-1012). */}
-      <div className="statgrid">
-        <Summary range={range} format={format} />
-        <FitnessSection range={range} theme={theme} />
-        <Volume range={range} unit={period.unit} theme={theme} format={format} />
-        <Efficiency range={range} theme={theme} />
-        <Curves range={range} theme={theme} format={format} />
-        <PeriodBests range={range} unit={format.unit} />
+      {/* Only what follows the period (#318): from 1200 px the summary, its bests and the way on to the
+          rest on the left, the charts on the right; the summary first under that (#314). Each keeps the
+          last period on screen while the next one loads, so its chart slides (OS-1012). */}
+      <div className="statcols">
+        <div className="statmain">
+          <Summary range={range} format={format} />
+          <PeriodBests range={range} unit={format.unit} />
+          <section>
+            <h2>{t('stats.links')}</h2>
+            <Menu
+              label={t('stats.links')}
+              items={[
+                { to: '/routes', icon: 'route', label: t('stats.routes') },
+                { to: '/segments', icon: 'timeline', label: t('stats.segments') },
+                // Every year against the others: whole years, so not under the period's filter.
+                { to: '/stats/years', icon: 'show_chart', label: t('stats.progress') },
+              ]}
+            />
+          </section>
+        </div>
+        <div className="statside">
+          <FitnessSection range={range} theme={theme} />
+          <Volume range={range} unit={period.unit} theme={theme} format={format} />
+          <Efficiency range={range} theme={theme} />
+          <Curves range={range} theme={theme} format={format} />
+        </div>
       </div>
-
-      <h2>{t('stats.links')}</h2>
-      <Menu
-        label={t('stats.links')}
-        items={[
-          { to: '/routes', icon: 'route', label: t('stats.routes') },
-          { to: '/segments', icon: 'timeline', label: t('stats.segments') },
-          // Every year against the others: whole years, so not under the period's filter.
-          { to: '/stats/years', icon: 'show_chart', label: t('stats.progress') },
-        ]}
-      />
     </section>
   );
 }
@@ -262,54 +269,77 @@ function Summary({
   if (!summary.data) return null;
   const { current, previous } = summary.data;
   const labels = comparisonLabels(range, locale, t); // null for All: nothing to compare with
-  const rows: [string, string, number, number][] = [
-    [t('feed.title'), current.count.toLocaleString(locale), current.count, previous.count],
-    [t('feed.stat.distance'), format.distance(current.distance_m), current.distance_m, previous.distance_m],
-    [t('feed.stat.time'), formatHoursMinutes(current.moving_s), current.moving_s, previous.moving_s],
-    [t('feed.stat.ascent'), format.elevation(current.ascent_m), current.ascent_m, previous.ascent_m],
-    [t('home.load'), Math.round(current.load).toLocaleString(locale), current.load, previous.load],
+  const count = (n: number) => n.toLocaleString(locale);
+  const load = (n: number) => Math.round(n).toLocaleString(locale);
+  const rows: [string, (n: number) => string, number, number][] = [
+    [t('feed.title'), count, current.count, previous.count],
+    [t('feed.stat.distance'), format.distance, current.distance_m, previous.distance_m],
+    [t('feed.stat.time'), formatHoursMinutes, current.moving_s, previous.moving_s],
+    [t('feed.stat.ascent'), format.elevation, current.ascent_m, previous.ascent_m],
+    [t('home.load'), load, current.load, previous.load],
   ];
   return (
-    <section className="panel">
-      <CardTitle info={t('stats.summaryNote')}>{t('stats.summaryTitle')}</CardTitle>
-      {/* Each figure against the same period a year before, as the app: last year's bar, then this period's. */}
-      <ul className="compare num">
-        {rows.map(([label, value, now, before]) => {
-          const { percent, now: mine, before: theirs } = compare(now, before);
-          const tone = percent == null || percent === 0 ? '' : percent > 0 ? ' up' : ' down';
-          return (
-            <li key={label}>
-              <span className="clabel">{label}</span>
-              <b>{value}</b>
-              {labels && percent ? ( // no pill when nothing changed
-                <span className={`pill${tone}`}>
-                  {t('stats.change', { sign: percent > 0 ? '+' : '', percent })}
-                </span>
-              ) : null}
+    <section>
+      <div className="hhead">
+        <h2>{t('stats.summaryTitle')}</h2>
+        <InfoTip text={t('stats.summaryNote')} />
+      </div>
+      {/* Each figure against the same period a year before, as the app: the year before in the muted
+          colour, then this period's, then the change with its sign. */}
+      <TableScroll label={t('stats.summaryTitle')}>
+        <table>
+          <thead>
+            <tr>
+              <td />
               {labels && (
-                <>
-                  <i className="bar before" style={{ width: `${theirs * 100}%` }} />
-                  <i className="bar now" style={{ width: `${mine * 100}%` }} />
-                </>
+                <th scope="col" className="num">
+                  {labels[0]}
+                </th>
               )}
-            </li>
-          );
-        })}
-      </ul>
-      {labels && (
-        <p className="comparekey note">
-          <span>
-            <i className="bar before" /> {labels[0]}
-          </span>
-          <span>
-            <i className="bar now" /> {labels[1]}
-          </span>
-        </p>
-      )}
+              <th scope="col" className="num">
+                {labels ? labels[1] : t('stats.period')}
+              </th>
+              {labels && (
+                <th scope="col" className="num">
+                  {t('stats.changeCol')}
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, show, now, before]) => {
+              const { percent } = compare(now, before);
+              const tone = percent == null || percent === 0 ? '' : percent > 0 ? ' good' : ' bad';
+              return (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  {labels && <td className="num muted">{show(before)}</td>}
+                  <td className="num">
+                    <b>{show(now)}</b>
+                  </td>
+                  {labels && (
+                    <td className="num">
+                      {percent ? ( // nothing when nothing changed
+                        <span className={`delta${tone}`}>
+                          {t('stats.change', { sign: percent > 0 ? '+' : MINUS, percent: Math.abs(percent) })}
+                        </span>
+                      ) : null}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
     </section>
   );
 }
 
+/**
+ * Fitness and fatigue as two lines (fitness neutral, fatigue in the accent); form, the freshness, as
+ * figures under them instead of bars in the chart (docs/web-redesign.md, open decision).
+ */
 function FitnessSection({
   range,
   theme,
@@ -319,10 +349,41 @@ function FitnessSection({
 }) {
   const fitness = useQuery({ ...fitnessQuery(api, range), placeholderData: keepPreviousData });
   const days: FitnessDay[] = fitness.data ?? [];
+  const last = days.at(-1);
+  const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(Math.round(n))}`;
   return (
-    <section className="panel">
-      <CardTitle info={t('stats.fitnessNote')}>{t('stats.fitness')}</CardTitle>
-      {days.length ? <FitnessChart days={days} theme={theme} /> : <p className="note">{t('stats.empty')}</p>}
+    <section>
+      <div className="hhead">
+        <h2>{t('stats.fitness')}</h2>
+        <InfoTip text={t('stats.fitnessNote')} />
+      </div>
+      {days.length && last ? (
+        <>
+          <FitnessChart days={days} theme={theme} />
+          <dl className="figline">
+            <div>
+              <dt>
+                <i className="key" aria-hidden="true" />
+                {t('stats.ctl')}
+              </dt>
+              <dd>{Math.round(last.ctl)}</dd>
+            </div>
+            <div>
+              <dt>
+                <i className="key accent" aria-hidden="true" />
+                {t('stats.atl')}
+              </dt>
+              <dd>{Math.round(last.atl)}</dd>
+            </div>
+            <div>
+              <dt>{t('stats.tsb')}</dt>
+              <dd>{signed(last.tsb)}</dd>
+            </div>
+          </dl>
+        </>
+      ) : (
+        <p className="note">{t('stats.empty')}</p>
+      )}
     </section>
   );
 }
@@ -345,29 +406,31 @@ function Volume({
     0,
   );
   return (
-    <section className="panel">
-      {/* As on the app: the choice on the title's line, the period's total on the right above the chart. */}
-      <CardTitle
-        right={
-          <div className="seg" role="group" aria-label={t('stats.volume')}>
-            <button type="button" aria-pressed={metric === 'time'} onClick={() => setMetric('time')}>
-              {t('stats.hours')}
-            </button>
-            <button type="button" aria-pressed={metric === 'distance'} onClick={() => setMetric('distance')}>
-              {t('stats.distanceUnit')}
-            </button>
-          </div>
-        }
-      >
-        {t('stats.volume')}
-      </CardTitle>
+    <section>
+      {/* The period's total beside the title, the choice on the right. */}
+      <div className="hhead">
+        <h2>
+          {t('stats.volume')}
+          {volume.data && volume.data.length > 0 && (
+            <>
+              {' · '}
+              {metric === 'time'
+                ? formatHoursMinutes(total)
+                : `${Math.round(total / (format.unit === 'km' ? 1000 : 1609.344)).toLocaleString(locale)} ${format.unit}`}
+            </>
+          )}
+        </h2>
+        <div className="seg" role="group" aria-label={t('stats.volume')}>
+          <button type="button" aria-pressed={metric === 'time'} onClick={() => setMetric('time')}>
+            {t('stats.hours')}
+          </button>
+          <button type="button" aria-pressed={metric === 'distance'} onClick={() => setMetric('distance')}>
+            {t('stats.distanceUnit')}
+          </button>
+        </div>
+      </div>
       {volume.data && volume.data.length > 0 && (
         <>
-          <p className="cardtotal num">
-            {metric === 'time'
-              ? formatHoursMinutes(total)
-              : `${Math.round(total / (format.unit === 'km' ? 1000 : 1609.344)).toLocaleString(locale)} ${format.unit}`}
-          </p>
           <VolumeChart
             buckets={volume.data}
             metric={metric}
@@ -403,8 +466,8 @@ function Curves({
   });
   const show = (v: number) => (kind === 'power' ? `${Math.round(v)} W` : format.pace(v));
   return (
-    <section className="panel">
-      <div className="ph">
+    <section>
+      <div className="hhead">
         <h2>{t('stats.curves')}</h2>
         <div className="seg" role="group" aria-label={t('stats.curves')}>
           <button type="button" aria-pressed={kind === 'power'} onClick={() => setKind('power')}>
@@ -416,13 +479,7 @@ function Curves({
         </div>
       </div>
       {period.data && all.data && (
-        <CurveChart
-          period={period.data}
-          allTime={all.data}
-          theme={theme}
-          format={show}
-          colour={kind === 'power' ? 'var(--ride)' : 'var(--run)'}
-        />
+        <CurveChart period={period.data} allTime={all.data} theme={theme} format={show} />
       )}
     </section>
   );
@@ -444,28 +501,44 @@ function PeriodBests({ range, unit }: { range: { from: string; to: string }; uni
       year: 'numeric',
     });
   return (
-    <section className="panel periodbests">
-      <CardTitle>{t('stats.periodBests')}</CardTitle>
+    <section className="periodbests">
+      <h2>{t('stats.periodBests')}</h2>
       {bests.length ? (
-        <ul className="rows">
-          {bests.map((r) => (
-            <li key={r.distance_key}>
-              <Link to={`/progress/bests?key=${encodeURIComponent(r.distance_key)}`}>
-                {effortName(r.distance_key)}
-              </Link>
-              <span className="num">
-                <Link to={`/activities/${r.activity_id}`}>{formatDuration(r.time_s)}</Link>{' '}
-                <span className="note">{day(r.day)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <TableScroll label={t('stats.periodBests')}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t('feed.stat.distance')}</th>
+                <th scope="col" className="num">
+                  {t('feed.stat.time')}
+                </th>
+                <th scope="col" className="num">
+                  {t('search.date')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {bests.map((r) => (
+                <tr key={r.distance_key}>
+                  <th scope="row">
+                    <Link to={`/progress/bests?key=${encodeURIComponent(r.distance_key)}`}>
+                      {effortName(r.distance_key)}
+                    </Link>
+                  </th>
+                  <td className="num">
+                    <Link to={`/activities/${r.activity_id}`}>{formatDuration(r.time_s)}</Link>
+                  </td>
+                  <td className="num muted">{day(r.day)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       ) : (
         <p className="note">{t('stats.noPeriodBests')}</p>
       )}
-      <Link to="/progress/bests" className="allbests">
+      <Link to="/progress/bests" className="seeall">
         {t('stats.allBests')}
-        <MaterialIcon name="chevron_right" />
       </Link>
     </section>
   );
@@ -486,10 +559,12 @@ function Efficiency({
   const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
   const change = ((mean(last) - mean(first)) / mean(first)) * 100;
   return (
-    <section className="panel">
-      <div className="ph">
+    <section>
+      <div className="hhead">
         <h2>{t('stats.efficiency')}</h2>
-        <span className="num">{`${change > 0 ? '+' : ''}${change.toFixed(1)} %`}</span>
+        <span className={`delta ${change > 0 ? 'good' : change < 0 ? 'bad' : ''}`}>
+          {`${change > 0 ? '+' : change < 0 ? MINUS : ''}${Math.abs(change).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`}
+        </span>
       </div>
       <EfficiencyChart points={points.data} theme={theme} />
       <p className="note">{t('stats.efficiencyNote')}</p>

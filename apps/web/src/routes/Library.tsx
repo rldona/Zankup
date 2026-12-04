@@ -17,6 +17,8 @@ import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { CompareWithStrava } from '../stats/Compare';
 import { CardTitle } from '../ui';
+import { SportDot, TableScroll } from '../stats/parts';
+import '../stats/stats.css';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' });
 const megabytes = (bytes: number) =>
@@ -31,7 +33,10 @@ function gearModel(g: GearOut): string {
   return model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`.trim();
 }
 
-/** Shoes and bikes with their mileage and a warning past the limit. */
+/**
+ * Shoes and bikes as rows between hairlines: the name with its sport's dot and tag, the details, the
+ * mileage against its limit with a thin wear bar, and Edit; the retired ones dimmed.
+ */
 export function Gear() {
   const gear = useQuery(gearQuery(api));
   const prefs = usePrefs();
@@ -45,45 +50,49 @@ export function Gear() {
     ...list.filter((g) => g.retired),
   ];
   return (
-    <section className="page">
-      <h1>{t('gear.title')}</h1>
-      <p className="note">{t('gear.help')}</p>
-      <div className="actions">
+    <section className="page you gear">
+      <div className="titlebar">
+        <h1>{t('gear.title')}</h1>
         <button type="button" className="primary" onClick={() => setEditing('new')}>
           {t('gear.add')}
         </button>
       </div>
+      <p className="note lede">{t('gear.help')}</p>
       {editing && <GearForm gear={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       {gear.data && gear.data.length === 0 && <p className="state">{t('gear.empty')}</p>}
-      <ul className="gearlist">
+      <ul className="gearlist hrows">
         {ordered.map((g) => {
           const share = g.limit_m ? Math.min(1, g.distance_m / g.limit_m) : null;
+          const sport = g.kind === 'bike' ? 'ride' : g.kind === 'shoe' ? 'run' : 'other';
           return (
             <li
               key={g.id}
-              className={
-                g.retired
-                  ? 'retired'
-                  : [g.habitual && 'habitual', g.over_limit && 'over'].filter(Boolean).join(' ') || undefined
-              }
+              className={['hrow', g.retired && 'retired', g.over_limit && 'over'].filter(Boolean).join(' ')}
             >
-              <div className="ph">
+              <div className="hname">
                 <h2>
+                  <SportDot sport={sport} />
                   {g.name}
-                  {g.retired && <span className="badge">{t('gear.retired')}</span>}
-                  {g.habitual && !g.retired && <span className="badge good">{t('gear.habitual')}</span>}
+                  {g.retired && <span className="tag">{t('gear.retired')}</span>}
+                  {g.habitual && !g.retired && <span className="tag">{t('gear.habitual')}</span>}
                 </h2>
-                <button type="button" className="link" onClick={() => setEditing(g)}>
-                  {t('activity.edit')}
-                </button>
+                <small>
+                  {t(`gear.kind.${g.kind as 'shoe' | 'bike' | 'other'}`)}
+                  {g.brand || g.model ? ` · ${gearModel(g)}` : ''} ·{' '}
+                  {t('gear.activities', { count: g.activities })}
+                  {g.last_used ? ` · ${t('gear.lastUsed', { date: date(g.last_used) })}` : ''}
+                  {g.sports.length > 0 &&
+                    ` · ${t('gear.defaultFor', { sports: g.sports.map((s) => t(`sport.${s as 'run'}`)).join(', ') })}`}
+                </small>
+                {g.over_limit && <small className="warn">{t('gear.overLimit')}</small>}
               </div>
-              <p className="num gearkm">
+              <p className="gearkm num">
                 <b>{format.distance(g.distance_m)}</b>
-                {g.limit_m ? ` / ${format.distance(g.limit_m)}` : ''}
+                {g.limit_m ? <span className="note"> / {format.distance(g.limit_m)}</span> : null}
               </p>
-              {share != null && (
+              {share != null ? (
                 <div
-                  className="gearbar"
+                  className="thinbar"
                   role="meter"
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -92,16 +101,12 @@ export function Gear() {
                 >
                   <i style={{ width: `${share * 100}%` }} />
                 </div>
+              ) : (
+                <span className="nobar" />
               )}
-              {g.over_limit && <p className="warn">{t('gear.overLimit')}</p>}
-              <p className="note">
-                {t(`gear.kind.${g.kind as 'shoe' | 'bike' | 'other'}`)}
-                {g.brand || g.model ? ` · ${gearModel(g)}` : ''} ·{' '}
-                {t('gear.activities', { count: g.activities })}
-                {g.last_used ? ` · ${t('gear.lastUsed', { date: date(g.last_used) })}` : ''}
-                {g.sports.length > 0 &&
-                  ` · ${t('gear.defaultFor', { sports: g.sports.map((s) => t(`sport.${s as 'run'}`)).join(', ') })}`}
-              </p>
+              <button type="button" onClick={() => setEditing(g)}>
+                {t('activity.edit')}
+              </button>
             </li>
           );
         })}
@@ -156,7 +161,7 @@ function GearForm({ gear, onDone }: { gear: GearOut | null; onDone: () => void }
     save.mutate({});
   };
   return (
-    <form className="panel stack" onSubmit={submit}>
+    <form className="panel stack gearform" onSubmit={submit}>
       <h2>{gear ? gear.name : t('gear.add')}</h2>
       <div className="fields">
         <label className="field">
@@ -315,40 +320,40 @@ export function Import() {
     },
   });
   return (
-    <section className="page">
-      <h1>{t('import.title')}</h1>
-      <div className="panel">
-        <p className="note">{t('import.help')}</p>
-        <ul className="note bullets">
+    <section className="page you import">
+      <div className="titlebar">
+        <h1>{t('import.title')}</h1>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => input.current?.click()}
+          disabled={upload.isPending}
+        >
+          {t('import.choose')}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          accept=".zip,.fit,.tcx,.gpx,.gz,application/zip"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = '';
+            if (files.length) upload.mutate(files);
+          }}
+        />
+      </div>
+      <div className="lede">
+        <p>{t('import.help')}</p>
+        <ul className="note">
           <li>{t('import.strava')}</li>
           <li>{t('import.garmin')}</li>
           <li>{t('import.files')}</li>
         </ul>
-        <div className="actions">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => input.current?.click()}
-            disabled={upload.isPending}
-          >
-            {t('import.choose')}
-          </button>
-          <input
-            ref={input}
-            type="file"
-            multiple
-            hidden
-            accept=".zip,.fit,.tcx,.gpx,.gz,application/zip"
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])];
-              e.target.value = '';
-              if (files.length) upload.mutate(files);
-            }}
-          />
-        </div>
       </div>
       {progress && (
-        <div className="panel" role="status">
+        <div className="uploading" role="status">
           <p>
             {t('import.uploading', { name: progress.name })} · {megabytes(progress.sent)} /{' '}
             {megabytes(progress.size)}
@@ -361,14 +366,44 @@ export function Import() {
           {t('import.uploadError')}
         </p>
       )}
-      <section className="panel">
-        <CardTitle>{t('import.history')}</CardTitle>
+      <section>
+        <h2>{t('import.history')}</h2>
         {imports.data?.length === 0 && <p className="note">{t('import.none')}</p>}
-        <ul className="rows imports">
-          {imports.data?.map((i) => (
-            <ImportRow key={i.id} item={i} />
-          ))}
-        </ul>
+        {imports.data && imports.data.length > 0 && (
+          <TableScroll label={t('import.history')}>
+            <table className="imports">
+              <thead>
+                <tr>
+                  <th scope="col">{t('import.kind.file')}</th>
+                  <th scope="col">{t('search.date')}</th>
+                  <th scope="col" className="num">
+                    {t('import.size')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('import.created')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('import.merged')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('import.skipped')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('import.failed')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('import.statusCol')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {imports.data.map((i) => (
+                  <ImportRow key={i.id} item={i} />
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        )}
       </section>
       {/* Once a Strava export is in: how close Zankup's metrics are to Strava's (from Stats, #318). */}
       <CompareWithStrava />
@@ -378,21 +413,17 @@ export function Import() {
 
 function ImportRow({ item: i }: { item: ImportOut }) {
   const running = i.status === 'queued' || i.status === 'running';
+  const counted = i.total > 0;
   return (
-    <li>
-      <span>
+    <tr>
+      <th scope="row" className="ifile">
         <b>{i.filename}</b>
         <small className="note">
-          {date(i.created_at)} · {megabytes(i.size)}
-          {i.kind ? ` · ${t(`import.kind.${i.kind as 'strava' | 'archive' | 'file'}`)}` : ''}
-        </small>
-        {running && i.total > 0 && <progress max={i.total} value={i.processed} aria-label={i.filename} />}
-        <small className="note">
-          {t(`import.status.${i.status as 'done'}`)}
-          {i.total > 0 &&
-            ` · ${t('import.counts', { processed: i.processed, total: i.total, created: i.created, merged: i.merged, skipped: i.skipped, failed: i.failed })}`}
+          {i.kind ? t(`import.kind.${i.kind as 'strava' | 'archive' | 'file'}`) : ''}
+          {running && counted && ` · ${i.processed}/${i.total}`}
           {i.photos > 0 && ` · ${t('import.photos', { count: i.photos })}`}
         </small>
+        {running && counted && <progress max={i.total} value={i.processed} aria-label={i.filename} />}
         {i.error && <small className="warn">{i.error}</small>}
         {i.errors.length > 0 && (
           <details>
@@ -406,11 +437,15 @@ function ImportRow({ item: i }: { item: ImportOut }) {
             </ul>
           </details>
         )}
-      </span>
-      <span className={`badge ${i.status === 'done' ? 'success' : i.status === 'error' ? 'error' : ''}`}>
-        {t(`import.status.${i.status as 'done'}`)}
-      </span>
-    </li>
+      </th>
+      <td>{date(i.created_at)}</td>
+      <td className="num">{megabytes(i.size)}</td>
+      <td className="num">{counted ? i.created : '—'}</td>
+      <td className="num">{counted ? i.merged : '—'}</td>
+      <td className="num">{counted ? i.skipped : '—'}</td>
+      <td className="num">{counted ? i.failed : '—'}</td>
+      <td className={`num istatus ${i.status}`}>{t(`import.status.${i.status as 'done'}`)}</td>
+    </tr>
   );
 }
 
