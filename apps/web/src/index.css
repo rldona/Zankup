@@ -5454,13 +5454,23 @@ button.danger svg.i {
   color: var(--muted);
 }
 
-.settingslist a.on {
+/* The open section: shaded and marked by the accent bar, its text in the foreground and muted colours
+   (never the accent, nor the accent's soft tint, which fall under 4.5:1 on some themes). */
+.settingslist a.on,
+.settingslist a.on:hover {
   padding-left: 14px;
+  background: var(--surface-2);
+  color: var(--fg);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .settingslist a.on b {
   font-weight: 600;
+  color: var(--fg);
+}
+
+.settingslist a.on small {
+  color: var(--muted);
 }
 
 .settingsmain h2.sectiontitle {
@@ -5709,6 +5719,7 @@ button.danger svg.i {
   /* The list alone, as a page: no row is open. */
   .page.settings:not(.picked) .settingslist a.on {
     padding-left: 0;
+    background: none;
     box-shadow: none;
   }
 
