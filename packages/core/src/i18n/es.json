@@ -1244,7 +1244,7 @@
   "instance.resendHelp": "Los correos salen por Resend (resend.com): pega aquí su clave de API.",
   "instance.backupTitle": "Copias de seguridad",
   "instance.backupHelp": "Cada día se guarda una copia de la base de datos y de tus archivos en un almacenamiento compatible con S3 (Cloudflare R2, Backblaze, AWS…).",
-  "instance.backupHour": "Hora de la copia diaria",
+  "instance.backupHour": "Hora de la copia de seguridad",
   "instance.keepDays": "Días que se guardan las copias",
   "instance.backup_s3_endpoint": "Endpoint S3",
   "instance.backup_s3_bucket": "Bucket",

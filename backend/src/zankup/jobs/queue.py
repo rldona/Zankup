@@ -21,6 +21,7 @@ from zankup.db.models import Job
 BACKOFF_BASE = timedelta(seconds=30)
 BACKOFF_MAX = timedelta(hours=1)
 STALE_AFTER = timedelta(minutes=15)
+QUEUED_KINDS = "zankup.queued_kinds"
 
 
 def now() -> datetime:
@@ -57,7 +58,11 @@ def enqueue(
         .on_conflict_do_nothing(index_elements=["dedupe_key"])
         .returning(Job.id)
     )
-    return session.scalar(statement)
+    job_id = session.scalar(statement)
+    if job_id is not None:
+        transaction = session.get_nested_transaction() or session.get_transaction()
+        session.info.setdefault(QUEUED_KINDS, {}).setdefault(transaction, set()).add(kind)
+    return job_id
 
 
 def claim(session: Session, worker: str, kinds: list[str] | None = None) -> Job | None:

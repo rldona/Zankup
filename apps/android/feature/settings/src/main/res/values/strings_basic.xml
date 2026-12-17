@@ -116,7 +116,7 @@
     <string name="set_export_until">Available until %1$s.</string>
     <string name="set_backup_title">Backups</string>
     <string name="set_backup_help">Every day a copy of the database and your files goes to S3-compatible storage (Cloudflare R2, Backblaze, AWS…).</string>
-    <string name="set_backup_hour">Hour of the daily backup</string>
+    <string name="set_backup_hour">Backup time</string>
     <string name="set_keep_days">Days backups are kept</string>
     <string name="set_s3_endpoint">S3 endpoint</string>
     <string name="set_s3_bucket">Bucket</string>

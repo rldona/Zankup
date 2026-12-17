@@ -238,7 +238,7 @@ export function AlertSettings() {
 
 const S3_FIELDS = ['backup_s3_endpoint', 'backup_s3_bucket', 'backup_s3_region', 'backup_s3_access_key_id'];
 
-/** Settings › Your data: when the daily backup runs, how many are kept and where they go (S3). */
+/** Settings › Your data: backup time, retention in days and destination (S3). */
 export function BackupSettings() {
   const { get, save } = useInstance();
   const hour = get('backup_hour_utc');

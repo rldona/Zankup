@@ -21,16 +21,17 @@ import time
 import traceback
 from datetime import datetime, timedelta
 
-from sqlalchemy import update
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import event, update
+from sqlalchemy.orm import Session, SessionTransaction, sessionmaker
 
 from zankup.db.models import Job
 from zankup.jobs.handlers import Handler
-from zankup.jobs.queue import claim, complete, fail, now, requeue_stale
+from zankup.jobs.queue import QUEUED_KINDS, claim, complete, fail, now, requeue_stale
 
 log = logging.getLogger("zankup.jobs")
 
 POLL_INTERVAL_S = 2.0
+MAX_IDLE_S = 5.0
 STALE_CHECK_EVERY = timedelta(minutes=5)
 HEARTBEAT_S = 60.0
 LONG_KINDS = frozenset(
@@ -44,6 +45,37 @@ LONG_KINDS = frozenset(
         "export",
     }
 )
+
+
+_workers: set[Worker] = set()
+_workers_lock = threading.Lock()
+
+
+@event.listens_for(Session, "after_commit")
+def _wake_workers(session: Session) -> None:
+    pending = session.info.get(QUEUED_KINDS)
+    if not pending:
+        return
+    savepoint = session.get_nested_transaction()
+    if savepoint is not None:
+        # Only released savepoints contribute jobs to their parent.
+        if kinds := pending.pop(savepoint, None):
+            pending.setdefault(savepoint.parent, set()).update(kinds)
+        return
+    kinds = pending.pop(session.get_transaction(), None)
+    if kinds:
+        with _workers_lock:
+            for worker in _workers:
+                if not kinds.isdisjoint(worker.handlers):
+                    worker.wake_event.set()
+
+
+@event.listens_for(Session, "after_transaction_end")
+def _discard_wakeup(session: Session, transaction: SessionTransaction) -> None:
+    if transaction.parent is None:
+        session.info.pop(QUEUED_KINDS, None)
+    elif transaction.nested:
+        session.info.get(QUEUED_KINDS, {}).pop(transaction, None)
 
 
 class Worker:
@@ -61,6 +93,7 @@ class Worker:
         self.poll_interval_s = poll_interval_s
         self.heartbeat_s = heartbeat_s
         self.stop_event = threading.Event()
+        self.wake_event = threading.Event()
         self._last_stale_check: datetime | None = None
 
     def run_once(self) -> bool:
@@ -127,15 +160,29 @@ class Worker:
 
     def run_forever(self) -> None:
         log.info("Worker started", extra={"worker": self.name, "kinds": sorted(self.handlers)})
+        with _workers_lock:
+            _workers.add(self)
+        try:
+            self._run_loop()
+        finally:
+            with _workers_lock:
+                _workers.discard(self)
+        log.info("Worker stopped", extra={"worker": self.name})
+
+    def _run_loop(self) -> None:
+        delay = self.poll_interval_s
         while not self.stop_event.is_set():
+            # Clear before claiming so a commit during the query can't be missed.
+            self.wake_event.clear()
             try:
                 busy = self.run_once()
             except Exception:
                 log.exception("Worker loop error")
                 busy = False
-            if not busy:
-                self.stop_event.wait(self.poll_interval_s)
-        log.info("Worker stopped", extra={"worker": self.name})
+            if busy or self.stop_event.is_set() or self.wake_event.wait(delay):
+                delay = self.poll_interval_s
+            else:
+                delay = min(delay * 2, MAX_IDLE_S)
 
     def start_thread(self) -> threading.Thread:
         thread = threading.Thread(target=self.run_forever, name=f"zankup-worker-{self.name}", daemon=True)
@@ -144,6 +191,7 @@ class Worker:
 
     def stop(self) -> None:
         self.stop_event.set()
+        self.wake_event.set()
 
 
 def split(handlers: dict[str, Handler]) -> tuple[dict[str, Handler], dict[str, Handler]]:

@@ -156,7 +156,7 @@ private val S3_FIELDS =
         "backup_s3_access_key_id" to R.string.set_s3_access_key_id
     )
 
-/** When the daily backup runs, how many days are kept and where they go (S3), and its secret key. */
+/** Backup time, retention in days, destination (S3) and its secret key. */
 @Composable
 private fun BackupSettings(model: InstanceModel = hiltViewModel()) {
     val state by model.instance.state.collectAsStateWithLifecycle(initialValue = null)

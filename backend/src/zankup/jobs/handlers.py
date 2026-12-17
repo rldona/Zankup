@@ -163,7 +163,7 @@ def sync_google_health(sessions: sessionmaker[Session], store: RawStore, setting
 
 
 def backup(settings: Settings, alert: Sender | None = None) -> Handler:
-    """The daily backup (OS-114). On its last failed attempt it e-mails the owner."""
+    """The scheduled backup (OS-114). On its last failed attempt it e-mails the owner."""
     from zankup.backup import backup_store, run_backup
     from zankup.instance_keys import effective
 
@@ -179,9 +179,9 @@ def backup(settings: Settings, alert: Sender | None = None) -> Handler:
             if job.attempts >= job.max_attempts and alert is not None:
                 try:
                     alert(
-                        "Zankup: the daily backup failed",
-                        f"The daily backup failed {job.attempts} times today and will try again "
-                        f"tomorrow.\n\nError:\n{str(error)[:2000]}",
+                        "Zankup: the scheduled backup failed",
+                        f"The scheduled backup failed after {job.attempts} attempts."
+                        f"\n\nError:\n{str(error)[:2000]}",
                     )
                 except Exception:
                     log.exception("Could not send the backup alert")

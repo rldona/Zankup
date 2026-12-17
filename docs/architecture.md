@@ -85,7 +85,7 @@ flowchart TB
 | **API** | Web service (FastAPI + Uvicorn) | API only: the PWA is on Vercel. HTTPS and domain included |
 | **Scheduled sync** | A scheduler thread in the API queues a `sync_garmin` job every 15 min (`SYNC_INTERVAL_MINUTES`), one per time slot | Not a Railway Cron Job: it would not see the volume with the FIT files. Also by hand with the "Sync" button (`POST /api/sync`) or `python -m zankup.sync` |
 | **Database** | Managed Postgres | Private-network connection. 1 Hz streams go in compressed `jsonb` or `bytea` columns |
-| **Backups** | Bucket `backups` (S3-compatible, Amsterdam) in the same project | Daily `pg_dump` + the original FITs, see "Backups and alerts" below |
+| **Backups** | Bucket `backups` (S3-compatible, Amsterdam) in the same project | Scheduled `pg_dump` + the original FITs, see "Backups and alerts" below |
 | **Original FITs** | Persistent volume mounted at `/data/raw` | A few MB per year (about 50–120 KB per activity). Can be copied elsewhere |
 | **Secrets** | Railway environment variables | `GARMIN_PERSONAL_API_KEY`, `JWT_SECRET`, `VAPID_*`, `FCM_*`, `RESEND_API_KEY` |
 
@@ -99,7 +99,7 @@ flowchart TB
 
 - **Logs:** JSON lines on stdout (`LOG_FORMAT=json` in production), searchable in Railway's log view: every sync, job, import and failure carries its IDs as fields.
 - **Sync alert:** an e-mail through Resend at the **third failed sync in a row**, and another when it works again. A long outage is one e-mail, not one every 15 minutes. `ALERT_EMAIL` sets the recipient; without `RESEND_API_KEY` alerts are only logged.
-- **Daily backup** (a `backup` job queued by the scheduler for `BACKUP_HOUR_UTC`, 03:00 by default): `pg_dump --format=custom` of the whole database to `db/zankup-YYYY-MM-DD.dump` (the last 30 are kept), the original FITs to `raw/` (immutable, so each is uploaded once and kept for good) and `latest.json` with the newest dump and its SHA-256. A backup that fails three times e-mails the owner. Nothing else needs backing up: streams and metrics are in the database or recomputed from the FITs.
+- **Scheduled backup** (a `backup` job at `BACKUP_HOUR_UTC`, 03:00 by default, daily unless `BACKUP_WEEKDAY_UTC` selects a weekday): `pg_dump --format=custom` of the whole database to `db/zankup-YYYY-MM-DD.dump` (30 days by default), the original FITs to `raw/` (immutable, so each is uploaded once and kept for good) and `latest.json` with the newest dump and its SHA-256. A backup that fails three times e-mails the owner. Nothing else needs backing up: streams and metrics are in the database or recomputed from the FITs.
 - **Where:** a Railway bucket in the same project, whose credentials reach the `api` service as variable references (`BACKUP_S3_*` = `${{backups.*}}`). It is a different storage system from the volumes, though the same provider: for copies outside Railway, point `BACKUP_S3_*` at Cloudflare R2 or Backblaze B2. Railway's own volume snapshots need the Pro plan and are not used.
 - **Restore** (tested in CI, and against the production bucket into a fresh database and data folder):
 
@@ -563,6 +563,7 @@ python -m zankup.sync --since 2019-01-01    # or from a given day
 - **Imports run while it downloads**, in a thread of the command, so activities appear in the app as it advances. Progress is in the run (`GET /api/sync`): `window` of `windows`, `listed`, `downloaded`.
 - **Safe to interrupt and run again.** An interrupted run is recorded as `error`, and the next one skips everything already downloaded or imported. Only one sync runs at a time, so the 15-minute sync skips its slots while the load holds the lock.
 - **From the app (OS-226):** Sync → "Load the whole history" (also offered at the end of sign-up) queues the same windowed load as a background job (`POST /api/sync` with `{"history": true}`). Two workers run in the API: one for long jobs (syncs, backups) and one for imports, so activities appear while it downloads; a heartbeat keeps a long job's lock fresh so it is never requeued as stale.
+- **Idle workers:** A local commit wakes matching workers immediately. For jobs queued by another process, idle workers poll after 2, then 4, then at most 5 seconds between checks.
 - **On Railway from a terminal**, run it in the `api` service (it needs the `/data` volume) inside a `tmux` session, so closing the terminal does not stop it: `railway link`, `railway ssh --session history`, then `/app/.venv/bin/python -m zankup.sync --all`. The SSH shell does not load the image's `PATH`, so plain `python` is the system one and cannot find the app. `Ctrl+B` then `D` leaves it running; `railway ssh --session history` comes back to it. A button in the app replaces all this (OS-226).
 
 ## Risks

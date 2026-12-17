@@ -1,7 +1,8 @@
 """Scheduled syncs: one job per slot, pruning, and the sync job running a real (mocked) sync."""
 
+import threading
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -12,9 +13,11 @@ from sqlalchemy.orm import Session, sessionmaker
 from tests.test_sync import garmin_api  # noqa: F401 - fixture serving the scrubbed Garmin page and FITs
 from zankup.db.models import Activity, Job, SyncRun
 from zankup.jobs.handlers import default_handlers
+from zankup.jobs.queue import enqueue
 from zankup.jobs.scheduler import Scheduler
-from zankup.jobs.worker import Worker
+from zankup.jobs.worker import MAX_IDLE_S, Worker, _workers, _workers_lock
 from zankup.storage import LocalRawStore
+from zankup.users import ensure_owner
 
 T0 = datetime(2020, 1, 11, 10, 0, tzinfo=UTC)
 
@@ -117,6 +120,160 @@ def test_a_backup_that_keeps_failing_sends_an_email(sessions: sessionmaker[Sessi
             session.execute(update(Job).values(run_after=T0))
         assert worker.run_once()
         assert len(sent) == (1 if attempt == 2 else 0)  # only on the last attempt
-    assert sent == ["Zankup: the daily backup failed"]
+    assert sent == ["Zankup: the scheduled backup failed"]
     with sessions() as session:
         assert session.scalars(select(Job.status)).one() == "failed"
+
+
+def backup_jobs(sessions: sessionmaker[Session]) -> list[Job]:
+    with sessions() as session:
+        return list(session.scalars(select(Job).where(Job.kind == "backup").order_by(Job.id)))
+
+
+def test_weekly_backup_runs_only_on_its_utc_weekday(sessions: sessionmaker[Session]) -> None:
+    s = Scheduler(sessions, interval=None, owner_email="owner@example.com", backup_hour=3, backup_weekday=0)
+    sunday = datetime(2026, 11, 8, 12, 0, tzinfo=UTC)
+    s.tick(sunday)
+    assert backup_jobs(sessions) == []
+    s.tick(sunday + timedelta(days=1, hours=-10))  # Monday 02:00 UTC: queued, due at 03:00
+    assert [b.run_after for b in backup_jobs(sessions)] == [datetime(2026, 11, 9, 3, 0, tzinfo=UTC)]
+    s.tick(datetime(2026, 11, 9, 20, 0, tzinfo=UTC))  # same Monday: deduplicated
+    s.tick(datetime(2026, 11, 10, 3, 0, tzinfo=UTC))  # Tuesday: nothing
+    assert len(backup_jobs(sessions)) == 1
+    s.tick(datetime(2026, 11, 16, 3, 0, tzinfo=UTC))  # next Monday
+    assert len(backup_jobs(sessions)) == 2
+
+
+def test_weekday_is_evaluated_in_utc_not_local_time(sessions: sessionmaker[Session]) -> None:
+    s = Scheduler(sessions, interval=None, owner_email="owner@example.com", backup_hour=3, backup_weekday=0)
+    plus_two = timezone(timedelta(hours=2))
+    s.tick(datetime(2026, 11, 9, 1, 0, tzinfo=plus_two))  # Sunday 23:00 UTC although Monday locally
+    assert backup_jobs(sessions) == []
+    s.tick(datetime(2026, 11, 9, 5, 0, tzinfo=plus_two))  # Monday 03:00 UTC
+    assert [b.run_after for b in backup_jobs(sessions)] == [datetime(2026, 11, 9, 3, 0, tzinfo=UTC)]
+
+
+def test_backup_without_weekday_stays_daily(sessions: sessionmaker[Session]) -> None:
+    s = Scheduler(sessions, interval=None, owner_email="owner@example.com", backup_hour=3)
+    for day in (8, 9, 10):
+        s.tick(datetime(2026, 11, day, 4, 0, tzinfo=UTC))
+    assert len(backup_jobs(sessions)) == 3
+
+
+def test_backup_weekday_setting_is_validated() -> None:
+    from pydantic import ValidationError
+
+    from zankup.core.config import Settings
+
+    assert Settings(_env_file=None).backup_weekday_utc is None
+    assert Settings(_env_file=None, backup_weekday_utc=6).backup_weekday_utc == 6
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, backup_weekday_utc=7)
+
+
+def idle_worker(sessions: sessionmaker[Session], kinds: tuple[str, ...] = ("backup",)) -> Worker:
+    return Worker(sessions, {kind: (lambda _session, _job: None) for kind in kinds}, poll_interval_s=2.0)
+
+
+def test_idle_worker_backs_off_up_to_the_cap(sessions: sessionmaker[Session]) -> None:
+    class Recording(threading.Event):
+        """Stands in for the sleep: records the delays and stops the worker after a few."""
+
+        def __init__(self, worker: Worker) -> None:
+            super().__init__()
+            self.worker, self.delays = worker, []  # type: ignore[var-annotated]
+
+        def wait(self, timeout: float | None = None) -> bool:
+            self.delays.append(timeout)
+            if len(self.delays) == 5:
+                self.worker.stop_event.set()
+            return False
+
+    worker = idle_worker(sessions)
+    worker.wake_event = recording = Recording(worker)
+    worker.run_forever()  # empty queue: every poll is idle
+    assert recording.delays == [2.0, 4.0, MAX_IDLE_S, MAX_IDLE_S, MAX_IDLE_S]
+
+
+def test_stop_wakes_a_sleeping_worker(sessions: sessionmaker[Session]) -> None:
+    worker = idle_worker(sessions)
+    worker.poll_interval_s = 60  # it would sleep a minute without the wake-up
+    thread = worker.start_thread()
+    worker.stop()
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+
+
+def test_commit_wakes_matching_workers_only(sessions: sessionmaker[Session]) -> None:
+    backups, syncs = idle_worker(sessions, ("backup",)), idle_worker(sessions, ("sync_garmin",))
+    with _workers_lock:
+        _workers.update({backups, syncs})
+    try:
+        with sessions.begin() as session:
+            user_id = ensure_owner(session, "owner@example.com").id
+            enqueue(session, "backup", user_id=user_id, dedupe_key="wake:1")
+            assert not backups.wake_event.is_set()  # not visible until commit
+        assert backups.wake_event.is_set()
+        assert not syncs.wake_event.is_set()
+    finally:
+        with _workers_lock:
+            _workers.difference_update({backups, syncs})
+
+
+@pytest.mark.parametrize("parent_job, release", [(False, False), (True, False), (False, True)])
+def test_savepoint_wakes_only_committed_jobs(
+    sessions: sessionmaker[Session], parent_job: bool, release: bool
+) -> None:
+    backups, syncs = idle_worker(sessions), idle_worker(sessions, ("sync_garmin",))
+    with _workers_lock:
+        _workers.update({backups, syncs})
+    try:
+        with sessions.begin() as session:
+            user_id = ensure_owner(session, "owner@example.com").id
+            if parent_job:
+                enqueue(session, "sync_garmin", user_id=user_id)
+            with session.begin_nested() as savepoint:
+                enqueue(session, "backup", user_id=user_id)
+                if not release:
+                    savepoint.rollback()
+            assert not backups.wake_event.is_set()
+            assert not syncs.wake_event.is_set()
+        assert jobs(sessions, "sync_garmin") == int(parent_job)
+        assert jobs(sessions, "backup") == int(release)
+        assert syncs.wake_event.is_set() is parent_job
+        assert backups.wake_event.is_set() is release
+    finally:
+        with _workers_lock:
+            _workers.difference_update({backups, syncs})
+
+
+def test_rollback_and_duplicates_do_not_wake(sessions: sessionmaker[Session]) -> None:
+    worker = idle_worker(sessions)
+    with _workers_lock:
+        _workers.add(worker)
+    try:
+        with sessions() as session:
+            user_id = ensure_owner(session, "owner@example.com").id
+            session.commit()
+            enqueue(session, "backup", user_id=user_id, dedupe_key="wake:2")
+            session.rollback()
+        assert not worker.wake_event.is_set()
+        assert jobs(sessions, "backup") == 0
+
+        with sessions.begin() as session:  # a savepoint released inside a transaction that rolls back
+            with session.begin_nested():
+                enqueue(session, "backup", user_id=user_id, dedupe_key="wake:3")
+            assert not worker.wake_event.is_set()
+            session.rollback()
+        assert not worker.wake_event.is_set()
+
+        with sessions.begin() as session:
+            enqueue(session, "backup", user_id=user_id, dedupe_key="wake:4")
+        assert worker.wake_event.is_set()
+        worker.wake_event.clear()
+        with sessions.begin() as session:  # duplicate: nothing was queued, nothing wakes
+            assert enqueue(session, "backup", user_id=user_id, dedupe_key="wake:4") is None
+        assert not worker.wake_event.is_set()
+    finally:
+        with _workers_lock:
+            _workers.discard(worker)

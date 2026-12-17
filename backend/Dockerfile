@@ -11,7 +11,7 @@ ENV UV_COMPILE_BYTECODE=1 \
     PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
-# pg_dump and pg_restore for the daily backups (OS-114), from the PostgreSQL apt repository: they must
+# pg_dump and pg_restore for backups (OS-114), from the PostgreSQL apt repository: they must
 # match the server's major version (18), newer than Debian's own.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
