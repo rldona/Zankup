@@ -14,16 +14,17 @@ import io
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-
-from PIL import Image, ImageOps, UnidentifiedImageError
+from typing import TYPE_CHECKING
 
 from zankup.core.config import Settings
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 FULL_PX = 2048
 THUMB_PX = 480
 MAX_PIXELS = 60_000_000  # larger than any phone photo; refuses decompression bombs
 PHOTO_TYPES = (".jpg", ".jpeg", ".png", ".webp", ".heic")
-Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
 
 class PhotoError(ValueError):
@@ -38,6 +39,8 @@ class SavedPhoto:
 
 
 def _encode(image: Image.Image, size: int) -> bytes:
+    from PIL import Image
+
     copy = image.copy()
     copy.thumbnail((size, size), Image.Resampling.LANCZOS)
     out = io.BytesIO()
@@ -55,6 +58,9 @@ class PhotoStore:
         return self.root / (key.removesuffix(".jpg") + ".thumb.jpg" if thumb else key)
 
     def save(self, user_id: int, data: bytes) -> SavedPhoto:
+        from PIL import Image, ImageOps, UnidentifiedImageError
+
+        Image.MAX_IMAGE_PIXELS = MAX_PIXELS
         try:
             with Image.open(io.BytesIO(data)) as source:
                 if source.width * source.height > MAX_PIXELS:
