@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auditoría seguridad GitHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: informe técnico para actuar
+   IDEA panel de sala de control: un tablero de pilotos por repo y control
+   PICTURE matriz 42 repos × 3 controles, con Zankup en rojo de alarma
+   COLOUR acero #d5dbe0, negro, blanco, rojo alarma #e8251a; noche #16191c
+   TYPE Inter Tight 600 + Inter
+   LAYOUT hallazgo arriba, cifras en tira, tablero ancho; móvil apilado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#e9edf0);--mute:light-dark(#5a636b,#9aa5ae);--panel:light-dark(#d5dbe0,#22272b);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--amber:light-dark(#b86e00,#f0a43a);--ok:light-dark(#1f7a4d,#4cc38a);--off:light-dark(#eef1f3,#1d2125)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);text-wrap:balance;max-width:22ch}
+h2{font-size:28px;margin-bottom:12px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--panel)}
+.lede{font-size:18px;margin-top:14px;max-width:68ch}
+.meta{color:var(--mute);font-size:14px;margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;margin-top:26px;border-top:2px solid var(--ink)}
+.figs div{padding:12px 16px 4px 0;border-right:1px solid var(--line)}
+.figs div:last-child{border-right:0}
+.figs b{display:block;font:700 clamp(30px,4vw,44px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:var(--mute)}
+.alarm{color:var(--red)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;font-size:14px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+html{scroll-padding-top:56px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px;margin-top:16px}
+.cell{border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:13px;line-height:1.3;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.cell.hot{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.cell .nm{font-weight:600;overflow-wrap:anywhere}
+.cell .ow{color:var(--mute);grid-column:1/-1;font-size:12px}
+.leds{display:flex;gap:4px;grid-row:1}
+.led{width:13px;height:13px;border-radius:50%;background:var(--off);border:1px solid var(--line)}
+.led.on{background:var(--ok);border-color:var(--ok)}.led.al{background:var(--red);border-color:var(--red)}.led.pa{background:var(--amber);border-color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;vertical-align:-2px;margin-right:6px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.filters button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.sev{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:6px 10px;align-items:center;font-size:14px;margin:12px 0 18px}
+.bar{height:18px;background:var(--off)}.bar i{display:block;height:100%}
+.sev b{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+code{font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--off);padding:1px 4px;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;color:#fff;white-space:nowrap}
+.p-critical{background:#8f0d07}.p-high{background:var(--red)}.p-medium{background:#b86e00}.p-low{background:#5a636b}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
+.steps>li::before{content:counter(s);font:700 22px/1 "Inter Tight",sans-serif;color:var(--red)}
+.steps ul{margin:6px 0 0;padding-left:18px}
+.when{font-size:13px;color:var(--mute);font-weight:500}
+pre{background:var(--off);padding:12px 14px;font:13px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;margin:8px 0 0;position:relative}
+.cp{position:absolute;top:6px;right:6px;font:12px Inter,sans-serif;padding:4px 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.stack td.n{text-align:right}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band top"><div class="wrap">
+<h1>Zankup baja a 6 alertas, pero hay 4 credenciales filtradas por revocar</h1>
+<p class="lede">Estado del 5 de diciembre a las 18:00. Los 36 repos activos tienen 0 alertas de seguridad y 0 PRs abiertos, y los despliegues de proyectos parados ya no tiñen main de rojo. Al empezar había 1.246 alertas de Dependabot y 105 hallazgos de CodeQL. Solo faltan las 4 credenciales filtradas en repos archivados, que tienes que revocar tú.</p>
+<p class="lede" style="font-size:16px;color:var(--mute)">Auditoría inicial: GitHub solo reportaba vulnerabilidades en Zankup (1 crítica, 18 altas). En 40 de los 42 repositorios las alertas de Dependabot están apagadas y ningún repo tiene análisis de código, así que "cero alertas" significa "sin vigilancia", no "sin fallos".</p>
+<p class="meta">Cuenta <b>rldona</b> (33 repos) y organización <b>plazoleta-dev</b> (9 repos) · Datos de la API de GitHub a 4 de diciembre de 2026 · Dependabot, code scanning y secret scanning</p>
+<div class="figs" id="figs"></div>
+</div></header>
+<nav class="scroll" aria-label="Secciones"><a href="#ahora">Estado actual</a><a href="#cobertura">Cobertura inicial</a><a href="#zankup">Zankup</a><a href="#plan">Plan</a><a href="#metodo">Método</a></nav>
+
+<section class="band" id="ahora"><div class="wrap">
+<h2>Lo primero: 4 credenciales filtradas en repos públicos siguen abiertas</h2>
+<p>Al encender secret scanning, GitHub encontró estas credenciales en el historial de 3 repos públicos que ya están archivados. Archivar no las borra: siguen visibles en el historial. Hay que <b>revocarlas o rotarlas en el proveedor</b>, porque GitHub no sabe si siguen siendo válidas. El 5 de diciembre a las 14:00 las 4 seguían abiertas.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Repo</th><th>Tipo de secreto</th><th>Qué hacer</th></tr></thead><tbody>
+<tr><td>rldona/puppeteer-tor</td><td>MongoDB Atlas URI con credenciales</td><td>Cambiar la contraseña del usuario de la base de datos, o borrar el clúster si ya no se usa</td></tr>
+<tr><td>rldona/puppeteer-tor</td><td>Credenciales de cuenta de servicio de Google Cloud</td><td>Borrar la clave en IAM → Cuentas de servicio y revisar la actividad</td></tr>
+<tr><td>rldona/filmist-angular</td><td>Google API Key</td><td>Borrar o restringir la clave en Google Cloud Console → Credenciales</td></tr>
+<tr><td>rldona/FilmistRN</td><td>Google API Key</td><td>Borrar o restringir la clave en Google Cloud Console → Credenciales</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:10px">Después, cerrar cada alerta en Security → Secret scanning como "revocada". Reescribir el historial no es necesario si la credencial ya no funciona.</p>
+
+<h2 style="margin-top:40px">5 de diciembre: 0 alertas y 0 PRs abiertos en los 36 repos activos</h2>
+<p>Auditoría de las 14:00. Ningún repo activo tiene alertas abiertas de Dependabot, CodeQL ni secret scanning, y ninguno tiene PRs abiertos. Hoy se han fusionado 22 PRs más:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Repo</th><th>Fusionado</th><th>Notas</th></tr></thead><tbody>
+<tr><td>plazoleta-dev/OpenFinance</td><td>#1–#11, la cadena de fases 6 a 16, en orden y cada una con el CI en verde</td><td>Por el camino se corrigió un hallazgo de CodeQL (salida de <code>set_password</code> en el log de <code>cli.py</code>), 10 CVE altos de Debian en la imagen de la API y 4 críticos de nginx en la imagen web. En PSD2 no hay ninguna clave en el código: todas se leen de variables de entorno. No despliega nada. Quedan las ramas <code>feat/fase-*</code> en el remoto, porque el sistema de permisos no me dejó borrarlas.</td></tr>
+<tr><td>plazoleta-dev/FlupCode</td><td>#587 (OpenCode 2.3.0)</td><td>Adapta la harness a los cambios de OpenCode 2.1–2.3: compactaciones, credencial <code>external</code>, plugins y RPC <code>rpc.unavailable</code>.</td></tr>
+<tr><td>plazoleta-dev/Fluping</td><td>#224 (la web en el móvil) y #230 (prueba de restaurar una copia de Railway)</td><td>Fusionados en local con tu identidad noreply; el check <code>authorship</code> pasa.</td></tr>
+<tr><td>rldona/aemet-mcp</td><td>#14, #23, #24 y #41 (tsup 9, sustituye a #19)</td><td>CI en verde en Node 20, 22 y 24.</td></tr>
+<tr><td>rldona/le-cahier-b2</td><td>#3</td><td>El lockfile vuelve a resolver contra npmjs. El despliegue a producción ha vuelto a funcionar.</td></tr>
+</tbody></table></div>
+<p><b>Fallos de CI que no son de seguridad (revisados el 5 de diciembre por la tarde):</b></p>
+<ul>
+<li><b>Despliegues de proyectos parados (resuelto):</b> plazoleta-workspace está <b>pausado</b> en Vercel desde septiembre; el proyecto de Vercel de notemojes ya no existe; y la API de plazoleta-radar no arranca porque su base de datos de Supabase ya no existe y el <code>RAILWAY_TOKEN</code> no es válido. Como acordamos, se han desactivado sus despliegues: los workflows «Deploy» y «Push check» de notemojes y «Desplegar» de radar están deshabilitados; el auto-deploy de la API de radar en Railway está apagado; y plazoleta-workspace tiene <code>git.deploymentEnabled: false</code> en <code>apps/web/vercel.json</code> (<a href="https://github.com/rldona/plazoleta-workspace/pull/38">#38</a>). Todo se revierte reactivando cada cosa.</li>
+<li><b>lovercast (resuelto):</b> sus <code>package-lock.json</code> resolvían los paquetes contra el Artifactory corporativo. <a href="https://github.com/rldona/lovercast/pull/9">#9</a> (develop) y <a href="https://github.com/rldona/lovercast/pull/10">#10</a> (main) los apuntan a registry.npmjs.org; <code>npm ci</code> verificado contra el registro público.</li>
+<li><b>OpenViewer (resuelto):</b> CodeQL no analizaba porque el proyecto de Xcode se genera con XcodeGen y no está en el repo. <a href="https://github.com/plazoleta-dev/OpenViewer/pull/1">#1</a> lo pasa a la configuración avanzada (XcodeGen y xcodebuild en macos-26) y arregla un error de compilación con Xcode 26. El análisis ya funciona y no ha encontrado nada.</li>
+<li><b>jornia</b> («Android → Play», agosto) y la <b>evaluación de agentes</b> de plazoleta-workspace (noviembre) no llegaron a arrancar: GitHub no tenía saldo en ese momento. Ya hay saldo. La evaluación se repetirá sola el lunes; la publicación de jornia no se relanza, para no subir a Play un commit de agosto.</li>
+<li><b>Necesitan una credencial tuya:</b> FlupCode «opencode-bump» (falta el secreto <code>UPSTREAM_SYNC_TOKEN</code> y el token actual no puede hacer push) y Galious «Pruebas» (la licencia de Unity del CI ya no es válida: <code>Machine bindings don't match</code>).</li>
+<li>Los runs en rojo de Dependabot del 4 de diciembre son intentos de actualización sobre alertas que ya están cerradas o descartadas. Cada uno es un run único que no se repite; no afectan a nada.</li>
+</ul>
+
+<h2 style="margin-top:40px">Resultado: los 36 repos activos a 0. Dependabot ha pasado de 1.246 alertas a 0 y CodeQL, de 105 hallazgos a 0</h2>
+<p>Estado del 5 de diciembre a las 01:00. La última alerta, minimatch en Fluping, la cerró <a href="https://github.com/plazoleta-dev/Fluping/pull/228">#228</a>. Ya solo quedan las 4 credenciales filtradas, que hay que revocar en cada proveedor.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Repo</th><th>Cómo se ha cerrado</th><th>Ojo con</th></tr></thead><tbody>
+<tr><td>plazoleta-workspace</td><td><a href="https://github.com/rldona/plazoleta-workspace/pull/37">#37</a>: 127 alertas parcheadas, 5 tests caducados corregidos y gitleaks con las huellas actualizadas tras la reescritura del historial. Los 2 hallazgos son valores de test.</td><td>Se arregló un bug real: entre las 00:00 y la 01:00 de Madrid, un segundo «ejecutar ahora» encolaba otro post (<code>cadence.py</code> partía el día a medianoche UTC). Quedan cortes de día parecidos en <code>expiry.py</code>, <code>planning.py</code> y <code>analytics/</code>. Vercel bloquea todos los despliegues, también en main.</td></tr>
+<tr><td>notemojes</td><td><a href="https://github.com/rldona/notemojes/pull/9">#9</a>: 121 alertas. Build, 100 tests y arranque probados en local.</td><td>Producción está caída desde el 20 de septiembre: el workflow da <code>Project not found</code> en Vercel.</td></tr>
+<tr><td>le-cahier-b2</td><td><a href="https://github.com/rldona/le-cahier-b2/pull/2">#2</a>: 4 alertas, probado en local con Postgres.</td><td>El lockfile traía <code>cross-spawn</code> del registro corporativo y el build de Vercel da 401. Hay que fusionar <a href="https://github.com/rldona/le-cahier-b2/pull/3">#3</a> (a mí me lo bloqueó el sistema de permisos). Producción sigue sirviendo la versión anterior.</td></tr>
+<tr><td>OpenDub</td><td><a href="https://github.com/plazoleta-dev/OpenDub/pull/8">#8</a>: torch 2.13 con CUDA 12.9 y transformers 5 en CosyVoice. Los 10 hallazgos de CodeQL eran falsos positivos y están descartados.</td><td>Solo probado en CPU (262 tests y CosyVoice con un modelo diminuto). Falta probar en la RTX 5080 con los pesos reales y en el entorno de NeMo.</td></tr>
+<tr><td>Fluping</td><td><a href="https://github.com/plazoleta-dev/Fluping/pull/226">#226</a>: 30 alertas, con overrides de cross-spawn, tar, minimatch, glob, effect y basic-ftp.</td><td>El check <code>authorship</code> de main falló con el merge de #226, porque lo firmó «GitHub». Con el push de #228 ya vuelve a pasar. La alerta de glob 7 (chrome-launcher → rimraf 3, Lighthouse) está descartada como riesgo tolerable.</td></tr>
+<tr><td>FlupCode</td><td><a href="https://github.com/plazoleta-dev/FlupCode/pull/601">#601</a> (SSRF crítico y 18 hallazgos más) y <a href="https://github.com/plazoleta-dev/FlupCode/pull/602">#602</a> (electron 42.11.16 y katex 0.18.2, con <code>bun.lock</code> regenerado).</td><td>—</td></tr>
+<tr><td>OpenPixel</td><td><a href="https://github.com/rldona/OpenPixel/pull/1">#1</a>, más el arreglo de un bug real: un sprite borrado durante un guardado podía reaparecer en la galería.</td><td>—</td></tr>
+<tr><td>OpenGit, OpenDisk, Calco, OpenNote, Zankup y otros 11</td><td>PRs fusionados con el CI en verde.</td><td>Las alertas sin parche están descartadas como riesgo tolerable, con su justificación en GitHub: <code>glib</code> (tauri 2), <code>glob</code> (electron-builder) y, en Zankup, <code>filelock</code> (solo dev), más <code>glob</code>/<code>minimatch</code> (Expo/workbox). <b>Zankup: subir filelock a partir del 6 de diciembre y minimatch 11.0.10 a partir del 14.</b></td></tr>
+</tbody></table></div>
+
+<h2 style="margin-top:40px">Pendiente (solo tú)</h2>
+<ul>
+<li><b>Revocar las 4 credenciales de arriba</b> y marcar sus alertas como revocadas.</li>
+<li><b>Rotar el token <code>_auth</code> de <code>~/.npmrc</code></b>: varios agentes lo imprimieron por error en su salida. No se usó ni se copió a ningún sitio.</li>
+<li>Para volver a desplegar plazoleta-workspace, notemojes o plazoleta-radar: reanudar o recrear el proyecto en Vercel, crear una base de datos nueva para radar y un <code>RAILWAY_TOKEN</code> nuevo, y reactivar lo desactivado.</li>
+<li>Crear el secreto <code>UPSTREAM_SYNC_TOKEN</code> en FlupCode y renovar la licencia de Unity de Galious.</li>
+<li>Probar OpenDub en la GPU.</li>
+<li>Repos privados (15): no tienen secret scanning ni CodeQL porque son de pago. Alternativa: <code>gitleaks</code> y Semgrep en CI.</li>
+</ul>
+
+<h2 style="margin-top:40px">Hecho el 4 de diciembre</h2>
+<ul>
+<li><b>Dependabot</b>, alertas y security updates, activado en los 42 repos.</li>
+<li><b>Secret scanning y push protection</b> activados en los 27 repos públicos.</li>
+<li><b>CodeQL</b> (configuración por defecto) activo en los 21 repos públicos con actividad. Todos han completado ya su primer análisis.</li>
+<li><b>Archivados</b> 6 repos antiguos: filmist-angular, laSexta-react-native-clone, sodexo-flutter-clone, puppeteer-tor, FilmistRN y ReactNativeCourseBeeva. Antes de archivarlos tenían 679 alertas de Dependabot.</li>
+</ul>
+
+<h2 style="margin-top:40px">Dependabot al empezar: 1.246 alertas en 22 repos activos</h2>
+<p>Es la deuda que estaba oculta: 121 críticas y 468 altas. Dependabot irá abriendo PRs de arreglo. Conviene empezar por las críticas de los proyectos que se despliegan.</p>
+<div class="scroll"><table><thead><tr><th>Repo</th><th class="n">Total</th><th class="n">Críticas</th><th class="n">Altas</th><th class="n">Medias</th><th class="n">Bajas</th></tr></thead><tbody>
+<tr><td>rldona/opencode-models-benchmarks</td><td class="n">299</td><td class="n alarm">40</td><td class="n">58</td><td class="n">175</td><td class="n">26</td></tr>
+<tr><td>rldona/plazoleta-workspace</td><td class="n">127</td><td class="n alarm">10</td><td class="n">64</td><td class="n">51</td><td class="n">2</td></tr>
+<tr><td>rldona/notemojes</td><td class="n">121</td><td class="n alarm">7</td><td class="n">45</td><td class="n">62</td><td class="n">7</td></tr>
+<tr><td>plazoleta-dev/OpenDub</td><td class="n">114</td><td class="n alarm">6</td><td class="n">55</td><td class="n">38</td><td class="n">15</td></tr>
+<tr><td>rldona/plazoleta-radar</td><td class="n">98</td><td class="n alarm">14</td><td class="n">45</td><td class="n">34</td><td class="n">5</td></tr>
+<tr><td>rldona/lovercast</td><td class="n">79</td><td class="n alarm">1</td><td class="n">39</td><td class="n">32</td><td class="n">7</td></tr>
+<tr><td>rldona/carmelacartonera</td><td class="n">68</td><td class="n alarm">6</td><td class="n">31</td><td class="n">29</td><td class="n">2</td></tr>
+<tr><td>rldona/isobaria</td><td class="n">64</td><td class="n alarm">15</td><td class="n">20</td><td class="n">28</td><td class="n">1</td></tr>
+<tr><td>rldona/OpenNote</td><td class="n">57</td><td class="n alarm">6</td><td class="n">21</td><td class="n">25</td><td class="n">5</td></tr>
+<tr><td>plazoleta-dev/plazoleta</td><td class="n">57</td><td class="n alarm">6</td><td class="n">30</td><td class="n">20</td><td class="n">1</td></tr>
+<tr><td>rldona/aemet-mcp</td><td class="n">47</td><td class="n alarm">5</td><td class="n">10</td><td class="n">27</td><td class="n">5</td></tr>
+<tr><td>plazoleta-dev/Fluping</td><td class="n">30</td><td class="n alarm">1</td><td class="n">23</td><td class="n">6</td><td class="n">0</td></tr>
+<tr><td>rldona/OpenGit</td><td class="n">19</td><td class="n alarm">1</td><td class="n">8</td><td class="n">9</td><td class="n">1</td></tr>
+<tr><td>plazoleta-dev/FlupCode</td><td class="n">14</td><td class="n alarm">0</td><td class="n">6</td><td class="n">4</td><td class="n">4</td></tr>
+<tr><td>rldona/OpenPixel</td><td class="n">9</td><td class="n alarm">0</td><td class="n">1</td><td class="n">7</td><td class="n">1</td></tr>
+<tr><td>rldona/OpenLibrary</td><td class="n">9</td><td class="n alarm">1</td><td class="n">2</td><td class="n">6</td><td class="n">0</td></tr>
+<tr><td>rldona/OpenDisk</td><td class="n">9</td><td class="n alarm">0</td><td class="n">1</td><td class="n">7</td><td class="n">1</td></tr>
+<tr><td>rldona/Calco</td><td class="n">9</td><td class="n alarm">0</td><td class="n">1</td><td class="n">7</td><td class="n">1</td></tr>
+<tr><td>rldona/Zankup</td><td class="n">6</td><td class="n alarm">0</td><td class="n">2</td><td class="n">4</td><td class="n">0</td></tr>
+<tr><td>rldona/plazoleta-labs</td><td class="n">5</td><td class="n alarm">1</td><td class="n">2</td><td class="n">2</td><td class="n">0</td></tr>
+<tr><td>rldona/le-cahier-b2</td><td class="n">4</td><td class="n alarm">1</td><td class="n">3</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>plazoleta-dev/OpenFinance</td><td class="n">1</td><td class="n alarm">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
+</tbody></table></div>
+
+<h2 style="margin-top:40px">CodeQL al empezar: 105 hallazgos en 12 repos</h2>
+<p>Hay que leerlos con criterio: varios son falsos positivos o están en prototipos y tests. Ordenados por lo que más importa:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Repo</th><th>Hallazgos</th><th>Lectura</th></tr></thead><tbody>
+<tr><td>plazoleta-dev/FlupCode (fork)</td><td>20: 1 crítico SSRF en <code>packages/remote/src/engine-proxy.ts</code>, 14 altos (ReDoS, escapado incompleto, llamadas dinámicas), 5 medios</td><td>El SSRF es el más serio de todos. Si el código es del proyecto original, avisar arriba, o decidir si el fork debe seguir siendo público.</td></tr>
+<tr><td>plazoleta-dev/OpenPassword</td><td>30: 29 críticos "valor criptográfico fijo en el código" y 1 hash débil, todos en <code>core/src/import/kdbx.rs</code></td><td>Seguramente son las constantes del formato KDBX de KeePass (firmas e identificadores de cifrado). Revisar y descartar, o excluir ese fichero. Confirmar que el hash débil solo se usa para leer ficheros heredados.</td></tr>
+<tr><td>rldona/Zankup</td><td>13: 7 altos y 6 medios</td><td>Al revisar el código, los dos de "hash débil" son el SHA-1 que exige Have I Been Pwned para la consulta por k-anonimato (<code>usedforsecurity=False</code>): falso positivo. El "secreto en el log" de <code>admin.py</code> es el CLI de administración, que muestra a propósito la clave TOTP al operador. Revisar en cambio las 3 excepciones expuestas en <code>api/ai.py</code> y <code>api/mcp.py</code>, y <code>tokens/index.ts:63</code>. Excluir <code>docs/prototypes</code> y los mocks.</td></tr>
+<tr><td>plazoleta-dev/OpenDub</td><td>10 altos: rutas con datos externos (7), secretos en logs o en disco en claro (3)</td><td>Revisar <code>tts.py</code> y <code>workdir.py</code> para que no se registren ni guarden claves de API.</td></tr>
+<tr><td>rldona/OpenLibrary</td><td>5: 2 rutas con datos externos en <code>apps/server/src/assets/routes.ts</code>, 1 ReDoS, 2 menores</td><td>Las rutas son lo prioritario: posible lectura de ficheros fuera del directorio de assets.</td></tr>
+<tr><td>rldona/OpenNote</td><td>7: broadcast receiver sin verificar en Android, 1 en un test, 5 workflows sin <code>permissions</code></td><td>Proteger el receiver (exportado=false o con permiso) y añadir <code>permissions: contents: read</code> a los workflows.</td></tr>
+<tr><td>plazoleta-dev/OpenFinance</td><td>4 altos: dato sensible en log, ReDoS, 2 en un prototipo</td><td>Arreglar el log de <code>cli.py</code> y la expresión regular de <code>identity.py</code>; excluir <code>docs/</code>.</td></tr>
+<tr><td>rldona/aemet-mcp</td><td>4 altos: ReDoS en <code>avisos.ts</code> y <code>municipios.ts</code></td><td>Acotar o reescribir esas expresiones regulares: procesan respuestas externas.</td></tr>
+<tr><td>rldona/opencode-models-benchmarks</td><td>9: casi todos en código de benchmarks generado por modelos, y 2 workflows sin <code>permissions</code></td><td>Excluir <code>models/</code> del análisis y fijar <code>permissions</code>.</td></tr>
+<tr><td>rldona/plazoleta-labs, rldona/OpenPixel, rldona/Calco</td><td>1 cada uno: un ReDoS y 2 workflows sin <code>permissions</code></td><td>Cambios de una línea.</td></tr>
+</tbody></table></div>
+
+
+</div></section>
+
+<section class="band top" id="cobertura"><div class="wrap">
+<h2>Antes de los cambios: solo 2 repos tenían Dependabot encendido y ninguno analizaba código</h2>
+<p>Cada tarjeta lleva tres pilotos: <b>Dependabot</b>, <b>secret scanning</b> y <b>code scanning</b>. Rojo es alerta abierta, verde activo sin alertas, gris desactivado.</p>
+<div class="legend"><span><i class="led al"></i>Alertas abiertas</span><span><i class="led on"></i>Activo, sin alertas</span><span><i class="led pa"></i>Activado pero sin análisis</span><span><i class="led"></i>Desactivado</span></div>
+<div class="filters" role="group" aria-label="Filtrar repositorios">
+<button id="f-all" aria-pressed="true" data-f="all">Todos</button><button id="f-user" aria-pressed="false" data-f="user">rldona</button><button id="f-org" aria-pressed="false" data-f="org">plazoleta-dev</button><button id="f-pub" aria-pressed="false" data-f="pub">Públicos</button><button id="f-priv" aria-pressed="false" data-f="priv">Privados</button>
+</div>
+<div class="board" id="board"></div>
+<p class="note" style="margin-top:12px">Repos con último push anterior a 2022 marcados como "antiguo": candidatos a archivar.</p>
+</div></section>
+
+<section class="band" id="zankup"><div class="wrap">
+<h2>Auditoría inicial de Zankup: 39 alertas en 10 paquetes, casi todas transitivas</h2>
+<div class="two">
+<div>
+<p>Repo público, rama <code>main</code>. 37 alertas vienen de dependencias transitivas (sobre todo de Expo y del tooling de React Native) y 2 de <code>react-router</code>, que es dependencia directa de <code>apps/web</code>. Hay 34 en <code>pnpm-lock.yaml</code> y 5 en <code>uv.lock</code> (backend Python).</p>
+<p><b>Dependabot security updates está desactivado</b> y no existe <code>.github/dependabot.yml</code>: GitHub detecta pero no abre PRs de arreglo. La primera alerta es del 8 de noviembre; la última, de hoy.</p>
+</div>
+<div><div class="sev" id="sev"></div><p class="note">Por severidad de GitHub. 22 de las 39 son de <code>node-forge</code>: una sola actualización cierra más de la mitad.</p></div>
+</div>
+<div class="scroll" style="margin-top:18px"><table class="stack" id="pk"><thead><tr><th>Paquete</th><th class="n">Alertas</th><th>Peor</th><th>Instalada → arreglada</th><th>Lo trae</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
+<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Ver las 39 alertas una a una</summary>
+<div class="scroll"><table class="stack" id="al"><thead><tr><th class="n">#</th><th>Sev.</th><th>Paquete</th><th>Aviso</th><th>Arreglo</th><th>Descripción</th></tr></thead><tbody></tbody></table></div></details>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<h2>Plan original: cerrar Zankup esta semana y encender la vigilancia en todo lo demás</h2>
+<ol class="steps">
+<li><div><h3>Cerrar lo crítico y alto de Zankup <span class="when">· día 1</span></h3>
+<p>Una rama <code>fix/security-deps</code> con <code>pnpm.overrides</code> para las transitivas que tienen parche compatible, más las actualizaciones directas y de Python. Cierra 34 de 39 alertas, incluida la crítica.</p>
+<pre><button class="cp" type="button">Copiar</button><code>// package.json (raíz)
+"pnpm": {
+  "overrides": {
+    "node-forge": "^1.4.4",
+    "cross-spawn": "^7.1.0",
+    "ws@^7": "^7.5.14",
+    "ws@^8": "^8.23.0",
+    "terser": "^5.51.3"
+  }
+}</code></pre>
+<pre><button class="cp" type="button">Copiar</button><code>pnpm --filter ./apps/web add react-router@^8.5.1
+pnpm install
+uv lock --upgrade-package pyasn1 --upgrade-package opentelemetry-api
+uv sync
+pnpm -r build &amp;&amp; pnpm -r test</code></pre>
+<ul><li>Probar arranque de Expo (<code>expo start</code>) y el firmado de actualizaciones, que usa <code>node-forge</code>.</li><li>Comprobar el login con passkeys del backend: <code>webauthn</code> depende de <code>pyasn1</code>.</li></ul></div></li>
+<li><div><h3>Resolver los 5 avisos que piden salto de versión mayor <span class="when">· semana 1</span></h3>
+<ul><li><code>zod</code> 3.25.76 (alta): sin parche en 3.x. Lo trae <code>@expo/cli</code>; subir Expo cuando migre a zod 4. Es una herramienta de desarrollo, no se ejecuta en producción: si no hay versión nueva, descartar la alerta como "riesgo tolerable" con motivo escrito.</li>
+<li><code>glob</code> (2) y <code>minimatch</code> (2), medias: necesitan glob ≥14.0.6 y minimatch ≥11.0.8. Llegan con nuevas versiones de ESLint, <code>@typescript-eslint</code>, Expo y <code>workbox-build</code>. No forzar con override sin probar.</li></ul></div></li>
+<li><div><h3>Activar Dependabot en los 42 repos <span class="when">· semana 1</span></h3>
+<p>Alertas y security updates son gratuitos en públicos y privados. Añadir también <code>.github/dependabot.yml</code> en los repos activos para agrupar PRs.</p>
+<pre><button class="cp" type="button">Copiar</button><code>for r in $(gh repo list rldona --limit 300 --json nameWithOwner -q '.[].nameWithOwner') \
+         $(gh repo list plazoleta-dev --limit 300 --json nameWithOwner -q '.[].nameWithOwner'); do
+  gh api -X PUT "repos/$r/vulnerability-alerts"
+  gh api -X PUT "repos/$r/automated-security-fixes"
+done</code></pre>
+<p class="note">En la organización se puede fijar como opción por defecto para repos nuevos desde Settings → Code security.</p></div></li>
+<li><div><h3>Encender secret scanning y push protection en los públicos <span class="when">· semana 1</span></h3>
+<p>Es gratis en repos públicos y hoy está apagado en <b id="pubss">18</b> de ellos, incluidos todos los públicos de plazoleta-dev. En los privados requiere GitHub Secret Protection (de pago); como alternativa, un hook de <code>gitleaks</code> en pre-commit y en CI.</p>
+<pre><button class="cp" type="button">Copiar</button><code>gh api -X PATCH repos/OWNER/REPO --input - &lt;&lt;'JSON'
+{"security_and_analysis":{
+  "secret_scanning":{"status":"enabled"},
+  "secret_scanning_push_protection":{"status":"enabled"}}}
+JSON</code></pre></div></li>
+<li><div><h3>Configurar code scanning (CodeQL) en los públicos activos <span class="when">· semana 2</span></h3>
+<p>En 27 repos está permitido pero nunca se ha ejecutado ningún análisis. Activar "Default setup" de CodeQL (gratis en públicos). En los privados de plazoleta-dev (<code>Fluping</code>, <code>plazoleta</code>) exige GitHub Code Security; valorar si compensa o usar Semgrep en CI.</p></div></li>
+<li><div><h3>Reducir superficie <span class="when">· semana 2</span></h3>
+<ul><li>Archivar los 6 repos públicos sin actividad desde 2021 o antes (<code>filmist-angular</code>, <code>laSexta-react-native-clone</code>, <code>sodexo-flutter-clone</code>, <code>puppeteer-tor</code>, <code>FilmistRN</code> y <code>ReactNativeCourseBeeva</code>): <code>gh repo archive OWNER/REPO</code>. Tras activar Dependabot, revisar sus alertas antes de decidir.</li>
+<li>Revisar si el fork público <code>plazoleta-dev/FlupCode</code> debe seguir siendo público.</li></ul></div></li>
+<li><div><h3>Repetir la auditoría con Dependabot ya encendido <span class="when">· semana 2 y luego mensual</span></h3>
+<p>Con la detección activa aparecerán alertas nuevas en el resto de proyectos, sobre todo los que comparten stack con Zankup (Expo, React Native, pnpm, Python con uv). Tratar críticas y altas en 7 días, medias en 30.</p></div></li>
+</ol>
+</div></section>
+
+<section class="band top" id="metodo"><div class="wrap">
+<h2>Cómo se obtuvo</h2>
+<p>Con la CLI <code>gh</code> autenticada como <b>rldona</b> (permisos <code>repo</code>, <code>read:org</code>) se consultaron, para cada repo, <code>/dependabot/alerts</code>, <code>/code-scanning/alerts</code> y <code>/secret-scanning/alerts</code> con estado abierto, y los endpoints equivalentes de la organización (devolvieron listas vacías). Las cadenas de dependencias salen de los <code>pnpm-lock.yaml</code> y <code>uv.lock</code> de la rama principal de Zankup.</p>
+<p class="note">Limitación: un repo con Dependabot apagado puede tener vulnerabilidades que GitHub no está reportando. Este informe no evalúa el código, solo lo que la plataforma ha publicado.</p>
+</div></section>
+<script>
+{const R=[{"n":"rldona/Zankup","p":false,"a":false,"f":false,"pushed":"2026-12-04","lang":"TypeScript","dep":39,"ss":true,"cs":"sin análisis"},{"n":"rldona/OpenNote","p":false,"a":false,"f":false,"pushed":"2026-12-03","lang":"TypeScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/lovercast","p":true,"a":false,"f":false,"pushed":"2026-12-03","lang":"Kotlin","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/OpenLibrary","p":false,"a":false,"f":false,"pushed":"2026-12-02","lang":"TypeScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/aemet-mcp","p":false,"a":false,"f":false,"pushed":"2026-11-30","lang":"TypeScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/plazoleta-workspace","p":true,"a":false,"f":false,"pushed":"2026-11-22","lang":"Python","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/plazoleta-labs","p":false,"a":false,"f":false,"pushed":"2026-11-19","lang":"TypeScript","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/le-cahier-b2","p":true,"a":false,"f":false,"pushed":"2026-11-14","lang":"TypeScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/OpenGit","p":false,"a":false,"f":false,"pushed":"2026-11-02","lang":"TypeScript","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/OpenDisk","p":false,"a":false,"f":false,"pushed":"2026-10-30","lang":"Rust","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/OpenPixel","p":false,"a":false,"f":false,"pushed":"2026-10-29","lang":"Swift","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/maze-of-galious-pixel","p":true,"a":false,"f":false,"pushed":"2026-10-29","lang":"C#","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/Calco","p":false,"a":false,"f":false,"pushed":"2026-10-25","lang":"Swift","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/flapo","p":false,"a":false,"f":false,"pushed":"2026-10-21","lang":"GDScript","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/ahorcade","p":false,"a":false,"f":false,"pushed":"2026-10-21","lang":"JavaScript","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/isobaria","p":true,"a":false,"f":false,"pushed":"2026-10-20","lang":"TypeScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/Galious","p":false,"a":false,"f":false,"pushed":"2026-10-17","lang":"Assembly","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/fichaje-seguro","p":true,"a":false,"f":false,"pushed":"2026-10-05","lang":"JavaScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/opencode-models-benchmarks","p":false,"a":false,"f":false,"pushed":"2026-09-24","lang":"TypeScript","dep":null,"ss":true,"cs":"sin análisis"},{"n":"rldona/crontab-converter","p":false,"a":false,"f":false,"pushed":"2026-09-24","lang":"JavaScript","dep":0,"ss":false,"cs":"sin análisis"},{"n":"rldona/flupcode-config","p":true,"a":false,"f":false,"pushed":"2026-09-24","lang":"TypeScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/carmelacartonera","p":true,"a":false,"f":false,"pushed":"2026-09-20","lang":"TypeScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/plazoleta-radar","p":true,"a":false,"f":false,"pushed":"2026-09-20","lang":"TypeScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/notemojes","p":true,"a":false,"f":false,"pushed":"2026-09-20","lang":"TypeScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/jornia","p":true,"a":false,"f":false,"pushed":"2026-09-20","lang":"Kotlin","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/filmaffinity-api-light","p":true,"a":false,"f":false,"pushed":"2026-09-20","lang":"Python","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/opensubtitles-bff","p":true,"a":false,"f":false,"pushed":"2026-09-20","lang":"JavaScript","dep":null,"ss":false,"cs":"desactivado"},{"n":"rldona/filmist-angular","p":false,"a":false,"f":false,"pushed":"2021-06-15","lang":"TypeScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/laSexta-react-native-clone","p":false,"a":false,"f":false,"pushed":"2021-06-10","lang":"JavaScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/sodexo-flutter-clone","p":false,"a":false,"f":false,"pushed":"2021-05-05","lang":"Dart","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/puppeteer-tor","p":false,"a":false,"f":false,"pushed":"2021-01-19","lang":"JavaScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/FilmistRN","p":false,"a":false,"f":false,"pushed":"2018-06-03","lang":"JavaScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"rldona/ReactNativeCourseBeeva","p":false,"a":false,"f":false,"pushed":"2017-08-12","lang":"Makefile","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/Fluping","p":true,"a":false,"f":false,"pushed":"2026-12-04","lang":"TypeScript","dep":null,"ss":false,"cs":"requiere Code Security"},{"n":"plazoleta-dev/plazoleta","p":true,"a":false,"f":false,"pushed":"2026-11-30","lang":"TypeScript","dep":null,"ss":false,"cs":"requiere Code Security"},{"n":"plazoleta-dev/FlupCode","p":false,"a":false,"f":true,"pushed":"2026-11-28","lang":"TypeScript","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/OpenFinance","p":false,"a":false,"f":false,"pushed":"2026-11-17","lang":"Python","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/OpenPassword","p":false,"a":false,"f":false,"pushed":"2026-11-17","lang":"Kotlin","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/unity-platformer-template","p":false,"a":false,"f":false,"pushed":"2026-10-28","lang":"C#","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/unity-metroidvania-template","p":false,"a":false,"f":false,"pushed":"2026-10-27","lang":"C#","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/OpenDub","p":false,"a":false,"f":false,"pushed":"2026-10-26","lang":"Python","dep":null,"ss":false,"cs":"sin análisis"},{"n":"plazoleta-dev/OpenViewer","p":false,"a":false,"f":false,"pushed":"2026-10-21","lang":"Swift","dep":null,"ss":false,"cs":"sin análisis"}];const A=[{"n":43,"p":"cross-spawn","s":"high","g":"GHSA-m6qr-m48x-3xhh","c":"CVE-2026-137198","t":"cross-spawn: Argument injection on Windows via backslashes before a double quote","f":"7.1.0","eco":"npm"},{"n":42,"p":"node-forge","s":"low","g":"GHSA-w73w-hhm4-q25p","c":"CVE-2026-140099","t":"Forge: RSA multi-prime private keys are read as two-prime keys, and signatures leak a factor of the modulus","f":"1.4.4","eco":"npm"},{"n":41,"p":"terser","s":"medium","g":"GHSA-6jpm-p5cq-9q44","c":"CVE-2026-140012","t":"Terser: Input sourcemap sourcesContent leaks, revealing input source code","f":"5.51.3","eco":"npm"},{"n":40,"p":"ws","s":"high","g":"GHSA-37g9-w4hg-h9qr","c":"CVE-2026-140009","t":"ws: Memory exhaustion DoS via unbounded automatic pong responses","f":"8.23.0","eco":"npm"},{"n":39,"p":"ws","s":"high","g":"GHSA-37g9-w4hg-h9qr","c":"CVE-2026-140009","t":"ws: Memory exhaustion DoS via unbounded automatic pong responses","f":"7.5.14","eco":"npm"},{"n":38,"p":"minimatch","s":"medium","g":"GHSA-c859-jr93-m5j4","c":"CVE-2026-140006","t":"minimatch: minimatch.escape() output matches more or less than the literal input","f":"11.0.8","eco":"npm"},{"n":37,"p":"node-forge","s":"high","g":"GHSA-2g46-22mc-6gwp","c":"CVE-2026-85393","t":"node-forge: RSA PKCS#1 v1.5 signature forgery via extra elements in nested DigestAlgorithm","f":"1.4.1","eco":"npm"},{"n":36,"p":"cross-spawn","s":"critical","g":"GHSA-ghv9-86vm-4v8m","c":"CVE-2026-137199","t":"cross-spawn: Command injection on Windows when spawning batch files","f":"7.1.0","eco":"npm"},{"n":35,"p":"glob","s":"medium","g":"GHSA-3g3m-2fjr-6pw4","c":"CVE-2026-118773","t":"Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal","f":"13.0.7","eco":"npm"},{"n":34,"p":"glob","s":"medium","g":"GHSA-qxr8-q827-836c","c":"CVE-2026-137196","t":"Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`","f":"14.0.6","eco":"npm"},{"n":33,"p":"react-router","s":"high","g":"GHSA-2rq8-3rm6-2w8f","c":"CVE-2026-139995","t":"React Router: Unauthenticated denial of service via unbounded route-manifest path expansion during SSR document rendering","f":"8.5.1","eco":"npm"},{"n":32,"p":"react-router","s":"high","g":"GHSA-qhgm-jj2j-75wj","c":"CVE-2026-139996","t":"React Router: Prototype Pollution via Vendored turbo-stream Deserializer","f":"8.5.1","eco":"npm"},{"n":30,"p":"opentelemetry-api","s":"medium","g":"GHSA-mf5v-w3w3-f6cg","c":"CVE-2026-126360","t":"OpenTelemetry Python API: Denial of service through quadratic-time traceparent parsing","f":"1.45.2","eco":"pip"},{"n":29,"p":"node-forge","s":"low","g":"GHSA-6889-vf6x-f3g5","c":"CVE-2026-125335","t":"Forge: Ed25519 signature verification accepts small-order public keys","f":"1.4.3","eco":"npm"},{"n":28,"p":"node-forge","s":"medium","g":"GHSA-w4xr-hqv8-ch44","c":"CVE-2026-125332","t":"Forge: TLS client crash on an unsupported ServerHello compression method","f":"1.4.3","eco":"npm"},{"n":27,"p":"node-forge","s":"medium","g":"GHSA-6cv4-p8m7-4r25","c":"CVE-2026-125333","t":"Forge: ReDoS in forge.http response header and cookie trimming","f":"1.4.3","eco":"npm"},{"n":26,"p":"node-forge","s":"medium","g":"GHSA-j8rw-jp99-435v","c":"CVE-2026-125334","t":"Forge: TLS client crash on a handshake record received without a session","f":"1.4.3","eco":"npm"},{"n":25,"p":"node-forge","s":"low","g":"GHSA-9wg5-mj3p-v49q","c":"CVE-2026-118774","t":"Forge: Certificate signature verified with the issuer's RSA signature scheme","f":"1.4.1","eco":"npm"},{"n":24,"p":"node-forge","s":"low","g":"GHSA-2vgq-wchc-25w7","c":"CVE-2026-118776","t":"Forge: Incomplete PKCS#7 padding validation in AES/DES CBC and ECB decryption","f":"1.4.1","eco":"npm"},{"n":23,"p":"node-forge","s":"medium","g":"GHSA-h46v-rmh6-fq4f","c":"CVE-2026-119189","t":"Forge: X.509 pathLenConstraint not enforced by verifyCertificateChain() for CA certificates without keyUsage","f":"1.4.1","eco":"npm"},{"n":22,"p":"node-forge","s":"high","g":"GHSA-rhr8-3pm8-cq29","c":"CVE-2026-119191","t":"Forge: ASN.1 resource exhaustion via BIT STRING decoding in asn1.fromDer","f":"1.4.1","eco":"npm"},{"n":21,"p":"node-forge","s":"high","g":"GHSA-6qrw-m8cv-hcxf","c":"CVE-2026-119192","t":"Forge: RSA PKCS#1 v1.5 signature forgery via non-canonical DigestInfo encoding","f":"1.4.1","eco":"npm"},{"n":20,"p":"pyasn1","s":"high","g":"GHSA-2qm8-x737-gmw5","c":"CVE-2026-119196","t":"pyasn1 has quadratic CPU consumption in constructed BIT STRING decoding","f":"0.6.5","eco":"pip"},{"n":19,"p":"pyasn1","s":"high","g":"GHSA-mm57-4v3p-rchx","c":"CVE-2026-119197","t":"pyasn1 has quadratic-complexity denial of service in binary REAL decoding","f":"0.6.5","eco":"pip"},{"n":18,"p":"pyasn1","s":"high","g":"GHSA-9m75-vc3g-4x39","c":"CVE-2026-119195","t":"pyasn1 has quadratic-time denial of service in constructed string and indefinite-length ANY decoding","f":"0.6.5","eco":"pip"},{"n":17,"p":"pyasn1","s":"high","g":"GHSA-fm9c-5rcf-2q5p","c":"CVE-2026-119194","t":"pyasn1 has quadratic CPU use in schemaless BER/CER/DER container decoding","f":"0.6.5","eco":"pip"},{"n":15,"p":"node-forge","s":"low","g":"GHSA-4642-5mcj-2rqw","c":"CVE-2026-118775","t":"Forge: ASN.1 OID first arc truncation in asn1.oidToDer","f":"1.4.1","eco":"npm"},{"n":14,"p":"node-forge","s":"medium","g":"GHSA-6wvx-3r32-xmcg","c":"CVE-2026-118777","t":"Forge: Prototype Pollution in forge.http cookie handling via a malicious Set-Cookie","f":"1.4.1","eco":"npm"},{"n":13,"p":"node-forge","s":"medium","g":"GHSA-525v-9gp9-w22h","c":"CVE-2026-118778","t":"Forge: TLS client crash when the server sends no certificate","f":"1.4.1","eco":"npm"},{"n":12,"p":"node-forge","s":"high","g":"GHSA-7wch-p9px-956x","c":"CVE-2026-118779","t":"Forge: Regular expression denial of service in PEM decoding (pem.decode)","f":"1.4.1","eco":"npm"},{"n":11,"p":"node-forge","s":"low","g":"GHSA-h6cr-wjv9-3cpp","c":"CVE-2026-118781","t":"Forge: Denial of Service via infinite loop in BigInteger.modInverse() with negative input (incomplete fix of CVE-2026-33891)","f":"1.4.1","eco":"npm"},{"n":10,"p":"node-forge","s":"low","g":"GHSA-4487-j8r4-4g2f","c":"CVE-2026-118780","t":"Forge: verifyCertificateChain() removes trusted CA certificates with the same subject from the CA store","f":"1.4.1","eco":"npm"},{"n":9,"p":"node-forge","s":"medium","g":"GHSA-5cwg-6vw7-rj6p","c":"CVE-2026-119186","t":"Forge: AES-GCM authentication bypass via unvalidated tagLength option","f":"1.4.1","eco":"npm"},{"n":8,"p":"node-forge","s":"high","g":"GHSA-jc66-7q78-782g","c":"CVE-2026-118782","t":"Forge: PKCS#12 MAC forgery and constant-key PBE via zero iteration count","f":"1.4.1","eco":"npm"},{"n":7,"p":"node-forge","s":"high","g":"GHSA-8hrf-8g6f-7xwp","c":"CVE-2026-119188","t":"Forge: Denial of service in TLS record processing via a record interleaved with a fragmented handshake message","f":"1.4.1","eco":"npm"},{"n":6,"p":"node-forge","s":"high","g":"GHSA-hqq3-7jhf-c5jx","c":"CVE-2026-119187","t":"Forge: Denial of service in TLS record processing via call stack exhaustion","f":"1.4.1","eco":"npm"},{"n":5,"p":"node-forge","s":"high","g":"GHSA-5x38-2vff-x55p","c":"CVE-2026-119190","t":"Forge: X.509 basicConstraints bypass in verifyCertificateChain() via deprecated extension OIDs 2.5.29.10 and 2.5.29.13","f":"1.4.1","eco":"npm"},{"n":3,"p":"zod","s":"high","g":"GHSA-mrhx-c7xc-m3w5","c":"CVE-2023-54404","t":"Zod can exhaust memory while validating oversized constrained collections","f":"4.6.6","eco":"npm"},{"n":1,"p":"minimatch","s":"medium","g":"GHSA-g3hv-75wg-m249","c":"CVE-2026-118764","t":"minimatch has potential denial of service via globparts amplification","f":"11.0.1","eco":"npm"}];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEV=['critical','high','medium','low'],SN={critical:'Crítica',high:'Alta',medium:'Media',low:'Baja'};
+const pub=R.filter(r=>!r.p),depOn=R.filter(r=>r.dep!==null).length,ssOn=R.filter(r=>r.ss).length,crit=A.filter(a=>a.s==='critical').length,high=A.filter(a=>a.s==='high').length;
+document.getElementById('pubss').textContent=pub.filter(r=>!r.ss).length;
+document.getElementById('figs').innerHTML=[['4','credenciales filtradas por revocar','alarm'],['1.246','alertas Dependabot en repos activos','alarm'],['121','de ellas críticas','alarm'],['39 → 6','alertas abiertas en Zankup',''],['105','hallazgos CodeQL en 12 repos','']].map(([v,l,c])=>`<div><b class="${c}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+const board=document.getElementById('board');
+const led=(cls,t)=>`<span class="led ${cls}" title="${esc(t)}"></span>`;
+const draw=f=>{board.innerHTML=R.filter(r=>f==='all'||(f==='user'&&r.n.startsWith('rldona/'))||(f==='org'&&r.n.startsWith('plazoleta-dev/'))||(f==='pub'&&!r.p)||(f==='priv'&&r.p)).map(r=>{const[o,n]=r.n.split('/');const d=r.dep===null?led('','Dependabot desactivado'):r.dep>0?led('al',r.dep+' alertas Dependabot'):led('on','Dependabot activo, sin alertas');const s=r.ss?led('on','Secret scanning activo, sin alertas'):led('','Secret scanning desactivado');const c=r.cs==='sin análisis'?led('pa','Code scanning sin ningún análisis'):led('',r.cs==='requiere Code Security'?'Code scanning requiere GitHub Code Security':'Code scanning desactivado');const old=r.pushed<'2022'?' · antiguo':'';return `<div class="cell${r.dep>0?' hot':''}"><span class="nm">${esc(n)}${r.dep>0?` <span class="alarm">${esc(r.dep)}</span>`:''}</span><span class="leds">${d}${s}${c}</span><span class="ow">${esc(o)} · ${r.p?'privado':'público'}${r.f?' · fork':''}${old} · ${esc(r.lang||'—')} · ${esc(r.pushed)}</span></div>`}).join('')};
+draw('all');
+for(const b of document.querySelectorAll('.filters button'))b.addEventListener('click',()=>{for(const x of document.querySelectorAll('.filters button'))x.setAttribute('aria-pressed',x===b);draw(b.dataset.f)});
+const cnt=SEV.map(s=>[s,A.filter(a=>a.s===s).length]),mx=Math.max(...cnt.map(c=>c[1]));
+document.getElementById('sev').innerHTML=cnt.map(([s,n])=>`<span>${SN[s]}</span><span class="bar"><i class="p-${s}" style="width:${n/mx*100}%"></i></span><b>${n}</b>`).join('');
+const P=[['node-forge','1.4.0 → 1.4.4','@expo/cli, @expo/code-signing-certificates','Override ^1.4.4'],['cross-spawn','7.0.6 → 7.1.0','eslint, @expo/spawn-async, foreground-child','Override ^7.1.0 (el fallo solo afecta a Windows)'],['ws','7.5.13 / 8.22.0 → 7.5.14 / 8.23.0','metro, react-devtools-core, lighthouse, puppeteer-core, @expo/cli','Override por rama mayor'],['react-router','8.5.0 → 8.5.1','apps/web (directa)','Actualizar en apps/web'],['pyasn1','0.6.4 → 0.6.5','webauthn, pyasn1-modules','uv lock --upgrade-package'],['zod','3.25.76 → 4.6.6','@expo/cli, zod-validation-error','Sin parche en 3.x: esperar a Expo o descartar con motivo'],['opentelemetry-api','1.45.1 → 1.45.2','anthropic, fastapi','uv lock --upgrade-package'],['glob','11.1.0 / 13.0.6 → 14.0.6','@expo/config, @expo/fingerprint, workbox-build','Salto mayor: vía actualización de Expo y workbox'],['minimatch','10.2.6 → 11.0.8','eslint, @typescript-eslint, glob','Salto mayor: vía ESLint y glob'],['terser','5.51.2 → 5.51.3','vite, metro-minify-terser','Override ^5.51.3 (solo build)']];
+const worst=p=>SEV.find(s=>A.some(a=>a.p===p&&a.s===s));
+document.querySelector('#pk tbody').innerHTML=P.map(([p,v,by,act])=>`<tr><td><code>${esc(p)}</code></td><td class="n">${A.filter(a=>a.p===p).length}</td><td><span class="pill p-${worst(p)}">${SN[worst(p)]}</span></td><td style="white-space:nowrap">${esc(v)}</td><td>${esc(by)}</td><td>${esc(act)}</td></tr>`).join('');
+document.querySelector('#al tbody').innerHTML=[...A].sort((a,b)=>SEV.indexOf(a.s)-SEV.indexOf(b.s)||b.n-a.n).map(a=>`<tr><td class="n"><a href="https://github.com/rldona/Zankup/security/dependabot/${esc(a.n)}">${esc(a.n)}</a></td><td><span class="pill p-${a.s}">${SN[a.s]}</span></td><td><code>${esc(a.p)}</code></td><td><a href="https://github.com/advisories/${esc(a.g)}">${esc(a.g)}</a></td><td>${esc(a.f)}</td><td>${esc(a.t)}</td></tr>`).join('');
+for(const b of document.querySelectorAll('.cp'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent);b.textContent='Copiado'}catch(e){b.textContent='No se pudo copiar'}setTimeout(()=>b.textContent='Copiar',1500)});
+}
+</script></body></html>
