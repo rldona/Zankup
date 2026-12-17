@@ -82,6 +82,6 @@ describe('Estimates (OS-913)', () => {
   it("shows the demo athlete's estimates from the mock API", async () => {
     renderAt('/estimates');
     expect(await screen.findByRole('button', { name: /FTP/ })).toHaveTextContent(/\d+ W/);
-    expect(screen.getByRole('button', { name: /10 km/ })).toHaveTextContent(/\d+:\d\d/);
+    expect(screen.getByRole('button', { name: /^10 km/ })).toHaveTextContent(/\d+:\d\d/);
   });
 });

@@ -1244,7 +1244,7 @@
   "instance.resendHelp": "E-mails go out through Resend (resend.com): paste its API key here.",
   "instance.backupTitle": "Backups",
   "instance.backupHelp": "Every day a copy of the database and your files goes to S3-compatible storage (Cloudflare R2, Backblaze, AWS…).",
-  "instance.backupHour": "Hour of the daily backup",
+  "instance.backupHour": "Backup time",
   "instance.keepDays": "Days backups are kept",
   "instance.backup_s3_endpoint": "S3 endpoint",
   "instance.backup_s3_bucket": "Bucket",

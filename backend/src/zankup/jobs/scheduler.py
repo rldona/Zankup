@@ -1,4 +1,4 @@
-"""Scheduled work: a Garmin sync every SYNC_INTERVAL_MINUTES (OS-109), the daily backup at
+"""Scheduled work: a Garmin sync every SYNC_INTERVAL_MINUTES (OS-109), daily or weekly backups at
 BACKUP_HOUR_UTC (OS-114), hourly health syncs from Garmin and Google Health (OS-602, OS-603; Google's
 webhooks bring data sooner when set up, OS-604), Monday's AI report at WEEKLY_REPORT_HOUR_UTC (OS-704)
 and pruning of old jobs.
@@ -38,6 +38,7 @@ class Scheduler:
         interval: timedelta | None,
         owner_email: str,
         backup_hour: int | None = None,
+        backup_weekday: int | None = None,
         garmin_key_expires_on: date | None = None,
         garmin_health: bool = False,
         google_health: bool = False,
@@ -52,6 +53,7 @@ class Scheduler:
         self.garmin_health, self.google_health = garmin_health, google_health
         self.sessions, self.interval, self.owner_email, self.tick_s = sessions, interval, owner_email, tick_s
         self.backup_hour = backup_hour
+        self.backup_weekday = backup_weekday
         self.garmin_key_expires_on = garmin_key_expires_on
         self.stop_event = threading.Event()
 
@@ -61,7 +63,10 @@ class Scheduler:
 
     def queue_backup(self, session: Session, user_id: int, when: datetime) -> int | None:
         """Today's backup, due at the backup hour; one per day (the day is in the dedupe key)."""
+        when = when.astimezone(UTC)
         if self.backup_hour is None:
+            return None
+        if self.backup_weekday is not None and when.weekday() != self.backup_weekday:
             return None
         due = when.replace(hour=self.backup_hour, minute=0, second=0, microsecond=0)
         return enqueue(
@@ -126,6 +131,7 @@ class Scheduler:
         self.garmin_key_expires_on = current.garmin_key_expires_on if syncs else None
         self.weekly_hour = current.weekly_report_hour_utc if current.integrations()["ai"] else None
         self.backup_hour = current.backup_hour_utc if current.integrations()["backups"] else None
+        self.backup_weekday = current.backup_weekday_utc
         self.google_health = current.integrations()["google_health"]
 
     def tick(self, when: datetime | None = None) -> int | None:
@@ -158,7 +164,7 @@ class Scheduler:
         if health:
             log.info("Health syncs queued", extra={"sources": health})
         if backup_id is not None:
-            log.info("Daily backup queued", extra={"job_id": backup_id})
+            log.info("Scheduled backup queued", extra={"job_id": backup_id})
         if weekly_id is not None:
             log.info("Weekly report queued", extra={"job_id": weekly_id})
         if pruned:
@@ -200,6 +206,7 @@ def build_scheduler() -> Scheduler:
         interval=timedelta(minutes=settings.sync_interval_minutes) if syncs else None,
         owner_email=settings.owner_email,
         backup_hour=settings.backup_hour_utc if backups else None,
+        backup_weekday=settings.backup_weekday_utc,
         garmin_key_expires_on=settings.garmin_key_expires_on if syncs else None,
         garmin_health=syncs,
         google_health=google_health,

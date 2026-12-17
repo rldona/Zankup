@@ -18,7 +18,7 @@ Either way you need the same accounts and keys. Get them first.
 | A domain or subdomain | Recommended (passkeys and Google sign-in need HTTPS) | Any registrar |
 | Resend API key | Recommended (password recovery, sync alerts) | [resend.com/api-keys](https://resend.com/api-keys) |
 | Google OAuth client | Optional ("Continue with Google") | [Google Cloud console](https://console.cloud.google.com/apis/credentials) |
-| An S3-compatible bucket | Recommended (daily backups) | Railway bucket, Cloudflare R2, Backblaze B2… |
+| An S3-compatible bucket | Recommended (scheduled backups) | Railway bucket, Cloudflare R2, Backblaze B2… |
 
 ### Garmin Personal API key
 
@@ -158,8 +158,11 @@ On Railway and Vercel, a push to `main` deploys both.
 ## 4. Backups and restoring
 
 With a bucket configured (`BACKUP_S3_*`) or a directory (`BACKUP_DIR`), Zankup dumps the database
-and copies the original FIT files every day at `BACKUP_HOUR_UTC` (3:00 by default), keeps
-`BACKUP_KEEP_DAYS` (30), and e-mails you if it fails. The FIT files are the source of truth:
+and copies the original FIT files at `BACKUP_HOUR_UTC` (03:00 UTC by default). Leave
+`BACKUP_WEEKDAY_UTC` unset for daily backups or set it to a weekday (0 Monday to 6 Sunday).
+For Mondays at 03:00 UTC, use `BACKUP_WEEKDAY_UTC=0` and `BACKUP_HOUR_UTC=3`.
+Zankup keeps dumps for `BACKUP_KEEP_DAYS` days (30 by default) and e-mails you on failure.
+The FIT files are the source of truth:
 everything else can be recomputed from them.
 
 ```bash
@@ -197,7 +200,7 @@ the API.
 | `SYNC_INTERVAL_MINUTES` | Automatic Garmin sync every N minutes (15); 0 turns it off. |
 | `JWT_SECRET` | Signs sessions and encrypts TOTP keys and Google Health's token. Required; never change it. |
 | `RESEND_API_KEY`, `ALERT_EMAIL`, `ALERT_FROM` | E-mail: password recovery and sync/backup alerts. |
-| `BACKUP_S3_*`, `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_HOUR_UTC` | Daily backups. |
+| `BACKUP_S3_*`, `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_HOUR_UTC`, `BACKUP_WEEKDAY_UTC` | Daily or weekly backups. |
 | `PG_DUMP_COMMAND`, `PG_RESTORE_COMMAND` | Backup tools; the image has the right ones. |
 | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` | Your domain and origin, for passkeys, Google and e-mail links, and the page where AI assistants (Claude's custom connectors) are allowed to read your data. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (and Google Health, with the same client). |

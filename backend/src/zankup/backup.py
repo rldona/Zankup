@@ -1,10 +1,10 @@
-"""Daily backups and restore (OS-114): the database and the original FIT files, off the volume.
+"""Scheduled backups and restore (OS-114): the database and the original FIT files, off the volume.
 
 A backup is:
 - `db/zankup-YYYY-MM-DD.dump`: `pg_dump --format=custom` of the whole database. The last
   BACKUP_KEEP_DAYS are kept.
 - `raw/<user>/<source>/<id>.fit`: the original files. They never change (storage.py), so each one is
-  uploaded once and kept for good: the daily run only adds the new ones.
+  uploaded once and kept for good: each run only adds the new ones.
 - `latest.json`: which dump is the newest, with its SHA-256 and the number of files.
 
 Everything else (streams, metrics) is in the database or can be recomputed from the FIT files. The

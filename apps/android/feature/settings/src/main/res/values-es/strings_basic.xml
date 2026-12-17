@@ -114,7 +114,7 @@
     <string name="set_export_until">Disponible hasta el %1$s.</string>
     <string name="set_backup_title">Copias de seguridad</string>
     <string name="set_backup_help">Cada día se guarda una copia de la base de datos y de tus archivos en un almacenamiento compatible con S3 (Cloudflare R2, Backblaze, AWS…).</string>
-    <string name="set_backup_hour">Hora de la copia diaria</string>
+    <string name="set_backup_hour">Hora de la copia de seguridad</string>
     <string name="set_keep_days">Días que se guardan las copias</string>
     <string name="set_s3_endpoint">Endpoint S3</string>
     <string name="set_s3_bucket">Bucket</string>

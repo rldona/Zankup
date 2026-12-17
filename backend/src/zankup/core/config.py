@@ -52,7 +52,7 @@ class Settings(BaseSettings):
         default="Zankup <onboarding@resend.dev>",
         description="Sender; Resend's test sender only delivers to the Resend account's own address",
     )
-    # Daily backups (OS-114): an S3-compatible bucket, or a local directory (another disk).
+    # Scheduled backups (OS-114): an S3-compatible bucket, or a local directory (another disk).
     backup_s3_endpoint: str | None = None
     backup_s3_bucket: str | None = None
     backup_s3_region: str = "auto"
@@ -60,9 +60,12 @@ class Settings(BaseSettings):
     backup_s3_secret_access_key: SecretStr | None = None
     backup_dir: Path | None = None
     backup_keep_days: int = Field(
-        default=30, ge=1, description="Database dumps kept; FIT files are kept forever"
+        default=30, ge=1, description="Days of database dumps kept; FIT files are kept forever"
     )
-    backup_hour_utc: int = Field(default=3, ge=0, le=23, description="When the daily backup runs")
+    backup_hour_utc: int = Field(default=3, ge=0, le=23, description="UTC hour for scheduled backups")
+    backup_weekday_utc: int | None = Field(
+        default=None, ge=0, le=6, description="UTC weekday (Monday 0 to Sunday 6); unset for daily backups"
+    )
     pg_dump_command: str = "pg_dump"
     pg_restore_command: str = "pg_restore"
 
