@@ -178,7 +178,7 @@ def test_token_cache_in_the_database(database: str) -> None:
     engine = create_engine(database)
     sessions = sessionmaker(engine, expire_on_commit=False)
     with sessions.begin() as session:
-        user = User(email="runner@example.com")
+        user = User(email="runner@example.com", is_admin=True)
         session.add(user)
     cache = DbTokenCache(sessions, user.id)
     assert cache.load() is None

@@ -1,6 +1,6 @@
 # Self-hosting Zankup
 
-Zankup is one person's sports and health data, together, on their own instance. This guide takes you from nothing to a
+Zankup is your sports and health data, together, on your own instance. This guide takes you from nothing to a
 working instance with your Garmin history, in under an hour. There are two ways:
 
 - **Your own server** (a VPS, a home server, a Raspberry Pi 4/5 with 4 GB): one `docker compose`
@@ -9,6 +9,11 @@ working instance with your Garmin history, in under an hour. There are two ways:
   [Vercel](https://vercel.com), as the reference instance (zankup.com) runs.
 
 Either way you need the same accounts and keys. Get them first.
+
+The account you create at `/setup` is the instance's **admin**: only it sees and changes the instance's
+settings and service keys (Garmin, Anthropic, Resend, backups…), and those keys only ever work for it.
+Several people sharing an instance, by the admin's invitation, is
+[being built](roadmap.md#phase-8--several-people-one-zankup--m8): for now nobody else can sign up.
 
 ## 1. What you need
 
@@ -198,7 +203,7 @@ the API.
 | `DEV_LOGIN` | Development only: `true` adds a one-click sign-in as the first user. The API refuses to start with it in production; never set it on a server. |
 | `DATABASE_URL` | Postgres. The compose file sets it from `POSTGRES_PASSWORD`. |
 | `DATA_DIR` | The volume (`/data`): original activity files, photos, uploads being imported, exports and the generated VAPID key. |
-| `OWNER_EMAIL` | Placeholder account the sync uses before sign-up; sign-up takes it over. |
+| `OWNER_EMAIL` | Placeholder admin account the sync uses before sign-up; sign-up takes it over. |
 | `RUN_WORKER` | Run the background worker inside the API (`true`). |
 | `SYNC_INTERVAL_MINUTES` | Automatic Garmin sync every N minutes (15); 0 turns it off. |
 | `JWT_SECRET` | Signs sessions and encrypts TOTP keys and Google Health's token. Required; never change it. |

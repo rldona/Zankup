@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { t } from '../i18n';
 import { Select } from '../Select';
+import { useIsAdmin } from '../settings';
 import { CardTitle } from '../ui';
 import { ServiceKeyForm } from './ServiceKey';
 
@@ -16,9 +17,10 @@ const toLocal = (utc: number) => (((utc + offsetHours()) % 24) + 24) % 24;
 const toUtc = (local: number) => (((local - offsetHours()) % 24) + 24) % 24;
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
+/** The instance's settings, for its admin only: for anyone else they stay empty and nothing shows. */
 function useInstance() {
   const queryClient = useQueryClient();
-  const query = useQuery(instanceQuery(api));
+  const query = useQuery({ ...instanceQuery(api), enabled: useIsAdmin() });
   const save = useMutation({
     mutationFn: async (changes: Changes) => {
       const { data, error } = await api.PATCH('/api/instance', { body: changes });
@@ -96,7 +98,7 @@ export function CoachSettings() {
   const { data, get, save } = useInstance();
   const [changes, setChanges] = useState<Changes>({});
   // Without an Anthropic key the Coach is off: its model and budget mean nothing.
-  const keys = useQuery(keysQuery(api));
+  const keys = useQuery({ ...keysQuery(api), enabled: useIsAdmin() });
   const hasKey = keys.data?.some((k) => k.name === 'anthropic' && k.configured);
   const model = get('ai_model');
   const budget = get('ai_monthly_budget_usd');

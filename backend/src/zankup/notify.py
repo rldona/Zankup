@@ -142,7 +142,7 @@ def notify(session: Session, user_id: int, kind: str, data: dict[str, Any], key:
         "push",
         user_id=user_id,
         payload={"kind": kind, "data": data},
-        dedupe_key=f"push:{key}",
+        dedupe_key=f"push:{user_id}:{key}",
         max_attempts=3,
     )
     return queued is not None

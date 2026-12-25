@@ -1,5 +1,6 @@
 package com.zankup.android.settings.more
 
+import com.zankup.android.network.ApiResult
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.serialization.json.JsonNull
@@ -11,6 +12,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MoreLogicTest {
+    @Test
+    fun onlyTheAdminsRefusalHidesTheInstancesCards() {
+        assertTrue(MoreLogic.adminOnly(ApiResult.Http(403, "Only the instance's admin can do this")))
+        assertFalse(MoreLogic.adminOnly(ApiResult.Http(500, null)))
+        assertFalse(MoreLogic.adminOnly(null))
+    }
+
     @Test
     fun keysShowOnlyTheirLastCharacters() {
         assertEquals("1234", MoreLogic.lastChars("abcd1234"))

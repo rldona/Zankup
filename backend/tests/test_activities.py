@@ -54,7 +54,7 @@ def ctx(database: str, tmp_path: Path) -> Iterator[Ctx]:
     ids: dict[str, int] = {}
     token, digest = new_token()
     with sessions.begin() as db:
-        owner, other = User(email="runner@example.com"), User(email="someone@example.com")
+        owner, other = User(email="runner@example.com", is_admin=True), User(email="someone@example.com")
         db.add_all([owner, other])
         db.flush()
         names = {"run": "Running", "strength": "Strength Training", "ride-power": "Virtual Ride"}

@@ -7,6 +7,8 @@ Settings wins over the environment's, which stays as the fallback. `effective` l
 over the settings, so the API, the worker and the scheduler read the same thing. It caches for a few
 seconds; a write clears the cache in this process, and the others catch up within the TTL.
 
+Only the admin sees or changes them, and only the admin's data is fetched with them (`for_user`).
+
 A key is never sent back: the apps see whether it is set, where from, and its last four characters.
 """
 
@@ -24,7 +26,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from zankup.core.config import Settings
-from zankup.db.models import INSTANCE_KEYS, InstanceKey, InstanceSetting
+from zankup.db.models import INSTANCE_KEYS, InstanceKey, InstanceSetting, User
 from zankup.health import crypto
 
 KeyName = Literal["garmin", "anthropic", "resend", "backup_s3"]
@@ -119,6 +121,21 @@ def effective(settings: Settings, session: Session) -> Settings:
     if "garmin" in keys:
         update["garmin_key_expires_on"] = keys["garmin"].expires_on
     return settings.model_copy(update=update) if update else settings
+
+
+def for_user(settings: Settings, user: User | None) -> Settings:
+    """The effective settings as `user` may use them. The service keys are the admin's own: Garmin's
+    brings the admin's activities, Anthropic's spends their money, and Google Health is only offered to
+    them. For anyone else those integrations are off, until each user has their own keys (OS-803)."""
+    if user is not None and user.is_admin:
+        return settings
+    off: dict[str, object] = dict.fromkeys(KEY_FIELDS.values())
+    return settings.model_copy(update=off | {"garmin_key_expires_on": None, "google_health_enabled": False})
+
+
+def effective_for(settings: Settings, session: Session, user_id: int) -> Settings:
+    """`effective`, as the user with that id may use it."""
+    return for_user(effective(settings, session), session.get(User, user_id))
 
 
 def validate_setting(name: str, value: Any) -> Any:

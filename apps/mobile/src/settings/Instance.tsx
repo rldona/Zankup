@@ -14,6 +14,7 @@ import { Icon } from '../Icon';
 import { t } from '../i18n';
 import { useTheme } from '../theme';
 import { Button, Choice, Field, Muted, SwitchRow } from '../ui';
+import { useIsAdmin } from './save';
 import { ServiceKeyEditor } from './ServiceKey';
 
 type Changes = Record<string, unknown>;
@@ -24,10 +25,11 @@ const toLocal = (utc: number) => (((utc + offsetHours()) % 24) + 24) % 24;
 const toUtc = (local: number) => (((local - offsetHours()) % 24) + 24) % 24;
 const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
+/** The instance's settings, for its admin only: for anyone else they stay empty and nothing shows. */
 function useInstance() {
   const api = useApi();
   const queryClient = useQueryClient();
-  const query = useQuery(instanceQuery(api));
+  const query = useQuery({ ...instanceQuery(api), enabled: useIsAdmin() });
   const save = useMutation({
     mutationFn: async (changes: Changes) => {
       const { data, error } = await api.PATCH('/api/instance', { body: changes });
@@ -122,7 +124,7 @@ const money = (n: number) =>
  */
 export function useHasAnthropicKey(): boolean | null {
   const api = useApi();
-  const keys = useQuery(keysQuery(api));
+  const keys = useQuery({ ...keysQuery(api), enabled: useIsAdmin() });
   if (!keys.data) return null;
   return keys.data.some((k) => k.name === 'anthropic' && k.configured);
 }

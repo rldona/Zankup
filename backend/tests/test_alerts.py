@@ -31,7 +31,7 @@ def sessions(database: str) -> Iterator[sessionmaker[Session]]:
 @pytest.fixture
 def user_id(sessions: sessionmaker[Session]) -> int:
     with sessions.begin() as db:
-        user = User(email="runner@example.com")
+        user = User(email="runner@example.com", is_admin=True)
         db.add(user)
         db.flush()
         return user.id
