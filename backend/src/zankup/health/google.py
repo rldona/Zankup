@@ -1,4 +1,4 @@
-"""The Google Health API (OS-603): Fitbit Air and Google's other devices.
+"""The Google Health API (OS-603): Pixel Watch, Fitbit Air and Google's other devices.
 
 - Connecting: Google OAuth 2.0 (authorization code with PKCE), asking only for four read-only scopes.
   The refresh token is kept encrypted (`Source.secret`, zankup.health.crypto); the hour-long access
@@ -64,6 +64,16 @@ SPORT_WORDS = (
     ("swim", ("SWIM",)),
     ("strength", ("STRENGTH", "WEIGHT")),
 )
+# The types whose words would give another sport, or none.
+SPORT_EXACT = {
+    "TREADMILL": "run",
+    "BMX": "ride",
+    "ROW_HOUSE": "row",
+    "POWERLIFTING": "strength",
+    "YOGA_BIKRAM": "other",
+    "MOTORCYCLE": "other",
+    "AXE_THROWING": "other",
+}
 # Daily data types: (path name, filter name, JSON field, value field, DayIn field)
 DAILY = (
     (
@@ -432,6 +442,8 @@ class Exercise:
 
 def sport_of(exercise_type: str) -> str:
     kind = exercise_type.upper()
+    if kind in SPORT_EXACT:
+        return SPORT_EXACT[kind]
     return next((sport for sport, words in SPORT_WORDS if any(w in kind for w in words)), "other")
 
 
@@ -473,7 +485,10 @@ def parse_exercise(point: dict[str, Any]) -> Exercise | None:
 def import_exercises(
     sessions: sessionmaker[Session], store: RawStore, api: GoogleHealth, user_id: int, since: date
 ) -> tuple[int, int]:
-    """Import the exercises since `since` that are not in Zankup yet. Returns (imported, failed)."""
+    """Import the exercises since `since` that are not in Zankup yet, with a notification for the recent
+    ones, as Garmin's. Returns (imported, failed)."""
+    from zankup.jobs.handlers import notify_new_activity
+
     found = [
         e
         for p in api.points("exercise", f'exercise.interval.civil_start_time >= "{since}"', 25)
@@ -498,7 +513,7 @@ def import_exercises(
             parsed = parse_file(data, "tcx")
             complete(parsed, item.meta)
             with sessions.begin() as session:
-                ingest_file(
+                result = ingest_file(
                     session,
                     store,
                     user_id=user_id,
@@ -510,6 +525,8 @@ def import_exercises(
                     parsed=parsed,
                     name=item.title,
                 )
+                if result.created:
+                    notify_new_activity(session, user_id, result.activity_id)
         except (MissingScope, Reauthorise):
             raise
         except (GoogleHealthError, FitParseError) as error:

@@ -34,6 +34,7 @@ const files = {
   catalogue: () => import('./routes/Catalogue'),
   coach: () => import('./routes/Coach'),
   recover: () => import('./routes/Recover'),
+  privacy: () => import('./routes/Privacy'),
   search: () => import('./routes/Search'),
   settings: () => import('./routes/Settings'),
   library: () => import('./routes/Library'),
@@ -55,7 +56,7 @@ export function prefetchScreens() {
   for (const load of Object.values(files)) void load().catch(() => undefined);
 }
 
-/** Every screen. Public: sign-in, setup, password recovery and shared activities (/s/…). */
+/** Every screen. Public: sign-in, setup, password recovery, the privacy policy and shared activities (/s/…). */
 const screens: RouteObject[] = [
   { index: true, element: <Home /> },
   {
@@ -115,6 +116,7 @@ export const routes: RouteObject[] = [
       { path: '/setup', ...screen(files.setup, 'Setup') },
       { path: '/forgot', ...screen(files.recover, 'ForgotPassword') },
       { path: '/reset-password', ...screen(files.recover, 'ResetPassword') },
+      { path: '/privacy', ...screen(files.privacy, 'Privacy') },
       { path: '/s/:token', ...screen(files.shared, 'Shared') }, // a shared activity: no session (OS-408)
       {
         element: <RequireSession />,

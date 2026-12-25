@@ -105,6 +105,7 @@
   "setup.error.expired": "Ha pasado demasiado tiempo. Empieza de nuevo con el código de configuración.",
   "signIn.firstTime": "¿Primera vez?",
   "signIn.createAccount": "Crea tu cuenta",
+  "signIn.privacy": "Política de privacidad",
   "nav.search": "Buscar",
   "nav.stats": "Estadísticas",
   "nav.profile": "Perfil",
