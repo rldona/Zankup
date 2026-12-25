@@ -1,12 +1,16 @@
 package com.zankup.android.tools
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,16 +21,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zankup.android.api.model.SyncStatus
 import com.zankup.android.designsystem.components.ZIcon
@@ -44,20 +49,58 @@ import com.zankup.android.tools.ui.ToolsScaffold
 import com.zankup.android.tools.ui.mediumDateTime
 import com.zankup.android.ui.LocalFormats
 
+@Composable
+private fun failureText(failure: StartFailure) = when (failure) {
+    StartFailure.NotConfigured -> stringResource(R.string.tools_sync_not_configured)
+    is StartFailure.Other -> failure.detail ?: stringResource(R.string.tools_error)
+}
+
+@Composable
+fun SyncAction(model: SyncModel) {
+    val busy by model.busy.collectAsStateWithLifecycle()
+    val failure by model.failure.collectAsStateWithLifecycle()
+    val completed by model.completed.collectAsStateWithLifecycle()
+    var requested by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = {
+        requested = true
+        model.start(false)
+    }, enabled = !busy) {
+        if (busy) {
+            val label = stringResource(R.string.tools_sync_running)
+            CircularProgressIndicator(Modifier.size(20.dp).semantics { contentDescription = label }, strokeWidth = 2.dp)
+        } else {
+            ZankupIcon(ZIcon.Sync, contentDescription = stringResource(R.string.tools_sync_now))
+        }
+    }
+    if (requested && !busy) {
+        val context = LocalContext.current
+        val message = failure?.let { failureText(it) } ?: completed?.let {
+            if (it.status == SyncStatus.Status.ERROR) {
+                stringResource(R.string.tools_sync_error, it.error.orEmpty())
+            } else {
+                successText(it.newCount)
+            }
+        } ?: stringResource(R.string.tools_error)
+        LaunchedEffect(message) {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            requested = false
+        }
+    }
+}
+
 /**
  * Sync (OS-1163): Garmin syncs on its own; "Sync now"; what the current run is doing (with its windows
  * as a bar); loading the whole history; and the recent runs, folded.
  */
 @Composable
-fun SyncScreen(onBack: () -> Unit, modifier: Modifier = Modifier, model: SyncModel = hiltViewModel()) {
+fun SyncScreen(onBack: () -> Unit, model: SyncModel, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { model.refresh() }
     val runs by model.runs.collectAsStateWithLifecycle()
-    val starting by model.starting.collectAsStateWithLifecycle()
+    val busy by model.busy.collectAsStateWithLifecycle()
     val failure by model.failure.collectAsStateWithLifecycle()
     var showRuns by rememberSaveable { mutableStateOf(false) }
     val list = runs.data.orEmpty()
     val latest = list.firstOrNull()
-    val busy = starting || runActive(latest)
     ToolsScaffold(stringResource(R.string.tools_sync_title), onBack, modifier) {
         item("auto") { Muted(stringResource(R.string.tools_sync_auto)) }
         item("now") {
@@ -67,11 +110,7 @@ fun SyncScreen(onBack: () -> Unit, modifier: Modifier = Modifier, model: SyncMod
         }
         failure?.let { f ->
             item("failure") {
-                val text = when (f) {
-                    StartFailure.NotConfigured -> stringResource(R.string.tools_sync_not_configured)
-                    is StartFailure.Other -> f.detail ?: stringResource(R.string.tools_error)
-                }
-                Announced(text)
+                Announced(failureText(f))
             }
         }
         if (runs.loading) item("loading") { ListSkeleton(1) }

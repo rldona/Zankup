@@ -23,6 +23,7 @@ import com.zankup.android.api.model.SyncStatus
 import com.zankup.android.data.Loadable
 import com.zankup.android.data.Query
 import com.zankup.android.data.Store
+import com.zankup.android.data.SyncHook
 import com.zankup.android.domain.Units
 import com.zankup.android.network.ApiResult
 import com.zankup.android.network.call
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -341,72 +343,90 @@ sealed interface StartFailure {
 
 /**
  * Sync (OS-1163): the latest Garmin runs, polled every 2 s while one is queued or running, and starting
- * one (or the whole history). When a run ends the feed, this week, the profile and Home's stats refresh.
+ * one (or the whole history). Home and Settings share this model across navigation.
  */
 @HiltViewModel
 class SyncModel
 @Inject
-constructor(private val store: Store, private val source: ApiSource) : ViewModel() {
-    @Volatile private var latest: List<SyncStatus>? = null
-
+constructor(
+    private val store: Store,
+    private val source: ApiSource,
+    private val hooks: Set<@JvmSuppressWildcards SyncHook>
+) : ViewModel() {
     private val query = store.query("tools/sync", ListSerializer(SyncStatus.serializer())) { api ->
-        call { api.service<SyncApi>().listSyncs(limit = 10) }.also { latest = (it as? ApiResult.Ok)?.value }
+        call { api.service<SyncApi>().listSyncs(limit = 10) }
     }
     val runs: StateFlow<Loadable<List<SyncStatus>>> = kept(query)
 
-    private val _starting = MutableStateFlow(false)
-    val starting: StateFlow<Boolean> = _starting.asStateFlow()
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    private val _completed = MutableStateFlow<SyncStatus?>(null)
+    val completed = _completed.asStateFlow()
 
     private val _failure = MutableStateFlow<StartFailure?>(null)
     val failure: StateFlow<StartFailure?> = _failure.asStateFlow()
 
-    private var polling: Job? = null
+    private var seen: SyncStatus? = null
 
-    /** The latest run's status the last time it was seen, to tell when it ends. */
-    private var seen: SyncStatus.Status? = null
+    fun refresh() = poll(null)
 
-    fun refresh() {
-        polling?.cancel()
-        poll()
-    }
+    fun start(history: Boolean) = poll(history)
 
-    private fun poll() {
-        if (polling?.isActive == true) return
-        polling = viewModelScope.launch {
-            while (true) {
-                query.refresh()
-                val run = latest?.firstOrNull()
-                if (runEnded(seen, run)) launch { refreshAfterNewActivities(store) }
-                if (run != null) seen = run.status
-                if (!runActive(run)) break
-                delay(SYNC_POLL_MS)
+    private fun poll(history: Boolean?) {
+        if (!_busy.compareAndSet(expect = false, update = true)) return
+        _failure.value = null
+        _completed.value = null
+        viewModelScope.launch {
+            try {
+                sync(history)
+            } finally {
+                _busy.value = false
             }
         }
     }
 
-    fun start(history: Boolean) {
-        if (_starting.value || runActive(runs.value.data?.firstOrNull())) return
-        viewModelScope.launch {
-            _starting.value = true
-            _failure.value = null
-            val api = source.api
-            val result = api?.let { call { it.service<SyncApi>().startSync(SyncRequest(history = history)) } }
-            when (result) {
-                is ApiResult.Ok -> {
-                    val run = result.value
-                    val list = listOf(run) + runs.value.data.orEmpty().filter { it.id != run.id }
-                    store.put("tools/sync", ListSerializer(SyncStatus.serializer()), list)
-                    latest = list
-                    seen = run.status
-                    polling?.cancel()
-                    poll()
-                }
-                is ApiResult.Http ->
-                    _failure.value =
-                        if (result.code == 409) StartFailure.NotConfigured else StartFailure.Other(result.detail)
-                else -> _failure.value = StartFailure.Other(null)
+    private suspend fun sync(history: Boolean?) {
+        val api = source.api
+        if (api == null) {
+            _failure.value = StartFailure.Other(null)
+            return
+        }
+        if (history != null) {
+            val result = call { api.service<SyncApi>().startSync(SyncRequest(history = history)) }
+            if (source.api !== api) return
+            if (result !is ApiResult.Ok) {
+                val http = result as? ApiResult.Http
+                _failure.value = if (http?.code == 409) StartFailure.NotConfigured else StartFailure.Other(http?.detail)
+                return
             }
-            _starting.value = false
+            val run = result.value
+            seen = run
+            val list = listOf(run) + runs.value.data.orEmpty().filter { it.id != run.id }
+            store.put("tools/sync", ListSerializer(SyncStatus.serializer()), list)
+        }
+        while (source.api === api) {
+            query.refresh()
+            if (source.api !== api) return
+            val result = query.state.first()
+            if (result.failure != null) {
+                _failure.value = StartFailure.Other((result.failure as? ApiResult.Http)?.detail)
+                return
+            }
+            val list = result.data.orEmpty()
+            val run = if (history == null) list.firstOrNull() else list.find { it.id == seen?.id }
+            if (run == null) {
+                if (history != null) _failure.value = StartFailure.Other(null)
+                return
+            }
+            val ended = runEnded(seen, run) || (history != null && !runActive(run))
+            seen = run
+            if (ended) {
+                refreshAfterNewActivities(store)
+                hooks.forEach { it.afterSync(api) }
+                _completed.value = run
+            }
+            if (!runActive(run)) return
+            delay(SYNC_POLL_MS)
         }
     }
 

@@ -19,6 +19,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +63,15 @@ internal fun LastDaySection(recent: LastDay, today: LocalDate, onOpen: (Long) ->
         if (dayHeading(recent.day, today) == DayHeading.TODAY) R.string.home_today else R.string.home_yesterday
     val activities = recent.activities
     val pager = rememberPagerState { activities.size }
+    // The pager stays on its card when the list changes, so an activity that just arrived would be off to
+    // the side: go to it. What was there is saved, to notice one that arrives while Home is not on screen.
+    val ids = activities.map { it.id }
+    var known by rememberSaveable { mutableStateOf(ids) }
+    LaunchedEffect(ids) {
+        val arrived = ids.indexOfFirst { it !in known }
+        known = ids
+        if (arrived >= 0) pager.scrollToPage(arrived)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(ZankupTheme.spacing.s)) {
         SectionHeader(stringResource(heading), Modifier.padding(horizontal = gutter))
         HorizontalPager(
