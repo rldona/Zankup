@@ -907,17 +907,32 @@ class OAuthCode(Base):
 
 
 INSTANCE_KEYS = ("garmin", "anthropic", "resend", "backup_s3")
+USER_KEYS = ("garmin", "anthropic", "resend")
 
 
 class InstanceKey(Timestamps, Base):
     """A service key set from the apps instead of the environment: Garmin's Personal API key,
     Anthropic's, Resend's (e-mail) or the backups' S3 secret. Encrypted with zankup.health.crypto and
     never sent back; only its last characters are shown. A key here wins over the environment
-    variable (see zankup.instance_keys)."""
+    variable (see zankup.instance_keys). They are the admin's own; everyone else's are in UserKey."""
 
     __tablename__ = "instance_keys"
     __table_args__ = (CheckConstraint(_in("name", INSTANCE_KEYS), name="name"),)
 
+    name: Mapped[str] = mapped_column(String(20), primary_key=True)
+    secret: Mapped[bytes] = mapped_column(LargeBinary)
+    last4: Mapped[str] = mapped_column(String(4), comment="The key's last characters, to recognise it")
+    expires_on: Mapped[date | None] = mapped_column(Date, comment="When the key stops working, if known")
+
+
+class UserKey(Timestamps, Base):
+    """A service key of someone who is not the admin (OS-803): their own Garmin, Anthropic or Resend
+    key, used for their data only. Encrypted and shown like an InstanceKey."""
+
+    __tablename__ = "user_keys"
+    __table_args__ = (CheckConstraint(_in("name", USER_KEYS), name="name"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     name: Mapped[str] = mapped_column(String(20), primary_key=True)
     secret: Mapped[bytes] = mapped_column(LargeBinary)
     last4: Mapped[str] = mapped_column(String(4), comment="The key's last characters, to recognise it")

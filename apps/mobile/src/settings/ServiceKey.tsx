@@ -12,12 +12,11 @@ import { useApi } from '../auth';
 import { t } from '../i18n';
 import { fromDayMonthYear, toDayMonthYear, typeDayMonthYear } from '../profile/helpers';
 import { Badge, Button, Field, Muted } from '../ui';
-import { useIsAdmin } from './save';
 
 export function ServiceKeyEditor({ name }: { name: Key['name'] }) {
   const api = useApi();
   const queryClient = useQueryClient();
-  const keys = useQuery({ ...keysQuery(api), enabled: useIsAdmin() });
+  const keys = useQuery(keysQuery(api));
   const key = keys.data?.find((k) => k.name === name);
   const [value, setValue] = useState('');
   const [expires, setExpires] = useState('');

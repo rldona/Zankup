@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from zankup.alerts import Sender
+from zankup.alerts import Sender, lazy_email_sender
 from zankup.core.config import Settings
 from zankup.db.models import Job
 from zankup.ingest import ingest_file
@@ -213,10 +213,13 @@ def default_handlers(
     elif sessions is not None and settings is not None:
         # The worker: the key is read for each job, so one saved from the apps works at once.
         handlers["sync_garmin"] = _with_garmin_key(
-            settings, lambda key: sync_garmin(sessions, store, key, alert)
+            settings,
+            lambda key, user_id: sync_garmin(
+                sessions, store, key, lazy_email_sender(settings, sessions, user_id) if alert else None
+            ),
         )
         handlers["sync_garmin_health"] = _with_garmin_key(
-            settings, lambda key: sync_garmin_health(sessions, key)
+            settings, lambda key, _user_id: sync_garmin_health(sessions, key)
         )
     if sessions is not None and settings is not None:
         # Registered always: Google Health can be turned on from the apps; the job checks at run time.
@@ -241,9 +244,9 @@ def default_handlers(
     return handlers
 
 
-def _with_garmin_key(settings: Settings, make: Callable[[str], Handler]) -> Handler:
-    """A Garmin handler built with the key in force for this job's user (saved from the apps, or the
-    environment's). Without a key the job ends: there is nothing to sync."""
+def _with_garmin_key(settings: Settings, make: Callable[[str, int], Handler]) -> Handler:
+    """A Garmin handler built with the key in force for this job's user (their own; for the
+    admin, the instance's). Without a key the job ends: there is nothing to sync."""
     from zankup.instance_keys import effective_for
 
     def handle(session: Session, job: Job) -> None:
@@ -251,7 +254,7 @@ def _with_garmin_key(settings: Settings, make: Callable[[str], Handler]) -> Hand
         if key is None:
             log.info("Garmin sync skipped: no key", extra={"job_id": job.id})
             return
-        make(key.get_secret_value())(session, job)
+        make(key.get_secret_value(), job.user_id)(session, job)
 
     return handle
 

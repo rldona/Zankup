@@ -36,6 +36,7 @@ import com.zankup.android.network.ApiResult
 import com.zankup.android.network.call
 import com.zankup.android.session.ApiSource
 import com.zankup.android.settings.R
+import com.zankup.android.settings.more.MoreLogic
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -198,10 +199,20 @@ private fun kindLabel(kind: String) = when (kind) {
     else -> R.string.set_kind_weekly
 }
 
-/** E-mail alerts, for the instance's admin: nobody else gets its settings (OS-802), so they see no card. */
+/**
+ * E-mail alerts. The admin chooses where the instance's go; anyone else (the instance's settings answer
+ * them 403) gets theirs at their own address. Either way with their own Resend key.
+ */
 @Composable
 private fun AlertsCard(model: InstanceModel = hiltViewModel()) {
     val state by model.instance.state.collectAsStateWithLifecycle(initialValue = null)
+    if (MoreLogic.adminOnly(state?.failure)) {
+        SettingsCard(stringResource(R.string.set_alerts_title)) {
+            SettingsNote(stringResource(R.string.set_alerts_own_help))
+            ServiceKey(KeyStatus.Name.RESEND)
+        }
+        return
+    }
     val email = state?.data?.setting("alert_email") ?: return
     SettingsCard(stringResource(R.string.set_alerts_title)) { AlertSettings(email, model) }
 }

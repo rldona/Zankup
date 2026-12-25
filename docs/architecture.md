@@ -18,21 +18,21 @@ Visual map: [architecture.html](architecture.html) · Why this architecture: [fi
 
 ## Product model
 
-- **One shared server, several people, each with their own keys** (decided 25 Dec 2026, OS-801; it replaces "one user per instance"). The product is the reference instance, **zankup.com**: people share its server and its database, and nobody sees anyone else's data. It is being built in phase 8 of the [roadmap](roadmap.md): the admin role is in place (OS-802), but **nobody else can sign up yet** (OS-804).
+- **One shared server, several people, each with their own keys** (decided 25 Dec 2026, OS-801; it replaces "one user per instance"). The product is the reference instance, **zankup.com**: people share its server and its database, and nobody sees anyone else's data. It is being built in phase 8 of the [roadmap](roadmap.md): the admin role (OS-802) and each person's own keys (OS-803) are in place, but **nobody else can sign up yet** (OS-804).
 - **Who can sign up: only people the admin invites**, each with a single-use link that expires. It keeps the hosting cost and the people whose health data the server holds under the admin's control, and it can be opened later without changing the data model.
 - **What belongs to whom:**
 
   | | Whose | Examples |
   |---|---|---|
   | Data and preferences | Each user's | activities, health, goals, gear, privacy zones, language, notifications |
-  | Service keys | Each user's own, from OS-803; until then the instance's keys, which are the admin's own and work for them only | Garmin Personal API, Anthropic, Resend for one's own alerts |
-  | The instance | The admin's | sync interval, backups, Google Health switch, the sign-in Google client, Resend for account e-mails |
+  | Service keys | Each user's own: the admin's are the instance's (`instance_keys`, or the environment), everyone else's are in `user_keys` | Garmin Personal API, Anthropic, Resend for one's own alerts |
+  | The instance | The admin's | sync interval, the Coach's model and monthly budget per person, backups, Google Health switch, the sign-in Google client, Resend for account e-mails |
 
-- **The admin** (`users.is_admin`, exactly one per instance) is the account created at `/setup`. Only they get `/api/instance` and `/api/keys`; anyone else gets a 403 and does not see those sections. Being the admin gives no access to other people's data through the API or the apps, though whoever runs the server can reach its database and backups, and the privacy policy has to say so (OS-812).
-- **The admin's keys never work for anyone else** (`instance_keys.for_user`, applied in the API, the scheduler and each job): Garmin's key would bring the admin's own activities into another account, and Anthropic's would spend the admin's money.
+- **The admin** (`users.is_admin`, exactly one per instance) is the account created at `/setup`. Only they get `/api/instance` and the backups' key; anyone else gets a 403 and does not see those sections. `/api/keys` gives each person their own keys. Being the admin gives no access to other people's data through the API or the apps, though whoever runs the server can reach its database and backups, and the privacy policy has to say so (OS-812).
+- **The admin's keys never work for anyone else** (`instance_keys.for_user`, applied in the API, the scheduler and each job): Garmin's key would bring the admin's own activities into another account, and Anthropic's would spend the admin's money. Whoever has no key of their own has that service off. Google Health needs no key: each person connects their own Google account, once the admin offers it. A person's alerts go to their own address with their own Resend key.
 - **Who pays:** the admin pays for hosting (compute, database, storage, backups); each user pays for their own AI.
 - **Self-hosting stays possible**, with your own keys: Railway + Vercel, or `docker compose` on your own server. Setup guide: `docs/self-hosting.md` (OS-224).
-- **To check before OS-803:** Garmin's Personal API is for personal use. Each person using their own key on their own instance is clearly within that; several people's personal keys on one shared server may not be, so its terms have to be read (or Garmin asked) before other people's keys are stored. Importing files and Health Connect do not depend on it.
+- **Garmin's terms, an accepted risk** (25 Dec 2026): the [Personal API's supplemental terms](https://connect.garmin.com/web-translations/partner_portal/partner_portal.properties) say a key is only for its owner, with tools they develop or operate for their own use, and must not be disclosed to third parties. The admin's key on their own server fits that; another person's key on it, by our reading, does not, and Garmin may revoke it. The owner decided to let each person choose: Settings tells them before they paste it. Garmin's route for apps with several users is the [Starter access](https://developer.garmin.com/gc-developer-program/overview/), which has to be requested. Importing files and Health Connect do not depend on a key.
 - **Optional integrations degrade gracefully:** without an Anthropic key the AI features are hidden; without a Google client there is no Google sign-in or Google Health; the core (Garmin sync, metrics, PWA) only needs the Garmin key.
 - **Licences:** `packages/metrics` is MIT (a reusable metrics library); the backend, the PWA and the app are AGPL-3.0.
 - **No payments.** Every user-owned table has `user_id` and every query filters by it. Sharing an instance is free: there is no billing and there are no plans.
@@ -593,7 +593,7 @@ python -m zankup.sync --since 2019-01-01    # or from a given day
 | The LLM invents numbers or receives too much data | Tools over real data, number evaluation, minimisation without coordinates, "use AI" switch |
 | Unreliable PWA notifications | The Android app with FCM solves it in phase 5 |
 | React Native performance on the activity detail | Proof of concept at the start of phase 2 with measurable criteria. Plan B: Kotlin |
-| Garmin Personal API terms (personal use) | Each person's own key, never the admin's for someone else. Whether a shared server may hold several people's keys is to be checked before OS-803 |
+| Garmin Personal API terms (personal use) | Each person's own key, never the admin's for someone else. Storing it on a shared server is an accepted risk: see the product model |
 | Self-hosting too hard | Railway template, Docker Compose and a guide tested by someone else (OS-224) |
 | React Native or Expo updates breaking dependencies | Follow the Expo SDK, few and well-maintained native libraries, update once per Expo release |
 | Vercel proxy limits (duration, size) | Small paginated responses, compressed streams, progress polled every 2 s instead of SSE. If not enough: an `api.` subdomain straight to Railway |

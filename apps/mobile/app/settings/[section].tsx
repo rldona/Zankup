@@ -44,7 +44,7 @@ import { Button, Card, Choice, Heading, MenuRow, Muted, Screen, SwitchRow } from
 export default function SettingsSectionScreen() {
   const params = useLocalSearchParams<{ section: string }>();
   const hasKey = useHasAnthropicKey();
-  const admin = useIsAdmin(); // the instance's settings and keys are the admin's alone (OS-802)
+  const admin = useIsAdmin(); // the instance's settings are the admin's alone (OS-802)
   const section = (SETTINGS_SECTIONS as readonly string[]).includes(params.section)
     ? (params.section as SettingsSection)
     : 'general';
@@ -63,25 +63,21 @@ export default function SettingsSectionScreen() {
       {section === 'notifications' && (
         <>
           <Notifications />
-          {admin && (
-            <Card>
-              <Heading first>{t('instance.alertsTitle')}</Heading>
-              <AlertSettings />
-            </Card>
-          )}
+          <Card>
+            <Heading first>{t('instance.alertsTitle')}</Heading>
+            <AlertSettings />
+          </Card>
         </>
       )}
       {section === 'ai' && (
         <>
-          {admin && (
-            <Card>
-              <Heading first>{t('keys.anthropic')}</Heading>
-              <Muted>{t('keys.anthropicHelp')}</Muted>
-              <ServiceKeyEditor name="anthropic" />
-            </Card>
-          )}
-          {/* The model and budget only with a key: without one the Coach is off. */}
-          {hasKey && (
+          <Card>
+            <Heading first>{t('keys.anthropic')}</Heading>
+            <Muted>{t('keys.anthropicHelp')}</Muted>
+            <ServiceKeyEditor name="anthropic" />
+          </Card>
+          {/* The model and budget, the instance's: only with a key, as without one the Coach is off. */}
+          {admin && hasKey && (
             <Card>
               <Heading first>{t('instance.coachTitle')}</Heading>
               <CoachSettings />
