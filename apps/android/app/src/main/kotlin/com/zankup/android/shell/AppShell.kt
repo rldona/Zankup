@@ -192,6 +192,7 @@ fun AppShell(
     LaunchedEffect(Unit) { avatarModel.me.refreshIfStale() }
     val youAvatar = youMe?.data?.avatarUrl
     val notificationsBadge: NotificationsBadgeModel = hiltViewModel()
+    val sync: com.zankup.android.tools.SyncModel = hiltViewModel()
     val unreadNotifications by notificationsBadge.unread.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { notificationsBadge.refresh() }
     // Each tab's lists outlive the tab's composition: a detail's back keeps its place, a tab switch starts at the top.
@@ -302,6 +303,7 @@ fun AppShell(
                         com.zankup.android.home.HomeScreen(
                             onOpen = { id -> go(ActivityRoute(id)) },
                             onCoach = { go(CoachRoute) },
+                            syncAction = { com.zankup.android.tools.SyncAction(sync) },
                             onNotifications = { go(NotificationsRoute) },
                             unreadNotifications = unreadNotifications,
                             modifier = fill,
@@ -423,7 +425,7 @@ fun AppShell(
                 composable<CalendarRoute> {
                     com.zankup.android.stats.CalendarScreen(back, onOpenActivity = { id -> go(ActivityRoute(id)) })
                 }
-                composable<SyncRoute> { com.zankup.android.tools.SyncScreen(back) }
+                composable<SyncRoute> { com.zankup.android.tools.SyncScreen(back, model = sync) }
 
                 composable<ProgressDetailRoute> {
                     com.zankup.android.progress.ProgressDetailScreen(

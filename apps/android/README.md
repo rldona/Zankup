@@ -34,6 +34,10 @@ the plan is phase 11 of the [roadmap](../../docs/roadmap.md).
 
 ## Running it
 
+Home's Sync button (between Coach and Notifications) starts the same Garmin sync as Settings. Once
+pending imports finish, open activity and Progress views refresh automatically, along with the Android
+widget. Closed Progress pages keep their offline data and fetch fresh totals when reopened.
+
 You need JDK 17 or newer and the Android SDK (`ANDROID_HOME`); Gradle comes with the wrapper. From the
 repository root:
 

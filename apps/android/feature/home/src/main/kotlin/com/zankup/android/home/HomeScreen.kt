@@ -48,7 +48,7 @@ import com.zankup.android.network.ApiResult
 import kotlinx.coroutines.launch
 
 /**
- * Home (OS-1130): the ZANKUP wordmark with the Coach and Notifications on the right, over this week,
+ * Home (OS-1130): the wordmark with Coach, Sync and Notifications on the right, over this week,
  * the last day with activities, the metrics and the last seven days. The header stays put while they
  * scroll, in the tab bar's colour. [onOpen] opens an activity, which starts loading as the finger lands
  * on it.
@@ -57,6 +57,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     onOpen: (Long) -> Unit,
     onCoach: () -> Unit,
+    syncAction: @Composable () -> Unit,
     onNotifications: () -> Unit,
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
@@ -72,6 +73,7 @@ fun HomeScreen(
         refreshing = ui.refreshing,
         onRefresh = model::pullRefresh,
         onCoach = onCoach,
+        syncAction = syncAction,
         onNotifications = onNotifications,
         unreadNotifications = unreadNotifications,
         modifier = modifier,
@@ -89,6 +91,7 @@ internal fun HomeContent(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onCoach: () -> Unit,
+    syncAction: @Composable () -> Unit,
     onNotifications: () -> Unit,
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
@@ -116,6 +119,7 @@ internal fun HomeContent(
                     IconButton(onClick = onCoach) {
                         ZankupIcon(ZIcon.Coach, contentDescription = stringResource(R.string.home_coach))
                     }
+                    syncAction()
                     IconButton(onClick = onNotifications) {
                         Box {
                             ZankupIcon(

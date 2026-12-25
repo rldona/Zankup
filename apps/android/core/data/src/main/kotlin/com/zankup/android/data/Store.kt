@@ -10,8 +10,11 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -30,7 +33,11 @@ data class Loadable<T>(val data: T? = null, val refreshing: Boolean = false, val
  * One answer of the API kept on the phone: its state to show, and a way to fetch it again. The same key
  * gives the same [Query] to every screen, and two fetches of one key never overlap.
  */
-class Query<T> internal constructor(val state: Flow<Loadable<T>>, private val fetch: suspend (Boolean) -> Unit) {
+class Query<T> internal constructor(
+    val state: Flow<Loadable<T>>,
+    internal val observed: () -> Boolean,
+    private val fetch: suspend (Boolean) -> Unit
+) {
     /** Fetches it again, even if what is kept is recent: a pull to refresh, a change just made. */
     suspend fun refresh() = fetch(true)
 
@@ -59,6 +66,8 @@ constructor(
     private val queries = ConcurrentHashMap<String, Query<*>>()
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val fetchedAt = ConcurrentHashMap<String, Long>()
+    private val activityChanges = MutableSharedFlow<Unit>()
+    val activitiesChanged = activityChanges.asSharedFlow()
 
     init {
         scope.launch { database.answers().forgetOlderThan(System.currentTimeMillis() - MAX_AGE_MS) }
@@ -89,8 +98,38 @@ constructor(
                 answer?.let { runCatching { ZankupJson.decodeFromString(serializer, it.json) }.getOrNull() }
             }
         val state = combine(kept, status) { data, now -> Loadable(data, now.refreshing, now.failure) }
-        return Query(state) { force -> refresh(key, serializer, fetch, status, force) }
+        return Query(state, { status.subscriptionCount.value > 0 }) { force ->
+            refresh(key, serializer, fetch, status, force)
+        }
     }
+
+    /** Keep offline copies, but never trust pre-import totals when a closed detail opens again. */
+    suspend fun refreshActivityData() = coroutineScope {
+        val before = System.currentTimeMillis() - MAX_TTL_MS
+        val keys = database.answers().recentKeys(before).filter(::dependsOnActivities)
+        keys.chunked(900).forEach { database.answers().expire(it, before) }
+        keys.forEach { fetchedAt.remove(it) }
+        activityChanges.emit(Unit)
+        queries.forEach { (key, query) ->
+            if (dependsOnActivities(key) && (query.observed() || key == CacheKeys.FEED_FIRST)) {
+                launch {
+                    // An older request may still be writing a pre-import snapshot.
+                    locks.getOrPut(key) { Mutex() }.withLock { fetchedAt[key] = 0L }
+                    query.refreshIfStale()
+                }
+            }
+        }
+    }
+
+    private fun dependsOnActivities(key: String) = key == CacheKeys.FEED_FIRST ||
+        key == "auth/me" ||
+        key.startsWith("week/") ||
+        key.startsWith("progress/") ||
+        key.startsWith("more/") ||
+        key.startsWith("stats/") ||
+        key.startsWith("wellness/") ||
+        key.startsWith("tools/activities") ||
+        key.startsWith("tools/events")
 
     private suspend fun <T> refresh(
         key: String,
@@ -157,13 +196,14 @@ constructor(
         const val KEPT_STREAMS = 60
 
         private const val MINUTE = 60_000L
+        private const val MAX_TTL_MS = 30 * MINUTE
 
         /**
          * How long a kept answer is trusted before a screen opening fetches it again: the feed and the
          * week change with every sync; the profile and the settings rarely. Pull to refresh skips this.
          */
         fun ttlFor(key: String): Long = when {
-            key == "auth/me" || key == CacheKeys.SETTINGS -> 30 * MINUTE
+            key == "auth/me" || key == CacheKeys.SETTINGS -> MAX_TTL_MS
             key == CacheKeys.FEED_FIRST || key.startsWith("week/") -> 2 * MINUTE
             key.startsWith("activities/") -> 10 * MINUTE
             key.startsWith("stats/") || key.startsWith("progress/") -> 10 * MINUTE

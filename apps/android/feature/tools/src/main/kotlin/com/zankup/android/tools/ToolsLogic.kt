@@ -94,8 +94,10 @@ internal fun importActive(status: String) = status == "queued" || status == "run
 
 // ---- Sync ----
 
-internal fun runActive(run: SyncStatus?) =
-    run?.status == SyncStatus.Status.QUEUED || run?.status == SyncStatus.Status.RUNNING
+internal fun runActive(run: SyncStatus?): Boolean {
+    if (run == null) return false
+    return run.status == SyncStatus.Status.QUEUED || run.status == SyncStatus.Status.RUNNING || run.pendingImports > 0
+}
 
 /** The window being listed and how many there are, when a long run goes window by window. */
 internal fun runWindows(run: SyncStatus): Pair<Int, Int>? {
@@ -106,11 +108,8 @@ internal fun runWindows(run: SyncStatus): Pair<Int, Int>? {
     return window.coerceIn(0, windows) to windows
 }
 
-/** Whether the latest run has just ended: it was queued or running, and now it is not. */
-internal fun runEnded(before: SyncStatus.Status?, now: SyncStatus?): Boolean {
-    val wasActive = before == SyncStatus.Status.QUEUED || before == SyncStatus.Status.RUNNING
-    return wasActive && now != null && !runActive(now)
-}
+/** Garmin can finish downloading before the server has imported the FIT files. */
+internal fun runEnded(before: SyncStatus?, now: SyncStatus?) = runActive(before) && now != null && !runActive(now)
 
 // ---- Events ----
 

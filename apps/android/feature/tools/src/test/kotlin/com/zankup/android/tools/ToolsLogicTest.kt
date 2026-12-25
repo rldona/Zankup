@@ -108,13 +108,21 @@ class ToolsLogicTest {
 
     @Test
     fun `a run ends when it was active and is no longer`() {
-        assertTrue(runEnded(SyncStatus.Status.RUNNING, run(SyncStatus.Status.SUCCESS)))
-        assertTrue(runEnded(SyncStatus.Status.QUEUED, run(SyncStatus.Status.ERROR)))
-        assertFalse(runEnded(SyncStatus.Status.RUNNING, run(SyncStatus.Status.RUNNING)))
+        assertTrue(runEnded(run(SyncStatus.Status.RUNNING), run(SyncStatus.Status.SUCCESS)))
+        assertTrue(runEnded(run(SyncStatus.Status.QUEUED), run(SyncStatus.Status.ERROR)))
+        assertFalse(runEnded(run(SyncStatus.Status.RUNNING), run(SyncStatus.Status.RUNNING)))
         assertFalse(runEnded(null, run(SyncStatus.Status.SUCCESS)))
-        assertFalse(runEnded(SyncStatus.Status.SUCCESS, run(SyncStatus.Status.SUCCESS)))
+        assertFalse(runEnded(run(SyncStatus.Status.SUCCESS), run(SyncStatus.Status.SUCCESS)))
         assertTrue(runActive(run(SyncStatus.Status.QUEUED)))
         assertFalse(runActive(null))
+    }
+
+    @Test
+    fun `refresh waits for the last downloaded activity to be imported`() {
+        val done = run(SyncStatus.Status.SUCCESS)
+        val pending = done.copy(pendingImports = 1)
+        assertFalse(runEnded(run(SyncStatus.Status.RUNNING), pending))
+        assertTrue(runEnded(pending, done))
     }
 
     // ---- Events ----

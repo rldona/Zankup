@@ -143,6 +143,12 @@ constructor(
     init {
         viewModelScope.launch { first.refreshIfStale() }
         viewModelScope.launch {
+            store.activitiesChanged.collect {
+                val current = request.value
+                if (current.searching) startResults(current, keep = true)
+            }
+        }
+        viewModelScope.launch {
             first.state.map { it.data?.nextCursor }.distinctUntilChanged().collect { cursor ->
                 more.start(from = cursor, loadFirst = false, fetch = ::feedPage)
             }

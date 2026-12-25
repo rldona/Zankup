@@ -33,6 +33,12 @@ interface AnswerDao {
     @Query("SELECT * FROM answers WHERE `key` = :key")
     suspend fun get(key: String): Answer?
 
+    @Query("SELECT `key` FROM answers WHERE savedAt > :since")
+    suspend fun recentKeys(since: Long): List<String>
+
+    @Query("UPDATE answers SET savedAt = :before WHERE `key` IN (:keys) AND savedAt > :before")
+    suspend fun expire(keys: List<String>, before: Long)
+
     @Upsert
     suspend fun put(answer: Answer)
 

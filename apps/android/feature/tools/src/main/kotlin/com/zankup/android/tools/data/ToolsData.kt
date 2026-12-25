@@ -1,19 +1,12 @@
 package com.zankup.android.tools.data
 
 import com.zankup.android.api.endpoints.ActivitiesApi
-import com.zankup.android.api.endpoints.AuthApi
 import com.zankup.android.api.endpoints.LibraryApi
-import com.zankup.android.api.endpoints.ProfileApi
-import com.zankup.android.api.endpoints.StatsApi
 import com.zankup.android.api.endpoints.TransfersApi
 import com.zankup.android.api.model.ActivityPage
-import com.zankup.android.api.model.EstimateOut
-import com.zankup.android.api.model.FitnessDay
 import com.zankup.android.api.model.GearOut
 import com.zankup.android.api.model.ImportCreate
 import com.zankup.android.api.model.ImportOut
-import com.zankup.android.api.model.Me
-import com.zankup.android.api.model.Week
 import com.zankup.android.data.CacheKeys
 import com.zankup.android.data.Store
 import com.zankup.android.network.ApiResult
@@ -23,7 +16,6 @@ import com.zankup.android.network.call
 import com.zankup.android.tools.partUrl
 import com.zankup.android.tools.parts
 import java.io.IOException
-import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -143,23 +135,10 @@ internal suspend fun refreshActivityGear(store: Store) {
     }.refresh()
 }
 
-/**
- * After a sync or an import brought activities: the feed's first page, this week, the profile and the
- * estimates and fitness Home shows, under the keys those screens keep them.
- */
+/** Keep the feed current even if neither Home nor Activities is visible. */
 internal suspend fun refreshAfterNewActivities(store: Store) {
-    val today = LocalDate.now().toString()
     store.query(CacheKeys.FEED_FIRST, ActivityPage.serializer()) { api ->
         call { api.service<ActivitiesApi>().listActivities() }
-    }.refresh()
-    store.query(CacheKeys.week(today), Week.serializer()) { api ->
-        call { api.service<ProfileApi>().getWeek(today) }
-    }.refresh()
-    store.query("auth/me", Me.serializer()) { api -> call { api.service<AuthApi>().getMe() } }.refresh()
-    store.query("stats/estimates", ListSerializer(EstimateOut.serializer())) { api ->
-        call { api.service<StatsApi>().getEstimates() }
-    }.refresh()
-    store.query("stats/fitness", ListSerializer(FitnessDay.serializer())) { api ->
-        call { api.service<StatsApi>().getFitness() }
-    }.refresh()
+    }
+    store.refreshActivityData()
 }
