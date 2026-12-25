@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
-import { useIsAdmin, useSaveSettings } from '../settings';
+import { useSaveSettings } from '../settings';
 import { CardTitle } from '../ui';
 import { CoachSettings } from './Instance';
 import { ServiceKeyForm } from './ServiceKey';
@@ -19,16 +19,14 @@ export function Ai() {
   const status = useQuery({ ...aiStatusQuery(api), retry: false });
   const settings = useQuery(settingsQuery(api));
   const save = useSaveSettings();
-  const admin = useIsAdmin();
   const prefs = settings.data?.ai;
   const set = (changes: Partial<AiPrefs>) => prefs && save.mutate({ ai: { ...prefs, ...changes } });
   const info = status.data;
-  if (!admin && !info?.available) return null; // no key to set, and no Coach without one
   return (
     <>
       <section className="panel">
         <CardTitle id="ai">{t('ai.title')}</CardTitle>
-        {admin && <p className="note">{t('keys.anthropicHelp')}</p>}
+        <p className="note">{t('keys.anthropicHelp')}</p>
         <ServiceKeyForm name="anthropic" />
         {info && !info.available && <p className="note">{t('ai.off')}</p>}
         {info?.available && (

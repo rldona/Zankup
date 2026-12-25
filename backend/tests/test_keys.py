@@ -14,7 +14,7 @@ from sqlalchemy import select
 from tests.test_activities import SETTINGS, Ctx, ctx  # noqa: F401
 from zankup import instance_keys
 from zankup.core.config import get_settings
-from zankup.db.models import InstanceKey
+from zankup.db.models import InstanceKey, Job
 from zankup.jobs.scheduler import Scheduler
 from zankup.sync.garmin import BASE_URL, TOKEN_PATH
 
@@ -130,7 +130,8 @@ def test_the_scheduler_picks_up_a_key_saved_after_it_started(
 
     ctx.http.put("/api/keys/garmin", json={"value": GARMIN_KEY})
     assert scheduler.tick() is not None
-    assert scheduler.garmin_health and scheduler.interval is not None
+    with ctx.sessions() as db:
+        assert db.scalar(select(Job).where(Job.kind == "sync_garmin_health")) is not None
 
 
 # --- settings ----------------------------------------------------------------------------------------

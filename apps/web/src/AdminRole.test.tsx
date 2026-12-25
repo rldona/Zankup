@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
@@ -21,61 +22,79 @@ function record() {
   return paths;
 }
 
-// Each section with something of its own, to know it has loaded, and the instance's card on it.
-const SECTIONS = [
-  ['notifications', 'Notify me about', 'E-mail alerts'],
-  ['data', 'Gear', 'Backups'],
-  ['account', 'Sessions', 'Garmin'],
-] as const;
+const NO_GARMIN: Res<'/api/sources', 'get'> = [
+  {
+    kind: 'garmin',
+    configured: false,
+    key_expires_on: null,
+    expiring_soon: false,
+    token_expires_at: null,
+    last_sync_at: null,
+    last_error: null,
+  },
+];
 
 describe('the admin role (OS-802)', () => {
-  it.each(SECTIONS)('shows the instance settings of %s to the admin', async (section, _own, card) => {
-    renderAt(`/settings/${section}`);
-    expect(await screen.findByRole('heading', { name: card })).toBeInTheDocument();
+  it('shows the instance settings to the admin', async () => {
+    renderAt('/settings/data');
+    expect(await screen.findByRole('heading', { name: 'Backups' })).toBeInTheDocument();
   });
 
-  it.each(SECTIONS)('hides the instance settings of %s from anyone else', async (section, own, card) => {
+  it('lets the admin choose where alerts go', async () => {
+    renderAt('/settings/notifications');
+    expect(await screen.findByRole('heading', { name: 'E-mail alerts' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('E-mail for alerts')).toBeInTheDocument();
+  });
+
+  it('does not warn the admin about their own Garmin key', async () => {
+    renderAt('/settings/account');
+    expect(await screen.findByRole('heading', { name: 'Garmin' })).toBeInTheDocument();
+    expect(await screen.findByText(/Garmin Connect's Personal API key/)).toBeInTheDocument();
+    expect(screen.queryByText(/must not be shared/)).not.toBeInTheDocument();
+  });
+
+  it('hides the instance settings from anyone else', async () => {
     db.user.is_admin = false;
-    server.use(
-      route('get', '/api/sources', () =>
-        json('/api/sources', 'get', [
-          {
-            kind: 'garmin',
-            configured: false,
-            key_expires_on: null,
-            expiring_soon: false,
-            token_expires_at: null,
-            last_sync_at: null,
-            last_error: null,
-          },
-        ]),
-      ),
-    );
     const paths = record();
-    renderAt(`/settings/${section}`);
-    expect((await screen.findAllByText(own)).length).toBeGreaterThan(0);
+    renderAt('/settings/data');
+    expect((await screen.findAllByText('Gear')).length).toBeGreaterThan(0);
     await waitFor(() => expect(paths).toContain('/api/auth/me'));
-    if (section === 'account') await waitFor(() => expect(paths).toContain('/api/sources'));
-    expect(screen.queryByRole('heading', { name: card })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Backups' })).not.toBeInTheDocument();
     expect(paths).not.toContain('/api/instance');
-    expect(paths).not.toContain('/api/keys');
+  });
+});
+
+describe("a new user's own keys (OS-803)", () => {
+  it('starts with an empty Garmin key, says what the terms are, and saves it', async () => {
+    db.user.is_admin = false;
+    server.use(route('get', '/api/sources', () => json('/api/sources', 'get', NO_GARMIN)));
+    const user = userEvent.setup();
+    renderAt('/settings/account');
+    expect(await screen.findByRole('heading', { name: 'Garmin' })).toBeInTheDocument();
+    // The demo comes with a key; the passkeys above have their own Remove, so only in its form.
+    const form = within((await screen.findByText(/k3Q9/)).closest('form') as HTMLElement);
+    await user.click(form.getByRole('button', { name: 'Remove' }));
+    expect(await screen.findByText('Not set')).toBeInTheDocument();
+    expect(await screen.findByText(/must not be shared/)).toBeInTheDocument();
+    await user.type(await screen.findByLabelText('Paste the key'), 'my-own-garmin-9876');
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/9876/)).toBeInTheDocument();
   });
 
-  it('hides the Coach settings from someone without a key', async () => {
+  it('offers their own Resend key for the alerts, without the instance address', async () => {
     db.user.is_admin = false;
-    const off: Res<'/api/ai/status', 'get'> = {
-      available: false,
-      enabled: true,
-      summaries: true,
-      weekly: true,
-      model: null,
-      budget: null,
-      sends: [],
-      never_sends: [],
-    };
-    server.use(route('get', '/api/ai/status', () => json('/api/ai/status', 'get', off)));
+    const paths = record();
+    renderAt('/settings/notifications');
+    expect(await screen.findByText(/your account's e-mail/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('Paste the key')).toBeInTheDocument();
+    expect(paths).not.toContain('/api/instance');
+  });
+
+  it('offers their own Anthropic key, without the instance model and budget', async () => {
+    db.user.is_admin = false;
+    const paths = record();
     renderAt('/settings/ai');
-    expect(await screen.findByRole('heading', { name: 'Connect an AI assistant (MCP)' })).toBeInTheDocument();
-    expect(screen.queryByText(/Anthropic key/)).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Paste the key')).toBeInTheDocument();
+    expect(paths).not.toContain('/api/instance');
   });
 });

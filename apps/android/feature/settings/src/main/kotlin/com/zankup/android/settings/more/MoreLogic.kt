@@ -15,7 +15,7 @@ import kotlinx.serialization.json.doubleOrNull
 
 /** The pure parts of Settings › AI, Privacy and Account, kept apart so they can be tested. */
 internal object MoreLogic {
-    /** The API keeps the instance's settings and keys to its admin (OS-802): nobody else sees their cards. */
+    /** The API keeps the instance's settings to its admin (OS-802): a 403 tells us this is someone else. */
     fun adminOnly(failure: ApiResult.Failure?): Boolean = (failure as? ApiResult.Http)?.code == 403
 
     // --- service keys ---------------------------------------------------------------------------

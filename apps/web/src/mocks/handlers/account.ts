@@ -174,11 +174,11 @@ function keyStatus(name: Key['name']): Key {
   const saved = state().keys.get(name);
   if (saved)
     return { name, configured: true, source: 'app', last4: saved.last4, expires_on: saved.expires_on };
-  const env = ENV_KEYS[name];
+  const env = db.user.is_admin ? ENV_KEYS[name] : undefined; // the server's are the admin's
   return { name, configured: !!env, source: env ? 'env' : null, last4: env ?? null, expires_on: null };
 }
 
-/** The instance's settings and keys are its admin's alone (OS-802). */
+/** The instance's settings and the backups' key are its admin's alone (OS-802). */
 const notAdmin = () =>
   unsigned() ?? (db.user.is_admin ? undefined : fail(403, "Only the instance's admin can do this"));
 
@@ -338,17 +338,17 @@ export const accountHandlers = [
   }),
 
   // --- the instance ------------------------------------------------------------------------------
-  route(
-    'get',
-    '/api/keys',
-    () =>
-      notAdmin() ??
-      json('/api/keys', 'get', (['garmin', 'anthropic', 'resend', 'backup_s3'] as const).map(keyStatus)),
-  ),
+  route('get', '/api/keys', () => {
+    const own = ['garmin', 'anthropic', 'resend'] as const;
+    return (
+      unsigned() ??
+      json('/api/keys', 'get', (db.user.is_admin ? [...own, 'backup_s3' as const] : own).map(keyStatus))
+    );
+  }),
   route('put', '/api/keys/{name}', async ({ params, request }) => {
-    const denied = notAdmin();
-    if (denied) return denied;
     const name = params.name as Key['name'];
+    const denied = name === 'backup_s3' ? notAdmin() : unsigned();
+    if (denied) return denied;
     if (!['garmin', 'anthropic', 'resend', 'backup_s3'].includes(name)) return fail(422, 'Unknown key');
     const body = await request.json();
     const value = body.value.trim();
@@ -361,9 +361,9 @@ export const accountHandlers = [
     return json('/api/keys/{name}', 'put', keyStatus(name));
   }),
   route('delete', '/api/keys/{name}', ({ params }) => {
-    const denied = notAdmin();
-    if (denied) return denied;
     const name = params.name as Key['name'];
+    const denied = name === 'backup_s3' ? notAdmin() : unsigned();
+    if (denied) return denied;
     state().keys.delete(name);
     return json('/api/keys/{name}', 'delete', keyStatus(name));
   }),

@@ -222,8 +222,8 @@ private fun Security(model: AccountModel) {
 private fun Garmin(model: AccountModel) {
     val sources by model.sources.state.collectAsStateWithLifecycle(initialValue = null)
     val keys by model.service.keys.collectAsStateWithLifecycle()
+    val instance by model.service.instance.collectAsStateWithLifecycle()
     val garmin = sources?.data?.firstOrNull { it.kind == SourceStatus.Kind.GARMIN } ?: return
-    if (!garmin.configured && MoreLogic.adminOnly(keys.failure)) return
     val key = keys.data?.firstOrNull { it.name == KeyStatus.Name.GARMIN }
     MoreCard(stringResource(R.string.setm_settings_garmin)) {
         val expires = garmin.keyExpiresOn
@@ -236,6 +236,7 @@ private fun Garmin(model: AccountModel) {
         Note(synced + error)
         SyncInterval(model)
         Note(stringResource(R.string.setm_keys_garminHelp))
+        if (MoreLogic.adminOnly(instance.failure)) Note(stringResource(R.string.setm_keys_garminTerms))
         if (key != null) KeyEditor(key, model::saveGarminKey) { model.deleteGarminKey() }
     }
 }

@@ -2079,7 +2079,7 @@ export interface paths {
     };
     /**
      * List Keys
-     * @description The service keys: set or not, where from, and their last characters.
+     * @description Your service keys: set or not, where from, and their last characters.
      */
     get: operations['listKeys'];
     put?: never;

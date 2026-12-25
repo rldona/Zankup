@@ -14,6 +14,7 @@
     <string name="setm_keys_checking">Comprobando…</string>
     <string name="setm_settings_save">Guardar</string>
     <string name="setm_keys_remove">Quitar</string>
+    <string name="setm_keys_garminTerms">Se crea en Garmin Connect, en Ajustes › Personal API. Este servidor lo gestiona otra persona, y las condiciones de Garmin dicen que la clave es solo para ti y no se debe compartir: Garmin podría revocarla. Sin clave también puedes importar archivos o usar Health Connect.</string>
     <string name="setm_keys_garminHelp">La Personal API key de Garmin Connect. Zankup la prueba antes de guardarla, la guarda cifrada y no la vuelve a mostrar.</string>
     <string name="setm_mobile_dateFormat">DD/MM/AAAA</string>
     <string name="setm_mobile_invalidDate">Escribe la fecha como DD/MM/AAAA, por ejemplo 14/08/1982.</string>

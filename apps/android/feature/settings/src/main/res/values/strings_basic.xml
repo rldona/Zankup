@@ -99,6 +99,7 @@
     <string name="set_alerts_title">E-mail alerts</string>
     <string name="set_alerts_help">When a sync or a backup fails several times, Zankup writes to you here.</string>
     <string name="set_alert_email">E-mail for alerts</string>
+    <string name="set_alerts_own_help">When your Garmin sync fails several times, Zankup writes to your account\'s e-mail. You need your own Resend key, from a Resend account with that same address.</string>
     <string name="set_resend_help">E-mails go out through Resend (resend.com): paste its API key here.</string>
 
     <!-- Your data -->
