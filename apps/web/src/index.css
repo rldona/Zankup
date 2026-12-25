@@ -73,6 +73,31 @@ button {
   margin: 0 0 8px;
 }
 
+/* The privacy policy: a page of text, outside the app's frame. */
+.legal {
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 32px 20px 64px;
+  line-height: 1.6;
+}
+
+.legal h1 {
+  margin: 32px 0 4px;
+}
+
+.legal h2 {
+  margin: 32px 0 8px;
+  font-size: 1.125rem;
+}
+
+.legal ul {
+  padding-inline-start: 1.2em;
+}
+
+.legal li + li {
+  margin-top: 6px;
+}
+
 .placeholder p,
 .state {
   color: var(--muted);
@@ -3162,6 +3187,13 @@ button.panel.estimate.on {
 .lcard h1 {
   font-size: 24px;
   margin: 0 0 4px;
+}
+
+.lcard .policy {
+  display: block;
+  margin-top: 22px;
+  text-align: center;
+  font-size: 13px;
 }
 
 .lcard .sub {

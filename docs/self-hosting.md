@@ -47,7 +47,7 @@ Either way you need the same accounts and keys. Get them first.
 
 Google needs fixed redirect URLs, so it does not work on preview deployments.
 
-### Google Health: Fitbit Air and other Google devices (optional)
+### Google Health: Pixel Watch, Fitbit Air and other Google devices (optional)
 
 Sleep with stages, HRV, resting heart rate, SpO₂, respiration and steps, and your activities, read-only. It uses the same
 OAuth client as Google sign-in.
@@ -66,9 +66,12 @@ arrives later takes its place. A connection made before activities were imported
 (**Connect again**) to grant the location scope.
 
 While the app is in **Testing** mode, Google makes the refresh token expire after **7 days**: Zankup then
-sends a notification and Settings shows **Connect again**. Publishing the app removes the limit, but
-health scopes need Google's verification. The Android app's **Health Connect** reading avoids Google's
-OAuth altogether, if the Google Health app on your phone writes there.
+sends a notification and Settings shows **Connect again**. To avoid it, publish the app (**Audience →
+Publish app**): for up to 100 users Google does not require its verification, it only shows a warning
+that the app is unverified when you connect. The button stays disabled until the **Branding** page is
+complete, with links to a home page and a public privacy policy. Connect again after publishing. The
+Android app's **Health Connect** reading avoids Google's OAuth altogether, if the Google Health app on
+your phone writes there, but it only brings sleep and daily figures, not activities.
 
 **Webhooks (optional).** Without them Zankup asks Google every hour; with them, minutes after the watch
 syncs. Pick a long random secret, set it as `GOOGLE_HEALTH_WEBHOOK_SECRET`, restart, and create the

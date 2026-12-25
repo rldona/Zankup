@@ -63,6 +63,9 @@ export function SignIn() {
               onSignedIn={signedIn}
             />
           )}
+          <Link className="policy" to="/privacy">
+            {t('signIn.privacy')}
+          </Link>
         </div>
       </section>
     </div>

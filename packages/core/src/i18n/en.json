@@ -105,6 +105,7 @@
   "setup.error.expired": "That took too long. Start again with the setup code.",
   "signIn.firstTime": "First time?",
   "signIn.createAccount": "Create your account",
+  "signIn.privacy": "Privacy policy",
   "nav.search": "Search",
   "nav.stats": "Stats",
   "nav.profile": "Profile",

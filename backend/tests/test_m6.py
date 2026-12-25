@@ -835,6 +835,30 @@ def test_an_exercise_another_source_has_is_left_out_and_garmin_takes_its_place(
     assert result.merged and result.activity_id == mine.id and not google_activities(ctx)
 
 
+def test_a_recent_google_exercise_is_notified_once_and_an_old_one_is_not(
+    ctx: Ctx,  # noqa: F811
+    google_api: Any,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sent: list[str] = []
+    monkeypatch.setattr("zankup.notify.notify", lambda *args, key, **_: sent.append(key))
+    connect_google(ctx, owner(ctx))
+    recent = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
+    old = recent - timedelta(days=20)
+    points = [exercise_point("new", recent, 32), exercise_point("old", old, 32)]
+    google_api.get(google.BASE_URL + "/users/me/dataTypes/exercise/dataPoints").respond(
+        json={"dataPoints": points}
+    )
+    for number, start in (("new", recent), ("old", old)):
+        google_api.get(url__regex=rf".*/{number}:exportExerciseTcx.*").respond(content=strength_tcx(start))
+    store = LocalRawStore(tmp_path)
+    for _ in range(2):
+        sync_activities(ctx, store)
+    ids = {a.external_id: a.id for a in google_activities(ctx)}
+    assert set(ids) == {"new", "old"} and sent == [f"activity:{ids['new']}"]
+
+
 def test_without_the_location_scope_the_rest_still_syncs(
     ctx: Ctx,  # noqa: F811
     google_api: Any,
@@ -860,6 +884,11 @@ def test_without_the_location_scope_the_rest_still_syncs(
         ("HIKING", "walk"),
         ("WEIGHTLIFTING", "strength"),
         ("ROWING_MACHINE", "row"),
+        ("TREADMILL", "run"),
+        ("TREADMILL_WALK", "walk"),
+        ("YOGA_BIKRAM", "other"),
+        ("MOTORCYCLE", "other"),
+        ("AXE_THROWING", "other"),
         ("CROSSFIT", "other"),
         ("YOGA", "other"),
     ],
