@@ -3,7 +3,7 @@ the only public routes are the health check and sign-in (`PUBLIC_PATHS`, enforce
 
 from fastapi import APIRouter, Depends
 
-from zankup.auth.deps import current_user
+from zankup.auth.deps import current_admin, current_user
 
 PUBLIC_PATHS = {
     "/api/health",
@@ -42,3 +42,8 @@ PUBLIC_PATHS = {
 
 def protected_router(**kwargs: object) -> APIRouter:
     return APIRouter(dependencies=[Depends(current_user)], **kwargs)  # type: ignore[arg-type]
+
+
+def admin_router(**kwargs: object) -> APIRouter:
+    """For the instance's own configuration: only its admin gets in (OS-802)."""
+    return APIRouter(dependencies=[Depends(current_admin)], **kwargs)  # type: ignore[arg-type]

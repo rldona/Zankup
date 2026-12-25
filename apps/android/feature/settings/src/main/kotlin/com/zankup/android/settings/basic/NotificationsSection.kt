@@ -31,6 +31,7 @@ import com.zankup.android.api.endpoints.NotificationsApi
 import com.zankup.android.api.model.KeyStatus
 import com.zankup.android.api.model.Notifications
 import com.zankup.android.api.model.Preferences
+import com.zankup.android.api.model.SettingOut
 import com.zankup.android.network.ApiResult
 import com.zankup.android.network.call
 import com.zankup.android.session.ApiSource
@@ -83,7 +84,7 @@ internal fun NotificationsSection(push: PushControl, model: NotificationsModel =
     SettingsBody {
         ThisPhone(push, model)
         Kinds(model)
-        SettingsCard(stringResource(R.string.set_alerts_title)) { AlertSettings() }
+        AlertsCard()
     }
 }
 
@@ -197,11 +198,17 @@ private fun kindLabel(kind: String) = when (kind) {
     else -> R.string.set_kind_weekly
 }
 
-/** Where alerts by e-mail go (`PATCH /api/instance {alert_email}`), and Resend's key to send them. */
+/** E-mail alerts, for the instance's admin: nobody else gets its settings (OS-802), so they see no card. */
 @Composable
-private fun AlertSettings(model: InstanceModel = hiltViewModel()) {
+private fun AlertsCard(model: InstanceModel = hiltViewModel()) {
     val state by model.instance.state.collectAsStateWithLifecycle(initialValue = null)
     val email = state?.data?.setting("alert_email") ?: return
+    SettingsCard(stringResource(R.string.set_alerts_title)) { AlertSettings(email, model) }
+}
+
+/** Where alerts by e-mail go (`PATCH /api/instance {alert_email}`), and Resend's key to send them. */
+@Composable
+private fun AlertSettings(email: SettingOut, model: InstanceModel) {
     val scope = rememberCoroutineScope()
     var value by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }

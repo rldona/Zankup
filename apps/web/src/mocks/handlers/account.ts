@@ -178,6 +178,10 @@ function keyStatus(name: Key['name']): Key {
   return { name, configured: !!env, source: env ? 'env' : null, last4: env ?? null, expires_on: null };
 }
 
+/** The instance's settings and keys are its admin's alone (OS-802). */
+const notAdmin = () =>
+  unsigned() ?? (db.user.is_admin ? undefined : fail(403, "Only the instance's admin can do this"));
+
 function instance(): Res<'/api/instance', 'get'> {
   const saved = state().instance;
   const settings: Setting[] = Object.entries(INSTANCE_DEFAULTS).map(([name, value]) =>
@@ -338,11 +342,11 @@ export const accountHandlers = [
     'get',
     '/api/keys',
     () =>
-      unsigned() ??
+      notAdmin() ??
       json('/api/keys', 'get', (['garmin', 'anthropic', 'resend', 'backup_s3'] as const).map(keyStatus)),
   ),
   route('put', '/api/keys/{name}', async ({ params, request }) => {
-    const denied = unsigned();
+    const denied = notAdmin();
     if (denied) return denied;
     const name = params.name as Key['name'];
     if (!['garmin', 'anthropic', 'resend', 'backup_s3'].includes(name)) return fail(422, 'Unknown key');
@@ -357,15 +361,15 @@ export const accountHandlers = [
     return json('/api/keys/{name}', 'put', keyStatus(name));
   }),
   route('delete', '/api/keys/{name}', ({ params }) => {
-    const denied = unsigned();
+    const denied = notAdmin();
     if (denied) return denied;
     const name = params.name as Key['name'];
     state().keys.delete(name);
     return json('/api/keys/{name}', 'delete', keyStatus(name));
   }),
-  route('get', '/api/instance', () => unsigned() ?? json('/api/instance', 'get', instance())),
+  route('get', '/api/instance', () => notAdmin() ?? json('/api/instance', 'get', instance())),
   route('patch', '/api/instance', async ({ request }) => {
-    const denied = unsigned();
+    const denied = notAdmin();
     if (denied) return denied;
     const changes = (await request.json()) as Record<string, unknown>;
     const unknown = Object.keys(changes).find((name) => !(name in INSTANCE_DEFAULTS));

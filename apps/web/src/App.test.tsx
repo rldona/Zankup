@@ -18,6 +18,7 @@ const ME: Me = {
   id: 1,
   email: 'runner@example.com',
   display_name: null,
+  is_admin: true,
   totp_enabled: true,
   google_linked: false,
 };

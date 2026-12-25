@@ -1,6 +1,6 @@
 # Zankup architecture (v1)
 
-A **personal, open source and self-hosted**, Strava-like platform: it syncs Garmin activities automatically, keeps the original FIT files and shows them with a map, laps and **its own advanced metrics** (what Strava charges for in Premium). There are two clients: first a **PWA for desktop and mobile, hosted on Vercel**, and later a **native Android app**. Both use the same backend, which runs on Railway.
+A **personal, open source and self-hostable**, Strava-like platform: it syncs Garmin activities automatically, keeps the original FIT files and shows them with a map, laps and **its own advanced metrics** (what Strava charges for in Premium). There are two clients: first a **PWA for desktop and mobile, hosted on Vercel**, and later a **native Android app**. Both use the same backend, which runs on Railway.
 
 Visual map: [architecture.html](architecture.html) · Why this architecture: [findings.md](findings.md)
 
@@ -10,18 +10,32 @@ Visual map: [architecture.html](architecture.html) · Why this architecture: [fi
 2. **API first.** The backend exposes a REST API shared by the PWA and the Android app. No business logic lives in the clients.
 3. **A TypeScript monorepo for the clients.** The PWA (React) and the Android app (React Native + Expo) share a `core` package with the API client, data hooks, formatting logic, design tokens and translations.
 4. **Always available.** The backend runs in the cloud (Railway): it syncs on its own and sends notifications even when the PC is off.
-5. **Private by default.** A single user per instance, everything behind authentication, no public profiles. Privacy zones apply to anything shared.
+5. **Private by default.** Several people can share an instance and none sees another's data; everything is behind authentication, with no public profiles. Privacy zones apply to anything shared.
 6. **Only official channels for automation:** the Garmin Personal API. Manual files (Strava ZIP, loose FITs) come in through an importer.
 7. **Our own metrics.** Zones, load, fitness and records are computed with Zankup's settings, not the watch's.
 8. **English by default, Spanish available.** Every user-facing text goes through i18n from day one (see [Internationalisation](#internationalisation-i18n)).
-9. **Open source and self-hosted.** Each person deploys their own instance with their own keys (see [Product model](#product-model)).
+9. **Open source and self-hostable.** One shared server for the people its admin invites, or your own instance (see [Product model](#product-model)).
 
 ## Product model
 
-- **Self-hosted, bring your own keys.** There is no central Zankup service. Each person deploys an instance (Railway + Vercel, or `docker compose` on their own server) and configures their own Garmin Personal API key, Google OAuth client, Resend account, Google Health client and, optionally, Anthropic key. This keeps every instance within the Personal API's personal-use terms and keeps health data with its owner. Setup guide: `docs/self-hosting.md` (OS-224).
+- **One shared server, several people, each with their own keys** (decided 25 Dec 2026, OS-801; it replaces "one user per instance"). The product is the reference instance, **zankup.com**: people share its server and its database, and nobody sees anyone else's data. It is being built in phase 8 of the [roadmap](roadmap.md): the admin role is in place (OS-802), but **nobody else can sign up yet** (OS-804).
+- **Who can sign up: only people the admin invites**, each with a single-use link that expires. It keeps the hosting cost and the people whose health data the server holds under the admin's control, and it can be opened later without changing the data model.
+- **What belongs to whom:**
+
+  | | Whose | Examples |
+  |---|---|---|
+  | Data and preferences | Each user's | activities, health, goals, gear, privacy zones, language, notifications |
+  | Service keys | Each user's own, from OS-803; until then the instance's keys, which are the admin's own and work for them only | Garmin Personal API, Anthropic, Resend for one's own alerts |
+  | The instance | The admin's | sync interval, backups, Google Health switch, the sign-in Google client, Resend for account e-mails |
+
+- **The admin** (`users.is_admin`, exactly one per instance) is the account created at `/setup`. Only they get `/api/instance` and `/api/keys`; anyone else gets a 403 and does not see those sections. Being the admin gives no access to other people's data through the API or the apps, though whoever runs the server can reach its database and backups, and the privacy policy has to say so (OS-812).
+- **The admin's keys never work for anyone else** (`instance_keys.for_user`, applied in the API, the scheduler and each job): Garmin's key would bring the admin's own activities into another account, and Anthropic's would spend the admin's money.
+- **Who pays:** the admin pays for hosting (compute, database, storage, backups); each user pays for their own AI.
+- **Self-hosting stays possible**, with your own keys: Railway + Vercel, or `docker compose` on your own server. Setup guide: `docs/self-hosting.md` (OS-224).
+- **To check before OS-803:** Garmin's Personal API is for personal use. Each person using their own key on their own instance is clearly within that; several people's personal keys on one shared server may not be, so its terms have to be read (or Garmin asked) before other people's keys are stored. Importing files and Health Connect do not depend on it.
 - **Optional integrations degrade gracefully:** without an Anthropic key the AI features are hidden; without a Google client there is no Google sign-in or Google Health; the core (Garmin sync, metrics, PWA) only needs the Garmin key.
 - **Licences:** `packages/metrics` is MIT (a reusable metrics library); the backend, the PWA and the app are AGPL-3.0.
-- **No payments.** Every user-owned table has `user_id` and every query filters by it, so a hosted multi-user version stays possible without a migration, but nothing else (billing, plans, quotas) is built.
+- **No payments.** Every user-owned table has `user_id` and every query filters by it. Sharing an instance is free: there is no billing and there are no plans.
 - **URLs:** the reference instance is **zankup.com** (PWA and `/api` proxy, Vercel; `www` redirects to it) and **api.zankup.com** (the API on Railway, used directly by the Android app). A self-hosted instance works on its `*.vercel.app` and `*.up.railway.app` URLs, or on its own domain with the same three records.
 
   | Record | Name | Value | For |
@@ -147,8 +161,8 @@ The application is packaged as a container (Dockerfile) so the provider can be c
 | **Metrics engine** | See "Advanced metrics" | Partial: exact best efforts |
 | **Historical computation engine** | Job queue in Postgres and a worker on Railway. Processes history incrementally, with versioned full recomputation. Produces estimates, curves, progress and events | Done (phase 3): `backend/src/zankup/engine` |
 | **REST API** | FastAPI, OpenAPI generated automatically. Used by the PWA and Android | Pending |
-| **Authentication** | One user per instance: sign-in with password + TOTP, a **passkey** (WebAuthn, bound to the instance's domain; it replaces both password and code because the device checks the fingerprint, face or PIN) or a **Google account** (OpenID Connect, only the linked account). The PWA uses an `httpOnly` session cookie (same origin, thanks to the Vercel proxy). Android uses a short access token and a long refresh token. Devices can be revoked | Password + TOTP and passkeys done (OS-110, OS-405 backend); Google pending |
-| **Sign-up and recovery** | One-time initial sign-up at `/setup`, protected by a **setup code** that the server writes to its logs on every start while there is no account: name, e-mail and password (12+ characters, checked against Have I Been Pwned by k-anonymity), TOTP with a QR code, and 8 single-use recovery codes that replace the TOTP code at sign-in. Sign-up closes for good once TOTP is on, and it takes over the owner account so already-synced activities stay. Recovery by email with a single-use link (30 min) that also requires the TOTP code or a recovery code | Sign-up done (OS-221); recovery pending (OS-222) |
+| **Authentication** | Sign-in with password + TOTP, a **passkey** (WebAuthn, bound to the instance's domain; it replaces both password and code because the device checks the fingerprint, face or PIN) or a **Google account** (OpenID Connect, only the linked account). The PWA uses an `httpOnly` session cookie (same origin, thanks to the Vercel proxy). Android uses a short access token and a long refresh token. Devices can be revoked | Password + TOTP and passkeys done (OS-110, OS-405 backend); Google pending |
+| **Sign-up and recovery** | One-time initial sign-up at `/setup`, protected by a **setup code** that the server writes to its logs on every start while there is no account: name, e-mail and password (12+ characters, checked against Have I Been Pwned by k-anonymity), TOTP with a QR code, and 8 single-use recovery codes that replace the TOTP code at sign-in. It creates the instance's admin (OS-802) and closes for good once TOTP is on; other people will join by invitation (OS-804). It takes over the owner account so already-synced activities stay. Recovery by email with a single-use link (30 min) that also requires the TOTP code or a recovery code | Sign-up done (OS-221); recovery pending (OS-222) |
 | **Transactional email** | Resend, one account per instance (the test sender delivers to the owner's address, so no custom domain is required): recovery links, security alerts (password changed, new sign-in) and an optional weekly report, in the user's language | Pending |
 | **Google Health connector** | Google OAuth and Google Health API webhooks (Fitbit Air): sleep with stages, HRV, resting HR, SpO₂. Priority rules between sources | Phase 6 |
 | **AI layer** | Minimised context (no coordinates or profile data), per-activity summaries, weekly report (batched) and a Coach with tools over our API | Phase 7 |
@@ -461,7 +475,7 @@ What is shared is the logic, not the visual components: the web uses the DOM (EC
 
 ## Data model (Postgres)
 
-Every user-owned table also has `user_id` (omitted below for brevity), even though each instance has a single user.
+Every user-owned table also has `user_id` (omitted below for brevity): several people share an instance.
 
 ```
 activities    id (Garmin activityId) · source · name · sport · sub_sport · start_utc · tz
@@ -499,7 +513,7 @@ sync_runs     id · trigger (cron|button) · started_at · finished_at · new_co
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/auth/login` · `/refresh` · `/logout` | Session with access and refresh tokens |
-| `GET/POST` | `/api/auth/setup` | Initial sign-up status and creation of the single account (requires the setup code) |
+| `GET/POST` | `/api/auth/setup` | Initial sign-up status and creation of the admin's account (requires the setup code) |
 | `POST` | `/api/auth/totp/setup` · `/api/auth/totp/verify` · `/api/auth/recovery-codes` | Enable 2FA and generate recovery codes |
 | `POST` | `/api/auth/passkeys/login/options` · `/api/auth/passkeys/login` | Passkey sign-in (public): options for `navigator.credentials.get()`, then the signed response starts a session |
 | `GET/POST/DELETE` | `/api/auth/passkeys` · `/register/options` · `/register` · `/{id}` | List, add and remove passkeys (signed in) |
@@ -579,7 +593,7 @@ python -m zankup.sync --since 2019-01-01    # or from a given day
 | The LLM invents numbers or receives too much data | Tools over real data, number evaluation, minimisation without coordinates, "use AI" switch |
 | Unreliable PWA notifications | The Android app with FCM solves it in phase 5 |
 | React Native performance on the activity detail | Proof of concept at the start of phase 2 with measurable criteria. Plan B: Kotlin |
-| Garmin Personal API terms (personal use) | Self-hosted with each person's own key, no central service |
+| Garmin Personal API terms (personal use) | Each person's own key, never the admin's for someone else. Whether a shared server may hold several people's keys is to be checked before OS-803 |
 | Self-hosting too hard | Railway template, Docker Compose and a guide tested by someone else (OS-224) |
 | React Native or Expo updates breaking dependencies | Follow the Expo SDK, few and well-maintained native libraries, update once per Expo release |
 | Vercel proxy limits (duration, size) | Small paginated responses, compressed streams, progress polled every 2 s instead of SSE. If not enough: an `api.` subdomain straight to Railway |

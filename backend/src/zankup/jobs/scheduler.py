@@ -15,11 +15,11 @@ import logging
 import threading
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from zankup.core.config import Settings
-from zankup.db.models import Job
+from zankup.db.models import Job, User
 from zankup.jobs.queue import enqueue
 from zankup.users import ensure_owner
 
@@ -134,39 +134,59 @@ class Scheduler:
         self.backup_weekday = current.backup_weekday_utc
         self.google_health = current.integrations()["google_health"]
 
+    def queue_user(self, session: Session, user: User, when: datetime) -> int | None:
+        """What is due for one person. Returns the id of the Garmin sync queued, if any.
+
+        Garmin, Google Health and the weekly report run with the instance's keys, which are the
+        admin's own: nobody else has anything to fetch until they have their own keys (OS-803)."""
+        if not user.is_admin:
+            return None
+        job_id = None
+        if self.interval is not None:
+            job_id = enqueue(
+                session,
+                "sync_garmin",
+                user_id=user.id,
+                payload={"trigger": "cron"},
+                dedupe_key=f"sync:garmin:{user.id}:{self.slot(when)}",
+                max_attempts=2,  # the next slot is a retry anyway
+            )
+        health = self.queue_health(session, user.id, when)
+        weekly_id = self.queue_weekly(session, user.id, when)
+        self.warn_garmin_key(session, user.id, when)
+        who = {"user_id": user.id}
+        if job_id is not None:
+            log.info("Scheduled sync queued", extra={**who, "job_id": job_id, "slot": self.slot(when)})
+        if health:
+            log.info("Health syncs queued", extra={**who, "sources": health})
+        if weekly_id is not None:
+            log.info("Weekly report queued", extra={**who, "job_id": weekly_id})
+        return job_id
+
     def tick(self, when: datetime | None = None) -> int | None:
-        """Queue this slot's sync and today's backup if they are not queued yet, and prune old finished
-        jobs. Returns the id of the sync job queued, if any."""
+        """Queue each user's work and today's backup if they are not queued yet, and prune old finished
+        jobs. Returns the id of the admin's sync job queued, if any."""
         when = when or datetime.now(UTC)
         job_id = backup_id = None
         with self.sessions.begin() as session:
             if self.settings is not None:
                 self.follow_keys(session)
-            user_id = ensure_owner(session, self.owner_email).id
-            if self.interval is not None:
-                job_id = enqueue(
-                    session,
-                    "sync_garmin",
-                    user_id=user_id,
-                    payload={"trigger": "cron"},
-                    dedupe_key=f"sync:garmin:{user_id}:{self.slot(when)}",
-                    max_attempts=2,  # the next slot is a retry anyway
-                )
-            backup_id = self.queue_backup(session, user_id, when)
-            health = self.queue_health(session, user_id, when)
-            weekly_id = self.queue_weekly(session, user_id, when)
-            self.warn_garmin_key(session, user_id, when)
+            admin = ensure_owner(session, self.owner_email)
+            backup_id = self.queue_backup(session, admin.id, when)  # the whole instance's, once
+            for user in session.scalars(select(User).order_by(User.id)).all():
+                try:
+                    with session.begin_nested():
+                        queued = self.queue_user(session, user, when)
+                except Exception:  # one person's trouble never holds up the others
+                    log.exception("Could not schedule a user's work", extra={"user_id": user.id})
+                    continue
+                if user.is_admin:
+                    job_id = queued
             pruned = session.execute(
                 delete(Job).where(Job.status.in_(("done", "failed")), Job.finished_at < when - KEEP_FINISHED)
             ).rowcount  # type: ignore[attr-defined]
-        if job_id is not None:
-            log.info("Scheduled sync queued", extra={"job_id": job_id, "slot": self.slot(when)})
-        if health:
-            log.info("Health syncs queued", extra={"sources": health})
         if backup_id is not None:
             log.info("Scheduled backup queued", extra={"job_id": backup_id})
-        if weekly_id is not None:
-            log.info("Weekly report queued", extra={"job_id": weekly_id})
         if pruned:
             log.info("Old jobs pruned", extra={"count": pruned})
         return job_id

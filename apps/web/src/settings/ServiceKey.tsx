@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { DatePicker } from '../DatePicker';
 import { locale, t } from '../i18n';
+import { useIsAdmin } from '../settings';
 
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -12,11 +13,11 @@ const day = (iso: string) =>
 /**
  * A service key in Settings (Garmin's Personal API key, Anthropic's): whether it is set and where
  * from, a hidden field for a new one and, for Garmin, the day it expires. The server tries the key
- * before saving it and never sends it back: only its last characters show.
+ * before saving it and never sends it back: only its last characters show. The instance's admin only.
  */
 export function ServiceKeyForm({ name }: { name: ServiceKey['name'] }) {
   const queryClient = useQueryClient();
-  const keys = useQuery(keysQuery(api));
+  const keys = useQuery({ ...keysQuery(api), enabled: useIsAdmin() });
   const key = keys.data?.find((k) => k.name === name);
   const [value, setValue] = useState('');
   const [expires, setExpires] = useState('');

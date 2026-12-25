@@ -148,10 +148,10 @@ def sync_google_health(sessions: sessionmaker[Session], store: RawStore, setting
     from datetime import date
 
     from zankup.health.google import sync
-    from zankup.instance_keys import effective
+    from zankup.instance_keys import effective_for
 
     def handle(session: Session, job: Job) -> None:
-        current = effective(settings, session)
+        current = effective_for(settings, session, job.user_id)
         if not current.integrations()["google_health"]:
             log.info("Google Health sync skipped: turned off", extra={"job_id": job.id})
             return
@@ -242,12 +242,12 @@ def default_handlers(
 
 
 def _with_garmin_key(settings: Settings, make: Callable[[str], Handler]) -> Handler:
-    """A Garmin handler built with the key in force for this job (saved from the apps, or the
+    """A Garmin handler built with the key in force for this job's user (saved from the apps, or the
     environment's). Without a key the job ends: there is nothing to sync."""
-    from zankup.instance_keys import effective
+    from zankup.instance_keys import effective_for
 
     def handle(session: Session, job: Job) -> None:
-        key = effective(settings, session).garmin_personal_api_key
+        key = effective_for(settings, session, job.user_id).garmin_personal_api_key
         if key is None:
             log.info("Garmin sync skipped: no key", extra={"job_id": job.id})
             return
@@ -260,12 +260,12 @@ _llms: dict[tuple[str, str, float], Any] = {}
 
 
 def _with_llm(settings: Settings, make: Callable[[Any], Handler]) -> Handler:
-    """An AI handler built with the client for the key in force (one client per key)."""
+    """An AI handler built with the client for the user's key in force (one client per key)."""
     from zankup.ai.client import build_llm
-    from zankup.instance_keys import effective
+    from zankup.instance_keys import effective_for
 
     def handle(session: Session, job: Job) -> None:
-        current = effective(settings, session)
+        current = effective_for(settings, session, job.user_id)
         if current.anthropic_api_key is None:
             log.info("AI job skipped: no key", extra={"job_id": job.id, "kind": job.kind})
             return

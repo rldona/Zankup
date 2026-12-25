@@ -72,4 +72,21 @@ def current_user(device: Annotated[Device, Depends(current_device)], db: DbSessi
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def current_admin(user: CurrentUser) -> User:
+    """The signed-in user, who must be the instance's admin (OS-802); anyone else gets a 403."""
+    if not user.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the instance's admin can do this")
+    return user
+
+
+def own_settings(settings: AppSettings, user: CurrentUser) -> Settings:
+    """The settings as the signed-in user may use them: without the admin's keys for anyone else."""
+    from zankup.instance_keys import for_user
+
+    return for_user(settings, user)
+
+
+OwnSettings = Annotated[Settings, Depends(own_settings)]
 CurrentDevice = Annotated[Device, Depends(current_device)]

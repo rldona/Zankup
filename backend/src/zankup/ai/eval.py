@@ -27,7 +27,8 @@ from zankup.ai.client import Llm, LlmError, build_llm
 from zankup.ai.coach import answer_text
 from zankup.ai.context import activity_context
 from zankup.ai.summary import SCHEMA, SYSTEM, user_message
-from zankup.db.models import Activity, User
+from zankup.db.models import Activity
+from zankup.users import find_admin
 
 CASES = Path(__file__).resolve().parents[4] / "fixtures" / "ai_eval" / "cases.json"
 NUMBER = re.compile(r"(?<![\w/.])(\d+(?:[.,]\d+)?)(?![\w/])")  # not inside words or links
@@ -218,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     today = datetime.now(UTC).date().isoformat()
     outcomes: list[Outcome] = []
     with sessions() as db:
-        user = db.scalar(select(User).where(User.email == settings.owner_email)) or db.scalar(select(User))
+        user = find_admin(db)  # whose key it spends
         if user is None:
             print("no user in the database", file=sys.stderr)
             return 2

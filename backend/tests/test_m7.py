@@ -152,7 +152,12 @@ def fake_llm(budget: float = 5.0) -> tuple[Llm, FakeApi]:
 def seed(db: Session) -> tuple[int, int, int]:
     """A user with a GPS run full of things the model must not see, an older run, and a week of data."""
     user = User(
-        email="runner@example.com", display_name="Raúl", location="Madrid", sex="male", weight_kg=71.5
+        is_admin=True,
+        email="runner@example.com",
+        display_name="Raúl",
+        location="Madrid",
+        sex="male",
+        weight_kg=71.5,
     )
     db.add(user)
     db.flush()

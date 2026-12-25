@@ -520,7 +520,7 @@ buffers it the answer arrives whole, which is acceptable at this length.
 
 **Goal:** more than one person can use the same instance (api.zankup.com), each with their own data, their own service keys and a first run that tells them exactly what to do, without the owner paying for anyone else's AI or Garmin.
 
-**Status (10 Nov 2026): in design, not started.** It replaces the "one user per instance" decision (architecture.md, principle 5) that the owner made at the start and now wants to change. Every user-owned table already has `user_id` and every query filters by it (OS-D04), so the data model is ready; what changes is who can sign up, which settings belong to whom and what a new person sees.
+**Status (25 Dec 2026): started.** OS-801 is decided and OS-802 is built; nobody else can sign up yet. It replaces the "one user per instance" decision (architecture.md, principle 5) that the owner made at the start. Every user-owned table already has `user_id` and every query filters by it (OS-D04), so the data model is ready; what changes is who can sign up, which settings belong to whom and what a new person sees.
 
 **Agreed so far:**
 - **Each user brings their own keys:** Garmin's Personal API key, Anthropic (the Coach) and Resend (e-mail alerts) become per-user instead of instance keys. The owner pays only for hosting: Railway compute, database, storage and backups, which grow slowly with each person.
@@ -530,18 +530,20 @@ buffers it the answer arrives whole, which is acceptable at this length.
 - **A Welcome** that separates what is required from what is optional, with instructions and links for each required step.
 - **Sample-data screens:** until a section has real data it shows the app's structure with realistic sample data, faded, labelled "Example" and completely inactive, with an "Enable now" button that explains how to turn it on. Never a blank page or a row of zeros.
 
-**Open:** who can sign up: an invitation from the owner, a list of allowed e-mails, or open sign-up.
+**Who can sign up (decided 25 Dec 2026):** only people the admin invites, each with a single-use link that expires. A list of allowed e-mails and open sign-up were the alternatives; open sign-up can come later.
+
+**To check before OS-803:** whether Garmin's Personal API terms (personal use) allow several people's keys on one shared server.
 
 **Distribution (10 Nov 2026, most likely):** the LoverCast model: **one shared server (api.zankup.com) with many users**, and the Android app talking only to it (`OTHER_INSTANCES = false` in `SignIn.tsx`). Its notifications then reach every user through the owner's Firebase project, with no relay between instances. Self-hosting stays possible for whoever builds their own app and Firebase project, but it is not the product.
 
 - **OS-801 · Decision: several users per instance** (S) · decision
   - Update architecture.md (principle 5 and "No payments") and self-hosting.md: one shared server with many users as the product, what is per user and what is per instance, the admin role, who pays for what. Settle the open question on who can sign up.
 - **OS-802 · Admin role and the instance's settings** (M) · depends on OS-801
-  - An `is_admin` flag (the owner, from setup). `/api/instance` and the instance keys become admin-only; the Settings sections that hold them (Zankup Coach model and budget, backups, alerts, sync interval, Google Health switch) show only to the admin, on the app and the web. The scheduler stops assuming a single owner (`owner_email`) and works per user.
+  - An `is_admin` flag (the owner, from setup). `/api/instance` and the instance keys become admin-only; the Settings sections that hold them (Zankup Coach model and budget, backups, alerts, sync interval, Google Health switch) show only to the admin, on the app and the web. The scheduler stops assuming a single owner (`owner_email`) and works per user. Until OS-803 the instance's keys work for the admin only.
 - **OS-803 · Service keys per user** (L) · depends on OS-802
   - Garmin, Anthropic and Resend keys move from `instance_keys` to per-user keys, encrypted the same way, with the instance's keys as the owner's (and, where the admin allows it, a fallback). Garmin's sync, health and expiry alerts, the Coach, summaries, the weekly report and the alerts all resolve the key of the user they work for. A migration moves today's instance keys to the owner.
 - **OS-804 · Sign-up with e-mail and password, a passkey or Google** (M) · depends on OS-801
-  - A new person creates their account with e-mail and password (with the address verified by e-mail, and the code step as today), a passkey or Google (the account is created from the verified e-mail and `sub`), according to the rule chosen in OS-801 (invitation, allowed e-mails or open). Account e-mails (verification, password reset) go out with the instance's own Resend. Today an unlinked Google account is rejected with a message meant for the owner ("link it in your profile"); the message for someone without access should say so plainly. Rate limits on sign-up.
+  - A new person creates their account with e-mail and password (with the address verified by e-mail, and the code step as today), a passkey or Google (the account is created from the verified e-mail and `sub`), by the admin's invitation (OS-801). Account e-mails (verification, password reset) go out with the instance's own Resend. Today an unlinked Google account is rejected with a message meant for the owner ("link it in your profile"); the message for someone without access should say so plainly. Rate limits on sign-up.
 - **OS-805 · The Coach per user** (S) · depends on OS-803
   - With the user's own Anthropic key: their own monthly budget and model, their own MCP tokens; without a key, the Coach stays hidden for that user only.
 - **OS-806 · E-mail alerts per user** (S) · depends on OS-803

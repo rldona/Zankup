@@ -25,7 +25,7 @@ import {
   GoogleHealthSwitch,
 } from '../../src/settings/Instance';
 import { PrivacyZones } from '../../src/settings/Privacy';
-import { useSaveSettings } from '../../src/settings/save';
+import { useIsAdmin, useSaveSettings } from '../../src/settings/save';
 import {
   ExportData,
   Garmin,
@@ -44,6 +44,7 @@ import { Button, Card, Choice, Heading, MenuRow, Muted, Screen, SwitchRow } from
 export default function SettingsSectionScreen() {
   const params = useLocalSearchParams<{ section: string }>();
   const hasKey = useHasAnthropicKey();
+  const admin = useIsAdmin(); // the instance's settings and keys are the admin's alone (OS-802)
   const section = (SETTINGS_SECTIONS as readonly string[]).includes(params.section)
     ? (params.section as SettingsSection)
     : 'general';
@@ -62,19 +63,23 @@ export default function SettingsSectionScreen() {
       {section === 'notifications' && (
         <>
           <Notifications />
-          <Card>
-            <Heading first>{t('instance.alertsTitle')}</Heading>
-            <AlertSettings />
-          </Card>
+          {admin && (
+            <Card>
+              <Heading first>{t('instance.alertsTitle')}</Heading>
+              <AlertSettings />
+            </Card>
+          )}
         </>
       )}
       {section === 'ai' && (
         <>
-          <Card>
-            <Heading first>{t('keys.anthropic')}</Heading>
-            <Muted>{t('keys.anthropicHelp')}</Muted>
-            <ServiceKeyEditor name="anthropic" />
-          </Card>
+          {admin && (
+            <Card>
+              <Heading first>{t('keys.anthropic')}</Heading>
+              <Muted>{t('keys.anthropicHelp')}</Muted>
+              <ServiceKeyEditor name="anthropic" />
+            </Card>
+          )}
           {/* The model and budget only with a key: without one the Coach is off. */}
           {hasKey && (
             <Card>
@@ -91,20 +96,24 @@ export default function SettingsSectionScreen() {
         <>
           <HealthHistory />
           <HealthConnectCard />
-          <Card>
-            <Heading first>{t('instance.googleHealthTitle')}</Heading>
-            <GoogleHealthSwitch />
-          </Card>
+          {admin && (
+            <Card>
+              <Heading first>{t('instance.googleHealthTitle')}</Heading>
+              <GoogleHealthSwitch />
+            </Card>
+          )}
           <HealthSources />
         </>
       )}
       {section === 'data' && (
         <>
           <YourData />
-          <Card>
-            <Heading first>{t('instance.backupTitle')}</Heading>
-            <BackupSettings />
-          </Card>
+          {admin && (
+            <Card>
+              <Heading first>{t('instance.backupTitle')}</Heading>
+              <BackupSettings />
+            </Card>
+          )}
         </>
       )}
       {section === 'account' && (

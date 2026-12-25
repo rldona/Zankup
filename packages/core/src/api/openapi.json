@@ -7251,7 +7251,7 @@
           "available": {
             "type": "boolean",
             "title": "Available",
-            "description": "This server has an Anthropic key"
+            "description": "There is an Anthropic key this user can use"
           },
           "enabled": {
             "type": "boolean",
@@ -9338,7 +9338,7 @@
           "available": {
             "type": "boolean",
             "title": "Available",
-            "description": "Configured on this instance (Garmin key, Google client…)"
+            "description": "This user can use it here (Garmin key, Google client…)"
           },
           "connected": {
             "type": "boolean",
@@ -9855,6 +9855,12 @@
               }
             ],
             "title": "Display Name"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin",
+            "description": "Owns the instance: its settings and keys are theirs",
+            "default": false
           },
           "totp_enabled": {
             "type": "boolean",

@@ -19,12 +19,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 
 from zankup.api.routing import protected_router
-from zankup.auth.deps import AppSettings, CurrentUser, DbSession
+from zankup.auth.deps import AppSettings, CurrentUser, DbSession, OwnSettings
 from zankup.auth.google import AUTHORIZE_URL, _b64, _origin, _signed_in
 from zankup.db.models import HEALTH_SOURCES, DailyHealth, SleepSession, Source, SourcePriority
 from zankup.health import google as google_health
 from zankup.health import resolve
 from zankup.health.store import STAGES, DayIn, SleepIn, Stage, save_day, save_sleep
+from zankup.instance_keys import for_user
 from zankup.jobs.queue import enqueue
 
 log = logging.getLogger("zankup.wellness")
@@ -174,7 +175,7 @@ def night_detail(day: date, db: DbSession, user: CurrentUser) -> NightDetail:
 
 class HealthSourceStatus(BaseModel):
     source: HealthSource
-    available: bool = Field(description="Configured on this instance (Garmin key, Google client…)")
+    available: bool = Field(description="This user can use it here (Garmin key, Google client…)")
     connected: bool
     needs_reconnect: bool = False
     missing: list[str] = Field(default_factory=list, description="Google scopes the person did not grant")
@@ -196,7 +197,7 @@ def _counts(db: DbSession, user_id: int, model: type[SleepSession] | type[DailyH
 
 
 @router.get("/settings", operation_id="getHealthSettings")
-def health_settings(db: DbSession, user: CurrentUser, settings: AppSettings) -> HealthSettings:
+def health_settings(db: DbSession, user: CurrentUser, settings: OwnSettings) -> HealthSettings:
     nights, days = _counts(db, user.id, SleepSession), _counts(db, user.id, DailyHealth)
     rows = {s.kind: s for s in db.scalars(select(Source).where(Source.user_id == user.id))}
     integrations = settings.integrations()
@@ -235,7 +236,7 @@ class PriorityIn(BaseModel):
 
 
 @router.put("/priority", operation_id="setHealthPriority")
-def set_priority(body: PriorityIn, db: DbSession, user: CurrentUser, settings: AppSettings) -> HealthSettings:
+def set_priority(body: PriorityIn, db: DbSession, user: CurrentUser, settings: OwnSettings) -> HealthSettings:
     """The order of sources per metric; an empty list goes back to the automatic rules."""
     for metric, sources in body.priority.items():
         unique = list(dict.fromkeys(sources))
@@ -249,7 +250,7 @@ def set_priority(body: PriorityIn, db: DbSession, user: CurrentUser, settings: A
 
 
 @router.post("/sync", operation_id="syncHealth", status_code=202)
-def sync_now(db: DbSession, user: CurrentUser, settings: AppSettings) -> dict[str, list[str]]:
+def sync_now(db: DbSession, user: CurrentUser, settings: OwnSettings) -> dict[str, list[str]]:
     """Fetch new health data from every connected source now."""
     queued = []
     minute = datetime.now(UTC).strftime("%Y%m%d%H%M")
@@ -272,7 +273,7 @@ HISTORY_DAYS = 365
 
 
 @router.post("/history", operation_id="importHealthHistory", status_code=202)
-def import_history(db: DbSession, user: CurrentUser, settings: AppSettings) -> dict[str, list[str]]:
+def import_history(db: DbSession, user: CurrentUser, settings: OwnSettings) -> dict[str, list[str]]:
     """Bring the last year of health data from Garmin and Google Health, beyond the 30 days the first
     sync fetched. It runs in the background; a source that is not connected is skipped."""
     since = (datetime.now(UTC).date() - timedelta(days=HISTORY_DAYS)).isoformat()
@@ -411,8 +412,9 @@ def _available(settings: AppSettings) -> str:
 @oauth.get("/start", operation_id="googleHealthStart", response_class=RedirectResponse, status_code=303)
 def google_start(request: Request, db: DbSession, settings: AppSettings) -> RedirectResponse:
     """Off to Google to allow read-only access to sleep, health measurements, activity and location."""
-    client_id = _available(settings)
+    _available(settings)
     user = _signed_in(request, db, settings)
+    client_id = _available(for_user(settings, user))
     verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(24)
     flow = jwt.encode(
         {"verifier": verifier, "state": state, "user": user.id, "exp": datetime.now(UTC) + FLOW_TTL},
@@ -458,6 +460,7 @@ def google_callback(
     try:
         flow = jwt.decode(request.cookies.get(COOKIE, ""), _key(settings), algorithms=["HS256"])
         user = _signed_in(request, db, settings)
+        _available(for_user(settings, user))
     except (jwt.PyJWTError, HTTPException):
         return _back(settings, "error")
     if (

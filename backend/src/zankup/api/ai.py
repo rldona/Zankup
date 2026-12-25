@@ -26,7 +26,7 @@ from zankup.ai.report import REPORT_VERSION, generate_report
 from zankup.ai.summary import generate_summary, settings_of
 from zankup.ai.weekly import generate_weekly_now, last_week_start
 from zankup.api.routing import protected_router
-from zankup.auth.deps import AppSettings, CurrentUser, DbSession
+from zankup.auth.deps import AppSettings, CurrentUser, DbSession, OwnSettings
 from zankup.auth.security import new_token, token_hash
 from zankup.core.config import Settings
 from zankup.db.models import Activity, ActivityReport, ActivitySummary, ApiToken, User, WeeklyReport
@@ -43,8 +43,8 @@ def _llm(key: str, model: str, budget: float) -> Llm | None:
     return build_llm(settings)
 
 
-def get_llm(settings: AppSettings) -> Llm | None:
-    """The process's client, or None without a key. Tests override this dependency."""
+def get_llm(settings: OwnSettings) -> Llm | None:
+    """The client for the user's key, or None without one. Tests override this dependency."""
     if settings.anthropic_api_key is None:
         return None
     return _llm(
@@ -75,7 +75,7 @@ class AiBudget(BaseModel):
 
 
 class AiStatus(BaseModel):
-    available: bool = Field(description="This server has an Anthropic key")
+    available: bool = Field(description="There is an Anthropic key this user can use")
     enabled: bool = Field(description="The user's global switch")
     summaries: bool
     weekly: bool
