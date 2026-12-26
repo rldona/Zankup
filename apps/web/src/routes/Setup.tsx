@@ -59,6 +59,11 @@ export function Setup() {
     card = <AccountStep onTotp={(totp) => setStep({ kind: 'totp', totp })} />;
   }
 
+  return <SignUpFrame>{card}</SignUpFrame>;
+}
+
+/** The brand panel and the card, as on the sign-in screen. */
+export function SignUpFrame({ children }: { children: ReactNode }) {
   return (
     <div className="login">
       <section className="lart">
@@ -70,7 +75,7 @@ export function Setup() {
         </div>
       </section>
       <section className="lform">
-        <div className="lcard">{card}</div>
+        <div className="lcard">{children}</div>
       </section>
     </div>
   );
@@ -83,6 +88,32 @@ const STRENGTH = {
   4: 'setup.strength.strong',
 } as const;
 
+/** A new password, with how strong it is. */
+export function NewPassword({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const strength = passwordStrength(value);
+  return (
+    <label className="fld">
+      {t('signIn.password')}
+      <input
+        type="password"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="new-password"
+      />
+      <span className={`meter s${strength}`} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <small className="help">
+        {strength > 0 ? `${t(STRENGTH[strength as 1 | 2 | 3 | 4])} · ` : ''}
+        {t('setup.passwordHelp')}
+      </small>
+    </label>
+  );
+}
+
 function AccountStep({ onTotp }: { onTotp: (totp: Totp) => void }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -91,7 +122,6 @@ function AccountStep({ onTotp }: { onTotp: (totp: Totp) => void }) {
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const strength = passwordStrength(password);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -154,25 +184,7 @@ function AccountStep({ onTotp }: { onTotp: (totp: Totp) => void }) {
             autoComplete="username"
           />
         </label>
-        <label className="fld">
-          {t('signIn.password')}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-          />
-          <span className={`meter s${strength}`} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <small className="help">
-            {strength > 0 ? `${t(STRENGTH[strength as 1 | 2 | 3 | 4])} · ` : ''}
-            {t('setup.passwordHelp')}
-          </small>
-        </label>
+        <NewPassword value={password} onChange={setPassword} />
         <div className="lrow">
           <label>
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
@@ -183,6 +195,20 @@ function AccountStep({ onTotp }: { onTotp: (totp: Totp) => void }) {
           {busy ? <span className="spin" aria-label={t('common.loading')} /> : t('setup.continue')}
         </button>
       </form>
+    </>
+  );
+}
+
+/** The authenticator app's key, as a QR code and as text. */
+export function TotpKey({ secret, qrSvg }: { secret: string; qrSvg: string }) {
+  return (
+    <>
+      {/* The QR code is an SVG drawn by our own API from the otpauth:// link. */}
+      <div className="qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+      <details className="key">
+        <summary>{t('setup.totpKey')}</summary>
+        <code>{secret.match(/.{1,4}/g)?.join(' ')}</code>
+      </details>
     </>
   );
 }
@@ -220,18 +246,13 @@ function TotpStep({
     <>
       <h1>{t('setup.totpTitle')}</h1>
       <div className="sub">{t('setup.totpSub')}</div>
-      {/* The QR code is an SVG drawn by our own API from the otpauth:// link. */}
-      <div className="qr" dangerouslySetInnerHTML={{ __html: totp.qr_svg }} />
-      <details className="key">
-        <summary>{t('setup.totpKey')}</summary>
-        <code>{totp.secret.match(/.{1,4}/g)?.join(' ')}</code>
-      </details>
+      <TotpKey secret={totp.secret} qrSvg={totp.qr_svg} />
       <CodeForm submitLabel={t('setup.totpVerify')} onCode={verify} />
     </>
   );
 }
 
-function Recovery({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+export function Recovery({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const text = `Zankup recovery codes\n${location.host}\n\n${codes.join('\n')}\n`;

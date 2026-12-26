@@ -551,7 +551,11 @@ function Passkeys() {
   const passkeys = useQuery(passkeysQuery(api));
   const remove = useMutation({
     mutationFn: async (id: number) => {
-      await api.DELETE('/api/auth/passkeys/{passkey_id}', { params: { path: { passkey_id: id } } });
+      const { response } = await api.DELETE('/api/auth/passkeys/{passkey_id}', {
+        params: { path: { passkey_id: id } },
+      });
+      if (!response.ok)
+        throw new Error(response.status === 409 ? t('profile.passkeyNeedsOther') : t('common.error'));
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: passkeysQuery(api).queryKey }),
   });
@@ -600,6 +604,7 @@ function Passkeys() {
           {t('profile.addPasskey')}
         </Button>
       )}
+      {remove.isError && <Muted accessibilityRole="alert">{remove.error.message}</Muted>}
       {add.data === true && <Muted accessibilityRole="alert">{t('profile.passkeyAdded')}</Muted>}
       {add.isError && (
         <Muted accessibilityRole="alert">

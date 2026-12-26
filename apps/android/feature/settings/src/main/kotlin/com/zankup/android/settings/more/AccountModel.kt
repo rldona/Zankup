@@ -49,6 +49,12 @@ sealed interface PasskeyOutcome {
     data object Exists : PasskeyOutcome
 
     data object Failed : PasskeyOutcome
+
+    /** Not removed: it is the only way in. */
+    data object NeedsOther : PasskeyOutcome
+
+    /** Not removed, for any other reason. */
+    data object NotRemoved : PasskeyOutcome
 }
 
 /** How unlinking Google ended. */
@@ -113,9 +119,16 @@ constructor(
         }
     }
 
-    suspend fun removePasskey(id: Int): Boolean {
-        val api = session.api ?: return false
-        return (call { api.service<AuthApi>().deletePasskey(id) } is ApiResult.Ok).also { passkeys.refresh() }
+    /** Null when it went; the only way in stays, and the server says so with a 409 (OS-804). */
+    suspend fun removePasskey(id: Int): PasskeyOutcome? {
+        val api = session.api ?: return PasskeyOutcome.NotRemoved
+        val r = call { api.service<AuthApi>().deletePasskey(id) }
+        passkeys.refresh()
+        return when {
+            r is ApiResult.Ok -> null
+            r is ApiResult.Http && r.code == 409 -> PasskeyOutcome.NeedsOther
+            else -> PasskeyOutcome.NotRemoved
+        }
     }
 
     /** Credential Manager makes passkeys from Android 9. */

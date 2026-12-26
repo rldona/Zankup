@@ -903,6 +903,317 @@
         }
       }
     },
+    "/api/signup/check": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Check",
+        "description": "Whether the link still works, before asking for anything.",
+        "operationId": "checkInvitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "With Password",
+        "description": "Step 1 with a password. Returns the authenticator app's key; `/confirm` finishes.",
+        "operationId": "signUpPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/passkey": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "With Passkey",
+        "description": "Step 1 with a passkey: options for navigator.credentials.create(); `/confirm` finishes.",
+        "operationId": "signUpPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirm",
+        "description": "The last step: the e-mailed code if there was one, and the app's code or the new passkey. Opens\nthe account, uses the invitation up and signs the browser in.",
+        "operationId": "signUpConfirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignUpDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup/google": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "With Google",
+        "description": "Off to Google to open the account with its address. Google's callback finishes.",
+        "operationId": "signUpGoogle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleRedirect"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invitations": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "List Invitations",
+        "operationId": "listInvitations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listinvitations"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create Invitation",
+        "description": "A new link, for one account and 7 days. It cannot be shown again: make another if it is lost.",
+        "operationId": "createInvitation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invitations/{invitation_id}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Delete Invitation",
+        "description": "Withdraw an invitation: its link stops working. An account already opened with it stays.",
+        "operationId": "deleteInvitation",
+        "parameters": [
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Invitation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activities/{activity_id}": {
       "patch": {
         "tags": [
@@ -9098,6 +9409,49 @@
         ],
         "title": "GoalCreate"
       },
+      "GoogleRedirect": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Google's page, to go to"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "GoogleRedirect"
+      },
+      "GoogleSignUp": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Token",
+            "description": "What follows the # in the link"
+          },
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "title": "Language",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "accept"
+        ],
+        "title": "GoogleSignUp"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9590,6 +9944,138 @@
           "models"
         ],
         "title": "InstanceOut"
+      },
+      "InvitationCreated": {
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/InvitationOut"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "The link to send: shown only this once"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invitation",
+          "url"
+        ],
+        "title": "InvitationCreated"
+      },
+      "InvitationIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "InvitationIn"
+      },
+      "InvitationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Who it is for, in the admin's words"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "used",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account",
+            "description": "The e-mail of the account opened with it, if any"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "note",
+          "created_at",
+          "expires_at",
+          "status",
+          "account"
+        ],
+        "title": "InvitationOut"
+      },
+      "InviteInfo": {
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "google": {
+            "type": "boolean",
+            "title": "Google",
+            "description": "This instance offers signing up with Google"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expires_at",
+          "google"
+        ],
+        "title": "InviteInfo"
+      },
+      "InviteToken": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Token",
+            "description": "What follows the # in the link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "InviteToken"
       },
       "KeyIn": {
         "properties": {
@@ -10452,6 +10938,150 @@
           "backed_up"
         ],
         "title": "PasskeyOut"
+      },
+      "PasskeyStarted": {
+        "properties": {
+          "options": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Options"
+          },
+          "email_code": {
+            "type": "boolean",
+            "title": "Email Code",
+            "description": "A code was sent to the address, to give with the last step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "options",
+          "email_code"
+        ],
+        "title": "PasskeyStarted"
+      },
+      "PasswordSignUp": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Token",
+            "description": "What follows the # in the link"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email"
+          },
+          "accept": {
+            "type": "boolean",
+            "title": "Accept",
+            "description": "Accepts how the data is handled"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "title": "Language",
+            "default": "en"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "display_name",
+          "email",
+          "accept",
+          "password"
+        ],
+        "title": "PasswordSignUp"
+      },
+      "PasswordStarted": {
+        "properties": {
+          "email_code": {
+            "type": "boolean",
+            "title": "Email Code",
+            "description": "A code was sent to the address, to give with the last step"
+          },
+          "secret": {
+            "type": "string",
+            "title": "Secret",
+            "description": "Key to type into the authenticator app"
+          },
+          "uri": {
+            "type": "string",
+            "title": "Uri",
+            "description": "otpauth:// link with the same key"
+          },
+          "qr_svg": {
+            "type": "string",
+            "title": "Qr Svg",
+            "description": "The link as a QR code (SVG)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email_code",
+          "secret",
+          "uri",
+          "qr_svg"
+        ],
+        "title": "PasswordStarted"
+      },
+      "PersonIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Token",
+            "description": "What follows the # in the link"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email"
+          },
+          "accept": {
+            "type": "boolean",
+            "title": "Accept",
+            "description": "Accepts how the data is handled"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "es"
+            ],
+            "title": "Language",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "display_name",
+          "email",
+          "accept"
+        ],
+        "title": "PersonIn"
       },
       "PhotoOut": {
         "properties": {
@@ -12930,6 +13560,74 @@
           "elevation_change_m"
         ],
         "title": "SharedSplit"
+      },
+      "SignUpConfirm": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Token",
+            "description": "What follows the # in the link"
+          },
+          "email_code": {
+            "type": "string",
+            "maxLength": 8,
+            "title": "Email Code",
+            "default": ""
+          },
+          "totp_code": {
+            "type": "string",
+            "maxLength": 8,
+            "title": "Totp Code",
+            "description": "With a password",
+            "default": ""
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credential",
+            "description": "With a passkey"
+          },
+          "device_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Device Name",
+            "default": "Browser"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "SignUpConfirm"
+      },
+      "SignUpDone": {
+        "properties": {
+          "me": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes",
+            "description": "With a password; empty with a passkey"
+          }
+        },
+        "type": "object",
+        "required": [
+          "me",
+          "recovery_codes"
+        ],
+        "title": "SignUpDone"
       },
       "SleepUpload": {
         "properties": {

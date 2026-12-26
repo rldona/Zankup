@@ -498,6 +498,148 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/signup/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check
+     * @description Whether the link still works, before asking for anything.
+     */
+    post: operations['checkInvitation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/signup/password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * With Password
+     * @description Step 1 with a password. Returns the authenticator app's key; `/confirm` finishes.
+     */
+    post: operations['signUpPassword'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/signup/passkey': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * With Passkey
+     * @description Step 1 with a passkey: options for navigator.credentials.create(); `/confirm` finishes.
+     */
+    post: operations['signUpPasskey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/signup/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm
+     * @description The last step: the e-mailed code if there was one, and the app's code or the new passkey. Opens
+     *     the account, uses the invitation up and signs the browser in.
+     */
+    post: operations['signUpConfirm'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/signup/google': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * With Google
+     * @description Off to Google to open the account with its address. Google's callback finishes.
+     */
+    post: operations['signUpGoogle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Invitations */
+    get: operations['listInvitations'];
+    put?: never;
+    /**
+     * Create Invitation
+     * @description A new link, for one account and 7 days. It cannot be shown again: make another if it is lost.
+     */
+    post: operations['createInvitation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/invitations/{invitation_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Invitation
+     * @description Withdraw an invitation: its link stops working. An account already opened with it stays.
+     */
+    delete: operations['deleteInvitation'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/activities/{activity_id}': {
     parameters: {
       query?: never;
@@ -3339,6 +3481,30 @@ export interface components {
        */
       target: number;
     };
+    /** GoogleRedirect */
+    GoogleRedirect: {
+      /**
+       * Url
+       * @description Google's page, to go to
+       */
+      url: string;
+    };
+    /** GoogleSignUp */
+    GoogleSignUp: {
+      /**
+       * Token
+       * @description What follows the # in the link
+       */
+      token: string;
+      /** Accept */
+      accept: boolean;
+      /**
+       * Language
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'es';
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -3506,6 +3672,71 @@ export interface components {
        * @description The AI models the budget knows the price of
        */
       models: components['schemas']['ModelOut'][];
+    };
+    /** InvitationCreated */
+    InvitationCreated: {
+      invitation: components['schemas']['InvitationOut'];
+      /**
+       * Url
+       * @description The link to send: shown only this once
+       */
+      url: string;
+    };
+    /** InvitationIn */
+    InvitationIn: {
+      /** Note */
+      note?: string | null;
+    };
+    /** InvitationOut */
+    InvitationOut: {
+      /** Id */
+      id: number;
+      /**
+       * Note
+       * @description Who it is for, in the admin's words
+       */
+      note: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'pending' | 'used' | 'expired';
+      /**
+       * Account
+       * @description The e-mail of the account opened with it, if any
+       */
+      account: string | null;
+    };
+    /** InviteInfo */
+    InviteInfo: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Google
+       * @description This instance offers signing up with Google
+       */
+      google: boolean;
+    };
+    /** InviteToken */
+    InviteToken: {
+      /**
+       * Token
+       * @description What follows the # in the link
+       */
+      token: string;
     };
     /** KeyIn */
     KeyIn: {
@@ -3858,6 +4089,89 @@ export interface components {
        * @description Synced by a password manager (Google, iCloud…)
        */
       backed_up: boolean;
+    };
+    /** PasskeyStarted */
+    PasskeyStarted: {
+      /** Options */
+      options: {
+        [key: string]: unknown;
+      };
+      /**
+       * Email Code
+       * @description A code was sent to the address, to give with the last step
+       */
+      email_code: boolean;
+    };
+    /** PasswordSignUp */
+    PasswordSignUp: {
+      /**
+       * Token
+       * @description What follows the # in the link
+       */
+      token: string;
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /**
+       * Accept
+       * @description Accepts how the data is handled
+       */
+      accept: boolean;
+      /**
+       * Language
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'es';
+      /** Password */
+      password: string;
+    };
+    /** PasswordStarted */
+    PasswordStarted: {
+      /**
+       * Email Code
+       * @description A code was sent to the address, to give with the last step
+       */
+      email_code: boolean;
+      /**
+       * Secret
+       * @description Key to type into the authenticator app
+       */
+      secret: string;
+      /**
+       * Uri
+       * @description otpauth:// link with the same key
+       */
+      uri: string;
+      /**
+       * Qr Svg
+       * @description The link as a QR code (SVG)
+       */
+      qr_svg: string;
+    };
+    /** PersonIn */
+    PersonIn: {
+      /**
+       * Token
+       * @description What follows the # in the link
+       */
+      token: string;
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string;
+      /**
+       * Accept
+       * @description Accepts how the data is handled
+       */
+      accept: boolean;
+      /**
+       * Language
+       * @default en
+       * @enum {string}
+       */
+      language: 'en' | 'es';
     };
     /** PhotoOut */
     PhotoOut: {
@@ -4755,6 +5069,46 @@ export interface components {
       time_s: number;
       /** Elevation Change M */
       elevation_change_m: number | null;
+    };
+    /** SignUpConfirm */
+    SignUpConfirm: {
+      /**
+       * Token
+       * @description What follows the # in the link
+       */
+      token: string;
+      /**
+       * Email Code
+       * @default
+       */
+      email_code: string;
+      /**
+       * Totp Code
+       * @description With a password
+       * @default
+       */
+      totp_code: string;
+      /**
+       * Credential
+       * @description With a passkey
+       */
+      credential?: {
+        [key: string]: unknown;
+      } | null;
+      /**
+       * Device Name
+       * @default Browser
+       */
+      device_name: string;
+    };
+    /** SignUpDone */
+    SignUpDone: {
+      me: components['schemas']['Me'];
+      /**
+       * Recovery Codes
+       * @description With a password; empty with a passkey
+       */
+      recovery_codes: string[];
     };
     /** SleepUpload */
     SleepUpload: {
@@ -6158,6 +6512,253 @@ export interface operations {
         content: {
           'application/json': components['schemas']['SetupDone'];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  checkInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteToken'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InviteInfo'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  signUpPassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordSignUp'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PasswordStarted'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  signUpPasskey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PersonIn'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PasskeyStarted'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  signUpConfirm: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SignUpConfirm'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SignUpDone'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  signUpGoogle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GoogleSignUp'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GoogleRedirect'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  listInvitations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationOut'][];
+        };
+      };
+    };
+  };
+  createInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvitationIn'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationCreated'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  deleteInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitation_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

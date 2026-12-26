@@ -40,6 +40,8 @@ from zankup.auth.passkeys import router as passkeys_router
 from zankup.auth.password_reset import router as password_router
 from zankup.auth.routes import router as auth_router
 from zankup.auth.setup import router as setup_router
+from zankup.auth.signup import invitations_router
+from zankup.auth.signup import router as signup_router
 from zankup.core.config import Settings, get_settings
 from zankup.core.logging import configure_logging
 from zankup.db.session import database_status, get_engine
@@ -113,6 +115,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(google_router)
     app.include_router(dev_router)  # always, so the API contract is the same; 404 unless DEV_LOGIN
     app.include_router(setup_router)
+    app.include_router(signup_router)
+    app.include_router(invitations_router)
     app.include_router(library_router)  # before activities: PATCH /api/activities/{id}
     app.include_router(activities_router)
     app.include_router(sharing_router)

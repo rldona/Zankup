@@ -80,6 +80,7 @@
     <string name="setm_profile_addPasskey">Añadir una passkey</string>
     <string name="setm_profile_passkeyAdded">Passkey añadida.</string>
     <string name="setm_profile_passkeyFailed">No se ha añadido la passkey.</string>
+    <string name="setm_profile_passkeyNeedsOther">Es tu única forma de entrar. Añade otra passkey o vincula Google antes de quitarla.</string>
     <string name="setm_profile_passkeyExists">Este teléfono ya tiene una passkey de Zankup para tu cuenta: puedes entrar con ella.</string>
     <string name="setm_mobile_security">Seguridad</string>
     <string name="setm_mobile_biometricsStrong">Tu sesión se guarda en el almacén de claves de Android y solo la libera tu huella. Si cambian tus huellas, tendrás que iniciar sesión de nuevo.</string>

@@ -103,9 +103,16 @@ def list_passkeys(db: DbSession, user: CurrentUser) -> list[PasskeyOut]:
     return [PasskeyOut.model_validate(p, from_attributes=True) for p in passkeys]
 
 
-@router.post("/register/options", operation_id="passkeyRegisterOptions")
-def register_options(db: DbSession, user: CurrentUser, settings: AppSettings) -> Options:
-    """Step 1 of adding a passkey: options for navigator.credentials.create()."""
+def creation_options(
+    settings: AppSettings,
+    *,
+    handle: bytes,
+    email: str,
+    name: str,
+    challenge: bytes,
+    exclude: list[bytes] | None = None,
+) -> Options:
+    """Options for navigator.credentials.create()."""
     from webauthn import generate_registration_options
     from webauthn.helpers.structs import (
         AuthenticatorSelectionCriteria,
@@ -114,39 +121,35 @@ def register_options(db: DbSession, user: CurrentUser, settings: AppSettings) ->
         UserVerificationRequirement,
     )
 
-    existing = db.scalars(select(Passkey).where(Passkey.user_id == user.id))
-    challenge = _store_challenge(db, "register", user.id)
     return _options(
         generate_registration_options(
             rp_id=settings.webauthn_rp_id,
             rp_name="Zankup",
-            user_id=str(user.id).encode(),
-            user_name=user.email,
-            user_display_name=user.display_name or user.email,
+            user_id=handle,
+            user_name=email,
+            user_display_name=name,
             challenge=challenge,
             authenticator_selection=AuthenticatorSelectionCriteria(
                 resident_key=ResidentKeyRequirement.REQUIRED,
                 user_verification=UserVerificationRequirement.REQUIRED,
             ),
-            exclude_credentials=[PublicKeyCredentialDescriptor(id=p.credential_id) for p in existing],
+            exclude_credentials=[PublicKeyCredentialDescriptor(id=i) for i in exclude or []],
         )
     )
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED, operation_id="passkeyRegister")
-def register(body: RegisterRequest, db: DbSession, user: CurrentUser, settings: AppSettings) -> PasskeyOut:
-    """Step 2: verify the new credential and keep its public key."""
+def verified_passkey(
+    db: DbSession, settings: AppSettings, credential: dict[str, Any], challenge: bytes, name: str = "Passkey"
+) -> Passkey:
+    """The new credential checked against its challenge, ready to be given a user and saved."""
     from webauthn import verify_registration_response
     from webauthn.helpers.exceptions import InvalidRegistrationResponse
     from webauthn.helpers.structs import AuthenticatorTransport
 
-    stored = _take_challenge(db, body.credential, "register")
-    if stored is None or stored.user_id != user.id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The request expired, try again")
     try:
         verified = verify_registration_response(
-            credential=body.credential,
-            expected_challenge=stored.challenge,
+            credential=credential,
+            expected_challenge=challenge,
             expected_rp_id=settings.webauthn_rp_id,
             expected_origin=settings.webauthn_origins,
             require_user_verification=True,
@@ -155,9 +158,8 @@ def register(body: RegisterRequest, db: DbSession, user: CurrentUser, settings: 
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The passkey could not be verified") from None
     if db.scalar(select(Passkey.id).where(Passkey.credential_id == verified.credential_id)):
         raise HTTPException(status.HTTP_409_CONFLICT, "This passkey is already registered")
-    transports = body.credential.get("response", {}).get("transports")
-    passkey = Passkey(
-        user_id=user.id,
+    transports = credential.get("response", {}).get("transports")
+    return Passkey(
         credential_id=verified.credential_id,
         public_key=verified.credential_public_key,
         sign_count=verified.sign_count,
@@ -166,8 +168,32 @@ def register(body: RegisterRequest, db: DbSession, user: CurrentUser, settings: 
         else None,
         aaguid=verified.aaguid or None,
         backed_up=verified.credential_backed_up,
-        name=body.name.strip() or "Passkey",
+        name=name.strip() or "Passkey",
     )
+
+
+@router.post("/register/options", operation_id="passkeyRegisterOptions")
+def register_options(db: DbSession, user: CurrentUser, settings: AppSettings) -> Options:
+    """Step 1 of adding a passkey: options for navigator.credentials.create()."""
+    existing = list(db.scalars(select(Passkey.credential_id).where(Passkey.user_id == user.id)))
+    return creation_options(
+        settings,
+        handle=str(user.id).encode(),
+        email=user.email,
+        name=user.display_name or user.email,
+        challenge=_store_challenge(db, "register", user.id),
+        exclude=existing,
+    )
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED, operation_id="passkeyRegister")
+def register(body: RegisterRequest, db: DbSession, user: CurrentUser, settings: AppSettings) -> PasskeyOut:
+    """Step 2: verify the new credential and keep its public key."""
+    stored = _take_challenge(db, body.credential, "register")
+    if stored is None or stored.user_id != user.id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The request expired, try again")
+    passkey = verified_passkey(db, settings, body.credential, stored.challenge, body.name)
+    passkey.user_id = user.id
     db.add(passkey)
     db.commit()
     return PasskeyOut.model_validate(passkey, from_attributes=True)
@@ -178,6 +204,15 @@ def delete_passkey(passkey_id: int, db: DbSession, user: CurrentUser) -> None:
     passkey = db.scalar(select(Passkey).where(Passkey.id == passkey_id, Passkey.user_id == user.id))
     if passkey is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Passkey not found")
+    # Someone who signed up with a passkey may have no other way in (OS-804).
+    others = db.scalar(
+        select(Passkey.id).where(Passkey.user_id == user.id, Passkey.id != passkey_id).limit(1)
+    )
+    password = user.password_hash is not None and user.totp_enabled_at is not None
+    if not password and user.google_sub is None and others is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Set up another way to sign in before removing this one"
+        )
     db.delete(passkey)
     db.commit()
 

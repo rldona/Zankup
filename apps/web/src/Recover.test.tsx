@@ -70,6 +70,6 @@ describe('password recovery and Google', () => {
     renderAt('/sign-in?error=google&next=%2Factivities%2F7');
     const google = await screen.findByRole('link', { name: 'Continue with Google' });
     expect(google).toHaveAttribute('href', '/api/auth/google/start?mode=login&next=%2Factivities%2F7');
-    expect(screen.getByText(/That Google account is not linked/)).toBeInTheDocument();
+    expect(screen.getByText(/This Google account has no access/)).toBeInTheDocument();
   });
 });

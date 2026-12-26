@@ -75,6 +75,7 @@ export const queryKeys = {
   keys: ['keys'] as const,
   instance: ['instance'] as const,
   passkeys: ['passkeys'] as const,
+  invitations: ['invitations'] as const,
   syncs: ['syncs'] as const,
   providers: ['providers'] as const,
   wellness: ['wellness'] as const,
@@ -726,3 +727,14 @@ export function apiTokensQuery(api: ApiClient) {
       unwrap(await api.GET('/api/ai/tokens', { signal })),
   };
 }
+
+/** The links the admin has made so others can open an account (OS-804). Admin only. */
+export function invitationsQuery(api: ApiClient) {
+  return {
+    queryKey: queryKeys.invitations,
+    queryFn: async ({ signal }: { signal?: AbortSignal }) =>
+      unwrap(await api.GET('/api/invitations', { signal })),
+  };
+}
+
+export type InvitationCreated = Created<'/api/invitations'>;

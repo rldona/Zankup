@@ -13,8 +13,9 @@ Either way you need the same accounts and keys. Get them first.
 The account you create at `/setup` is the instance's **admin**: only it sees and changes the instance's
 settings, and its service keys (Garmin, Anthropic, Resend, backups…) only ever work for it. Anyone else
 saves their own keys in Settings.
-Several people sharing an instance, by the admin's invitation, is
-[being built](roadmap.md#phase-8--several-people-one-zankup--m8): for now nobody else can sign up.
+To let someone else in, make them a link in Settings → Account → **Invite someone**: it opens one account
+and is valid for 7 days. Their data is on your server, so read [what is still missing](roadmap.md#phase-8--several-people-one-zankup--m8)
+for people who are not the owner first.
 
 ## 1. What you need
 
@@ -40,6 +41,8 @@ Several people sharing an instance, by the admin's invitation, is
    your Resend account's address. That is fine: set `ALERT_EMAIL` to it and use the same address for
    your Zankup account. With a verified domain (SPF and DKIM), set
    `ALERT_FROM="Zankup <alerts@your-domain>"`.
+3. To invite other people you do need that domain: without it their sign-up code and password recovery
+   e-mails do not reach them. Sign-up then skips checking the address.
 
 ### Google sign-in (optional)
 
@@ -48,8 +51,8 @@ Several people sharing an instance, by the admin's invitation, is
 2. **Credentials → Create credentials → OAuth client ID → Web application.**
    - Authorized redirect URI: `https://your.domain/api/auth/google/callback` (your own origin).
 3. Copy the client ID and secret: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-4. After your first sign-in, link your Google account in Profile → Account. Only that account can
-   sign in with Google; any other gets a generic rejection.
+4. After your first sign-in, link your Google account in Profile → Account. Besides
+   accounts opened by invitation with Google, only linked ones can sign in; any other is turned away.
 
 Google needs fixed redirect URLs, so it does not work on preview deployments.
 
