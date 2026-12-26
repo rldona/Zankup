@@ -3,6 +3,7 @@ import {
   formatters,
   gearQuery,
   importsQuery,
+  queryKeys,
   SPORTS,
   type ExportOut,
   type GearOut,
@@ -287,19 +288,11 @@ async function uploadFile(file: File, onProgress: (sent: number) => void): Promi
   return finished.data;
 }
 
-/**
- * Upload FIT, TCX, GPX or ZIP files, a Garmin export or a Strava export, and follow the imports; after a
- * Strava export, how Zankup's metrics compare with its.
- */
-export function Import() {
+/** Choosing the files to import and following their upload (also in the Welcome, OS-808). */
+export function ImportFiles() {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<Progress>(null);
-  const imports = useQuery({
-    ...importsQuery(api),
-    refetchInterval: (q) =>
-      q.state.data?.some((i) => i.status === 'queued' || i.status === 'running') ? 3000 : false,
-  });
   const upload = useMutation({
     mutationFn: async (files: File[]) => {
       for (const file of files) {
@@ -311,44 +304,36 @@ export function Import() {
     onSettled: () => {
       setProgress(null);
       void queryClient.invalidateQueries({ queryKey: importsQuery(api).queryKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.welcome });
       void queryClient.invalidateQueries({ queryKey: ['activities'] });
     },
   });
   return (
-    <section className="page">
-      <h1>{t('import.title')}</h1>
-      <div className="panel">
-        <p className="note">{t('import.help')}</p>
-        <ul className="note bullets">
-          <li>{t('import.strava')}</li>
-          <li>{t('import.garmin')}</li>
-          <li>{t('import.files')}</li>
-        </ul>
-        <div className="actions">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => input.current?.click()}
-            disabled={upload.isPending}
-          >
-            {t('import.choose')}
-          </button>
-          <input
-            ref={input}
-            type="file"
-            multiple
-            hidden
-            accept=".zip,.fit,.tcx,.gpx,.gz,application/zip"
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])];
-              e.target.value = '';
-              if (files.length) upload.mutate(files);
-            }}
-          />
-        </div>
+    <>
+      <div className="actions">
+        <button
+          type="button"
+          className="primary"
+          onClick={() => input.current?.click()}
+          disabled={upload.isPending}
+        >
+          {t('import.choose')}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          accept=".zip,.fit,.tcx,.gpx,.gz,application/zip"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = '';
+            if (files.length) upload.mutate(files);
+          }}
+        />
       </div>
       {progress && (
-        <div className="panel" role="status">
+        <div role="status">
           <p>
             {t('import.uploading', { name: progress.name })} · {megabytes(progress.sent)} /{' '}
             {megabytes(progress.size)}
@@ -361,14 +346,49 @@ export function Import() {
           {t('import.uploadError')}
         </p>
       )}
+    </>
+  );
+}
+
+/** The imports so far, newest first, followed while one is waiting or running; `quiet` says nothing if none. */
+export function ImportList({ quiet = false }: { quiet?: boolean }) {
+  const imports = useQuery({
+    ...importsQuery(api),
+    refetchInterval: (q) =>
+      q.state.data?.some((i) => i.status === 'queued' || i.status === 'running') ? 3000 : false,
+  });
+  return (
+    <>
+      {!quiet && imports.data?.length === 0 && <p className="note">{t('import.none')}</p>}
+      <ul className="rows imports">
+        {imports.data?.map((i) => (
+          <ImportRow key={i.id} item={i} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * Upload FIT, TCX, GPX or ZIP files, a Garmin export or a Strava export, and follow the imports; after a
+ * Strava export, how Zankup's metrics compare with its.
+ */
+export function Import() {
+  return (
+    <section className="page">
+      <h1>{t('import.title')}</h1>
+      <div className="panel">
+        <p className="note">{t('import.help')}</p>
+        <ul className="note bullets">
+          <li>{t('import.strava')}</li>
+          <li>{t('import.garmin')}</li>
+          <li>{t('import.files')}</li>
+        </ul>
+        <ImportFiles />
+      </div>
       <section className="panel">
         <CardTitle>{t('import.history')}</CardTitle>
-        {imports.data?.length === 0 && <p className="note">{t('import.none')}</p>}
-        <ul className="rows imports">
-          {imports.data?.map((i) => (
-            <ImportRow key={i.id} item={i} />
-          ))}
-        </ul>
+        <ImportList />
       </section>
       {/* Once a Strava export is in: how close Zankup's metrics are to Strava's (from Stats, #318). */}
       <CompareWithStrava />

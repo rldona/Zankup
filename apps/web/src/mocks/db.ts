@@ -190,6 +190,8 @@ const USER: Me = {
   sex: 'male',
   weight_kg: 72,
   height_cm: 178,
+  sports: ['run', 'ride', 'strength'],
+  welcomed: true,
 };
 
 function build() {

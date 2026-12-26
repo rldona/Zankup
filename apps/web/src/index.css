@@ -6820,3 +6820,115 @@ h1.greeting {
     grid-column: 1 / -1;
   }
 }
+
+/* The Welcome (OS-808): a new account's first run, one column outside the app's frame. */
+.welcome {
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.welcome > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.welcome h1 {
+  margin: 0 0 16px;
+  font-size: 26px;
+}
+
+.welcome h2 {
+  margin: 20px 0 8px;
+  outline: none;
+}
+
+.welcomesteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcomesteps li {
+  padding-top: 8px;
+  border-top: 4px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.welcomesteps li.done {
+  border-color: var(--accent);
+}
+
+.welcomesteps li.on {
+  border-color: var(--accent);
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.welcomephoto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.choice {
+  margin-bottom: 12px;
+}
+
+.choice > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.choice > summary::-webkit-details-marker {
+  display: none;
+}
+
+.choice > summary > span:first-child {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+
+.choice > summary::after {
+  content: '›';
+  color: var(--muted);
+  font-size: 20px;
+  transition: transform 0.15s;
+}
+
+.choice[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.choicebody {
+  margin-top: 12px;
+}
+
+.choicebody > :is(ol, ul) {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.choicebody .bring {
+  margin-top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice > summary::after {
+    transition: none;
+  }
+}

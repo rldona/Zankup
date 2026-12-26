@@ -74,6 +74,10 @@ def _status(db: DbSession, base: Settings, user: User, name: KeyName) -> KeyStat
     )
 
 
+def key_configured(db: DbSession, base: Settings, user: User, name: KeyName) -> bool:
+    return _status(db, base, user, name).configured
+
+
 @router.get("", operation_id="listKeys")
 def list_keys(db: DbSession, user: CurrentUser, base: BaseSettings) -> list[KeyStatus]:
     """Your service keys: set or not, where from, and their last characters."""

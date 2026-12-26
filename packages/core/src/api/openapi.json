@@ -1249,6 +1249,50 @@
         }
       }
     },
+    "/api/welcome": {
+      "get": {
+        "tags": [
+          "welcome"
+        ],
+        "summary": "Get Welcome",
+        "description": "What the Welcome still needs.",
+        "operationId": "getWelcome",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Welcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/welcome/finish": {
+      "post": {
+        "tags": [
+          "welcome"
+        ],
+        "summary": "Finish Welcome",
+        "description": "The Welcome is over. Answers 409 while something about the person is missing.",
+        "operationId": "finishWelcome",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activities/{activity_id}": {
       "patch": {
         "tags": [
@@ -10498,6 +10542,29 @@
               }
             ],
             "title": "Height Cm"
+          },
+          "sports": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "run",
+                "ride",
+                "strength",
+                "walk",
+                "row",
+                "swim",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Sports",
+            "description": "The sports they do"
+          },
+          "welcomed": {
+            "type": "boolean",
+            "title": "Welcomed",
+            "description": "False until they finish the Welcome (OS-808)",
+            "default": true
           }
         },
         "type": "object",
@@ -11854,6 +11921,30 @@
               }
             ],
             "title": "Height Cm"
+          },
+          "sports": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "run",
+                    "ride",
+                    "strength",
+                    "walk",
+                    "row",
+                    "swim",
+                    "other"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sports"
           }
         },
         "type": "object",
@@ -14998,6 +15089,54 @@
           "weight_kg"
         ],
         "title": "WeightOut"
+      },
+      "Welcome": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "They finished it: the app opens as usual"
+          },
+          "missing": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "display_name",
+                "birth_date",
+                "weight_kg",
+                "hr_max",
+                "sports"
+              ]
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "What is still needed about the person"
+          },
+          "activities": {
+            "type": "boolean",
+            "title": "Activities",
+            "description": "At least one activity is here"
+          },
+          "importing": {
+            "type": "boolean",
+            "title": "Importing",
+            "description": "An import is waiting or running"
+          },
+          "garmin": {
+            "type": "boolean",
+            "title": "Garmin",
+            "description": "Their Garmin key is set"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "missing",
+          "activities",
+          "importing",
+          "garmin"
+        ],
+        "title": "Welcome"
       },
       "YearLine": {
         "properties": {

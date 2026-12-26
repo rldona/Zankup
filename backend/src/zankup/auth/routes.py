@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
-from typing import Literal
+from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
@@ -25,6 +25,8 @@ from zankup.auth.security import (
 from zankup.db.models import Device, User
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+Sport = Literal["run", "ride", "strength", "walk", "row", "swim", "other"]
 
 WEB_SESSION = timedelta(hours=12)
 WEB_REMEMBERED = timedelta(days=30)
@@ -64,6 +66,8 @@ class Me(BaseModel):
     sex: Literal["female", "male", "other"] | None = None
     weight_kg: float | None = None
     height_cm: int | None = None
+    sports: list[Sport] = Field(default_factory=list, description="The sports they do")
+    welcomed: bool = Field(default=True, description="False until they finish the Welcome (OS-808)")
 
 
 class ProfileUpdate(BaseModel):
@@ -75,6 +79,7 @@ class ProfileUpdate(BaseModel):
     sex: Literal["female", "male", "other"] | None = None
     weight_kg: float | None = Field(None, ge=20, le=300)
     height_cm: int | None = Field(None, ge=100, le=250)
+    sports: list[Sport] | None = Field(None, max_length=20)
 
 
 class DeviceOut(BaseModel):
@@ -125,7 +130,7 @@ def _rejected(*keys: str) -> HTTPException:
     return HTTPException(status.HTTP_401_UNAUTHORIZED, GENERIC_ERROR)
 
 
-def _me(user: User) -> Me:
+def me_of(user: User) -> Me:
     return Me(
         id=user.id,
         email=user.email,
@@ -140,6 +145,8 @@ def _me(user: User) -> Me:
         sex=user.sex,
         weight_kg=user.weight_kg,
         height_cm=user.height_cm,
+        sports=[sport for sport in get_args(Sport) if sport in (user.sports or [])],
+        welcomed=user.welcomed_at is not None,
     )
 
 
@@ -235,7 +242,7 @@ def start_session(
             samesite="lax",
             path="/api",
         )
-        return _me(user)
+        return me_of(user)
     access = create_access_token(user.id, device.id, _secret(settings))
     return AppTokens(access_token=access, refresh_token=token, expires_in=15 * 60)
 
@@ -265,7 +272,7 @@ def logout(device: CurrentDevice, response: Response, db: DbSession) -> None:
 
 @router.get("/me", operation_id="getMe")
 def me(user: CurrentUser) -> Me:
-    return _me(user)
+    return me_of(user)
 
 
 @router.patch("/me", operation_id="updateMe")
@@ -277,6 +284,9 @@ def update_me(body: ProfileUpdate, user: CurrentUser, db: DbSession) -> Me:
         if name == "display_name":
             if value is not None:
                 user.display_name = value.strip()
+            continue
+        if name == "sports":
+            user.sports = list(dict.fromkeys(value or [])) or None
             continue
         if name == "birth_date" and value is not None and not date(1900, 1, 1) <= value <= date.today():
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "That date of birth is not possible")
@@ -290,7 +300,7 @@ def update_me(body: ProfileUpdate, user: CurrentUser, db: DbSession) -> Me:
 
         queue_full(db, user.id, "profile changed (age, sex or weight)")  # effort and calories use them
     db.commit()
-    return _me(user)
+    return me_of(user)
 
 
 @router.get("/devices", operation_id="listDevices")

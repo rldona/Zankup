@@ -68,6 +68,7 @@ export const queryKeys = {
   health: ['health'] as const,
   setup: ['setup'] as const,
   me: ['me'] as const,
+  welcome: ['welcome'] as const,
   settings: ['settings'] as const,
   devices: ['devices'] as const,
   profile: ['profile'] as const,
@@ -100,6 +101,17 @@ export function meQuery(api: ApiClient) {
     queryKey: queryKeys.me,
     queryFn: async ({ signal }: { signal?: AbortSignal }) =>
       unwrap(await api.GET('/api/auth/me', { signal })),
+  };
+}
+
+export type Welcome = Json<'/api/welcome', 'get'>;
+
+/** What a new account's first run still needs (OS-808). */
+export function welcomeQuery(api: ApiClient) {
+  return {
+    queryKey: queryKeys.welcome,
+    queryFn: async ({ signal }: { signal?: AbortSignal }) =>
+      unwrap(await api.GET('/api/welcome', { signal })),
   };
 }
 

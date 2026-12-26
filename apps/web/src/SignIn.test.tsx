@@ -19,6 +19,7 @@ const ME: Me = {
   is_admin: true,
   totp_enabled: true,
   has_password: true,
+  welcomed: true,
   google_linked: false,
 };
 const wrong = () => fail(401, 'Incorrect e-mail, password or code');

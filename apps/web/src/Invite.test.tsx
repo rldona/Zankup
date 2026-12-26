@@ -50,12 +50,11 @@ describe('opening an account with an invitation (OS-804)', () => {
     expect(await screen.findByRole('heading', { name: 'Recovery codes' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByText(/connect your own Garmin/)).toBeInTheDocument();
+    expect(await screen.findByText(/a few questions about you/)).toBeInTheDocument();
     expect(sessionStorage).toHaveLength(0);
-    await userEvent.click(screen.getByRole('button', { name: 'Connect Garmin' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/account'));
-    expect(await screen.findByText(EMAIL)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Invite someone' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
+    expect(await screen.findByRole('heading', { name: 'Welcome to Zankup' })).toBeInTheDocument();
   });
 
   it('with a passkey, made only once when a code is mistyped', async () => {

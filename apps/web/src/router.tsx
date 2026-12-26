@@ -7,6 +7,7 @@ import { Feed } from './routes/Feed';
 import { Home } from './routes/Home';
 import { NotFound } from './routes/NotFound';
 import { RequireSession } from './routes/RequireSession';
+import { RequireWelcome } from './routes/RequireWelcome';
 import { Shell } from './routes/Shell';
 import { SignIn } from './routes/SignIn';
 
@@ -42,6 +43,7 @@ const files = {
   review: () => import('./routes/Review'),
   shared: () => import('./routes/Shared'),
   stats: () => import('./routes/Stats'),
+  welcome: () => import('./routes/Welcome'),
   years: () => import('./routes/Years'),
   sync: () => import('./routes/Sync'),
   training: () => import('./routes/Training'),
@@ -125,10 +127,16 @@ export const routes: RouteObject[] = [
         children: [
           // An AI assistant asking to connect (OAuth): signed in, but outside the app's frame.
           { path: '/oauth/authorize', ...screen(files.authorize, 'Authorize') },
+          { path: '/welcome', ...screen(files.welcome, 'Welcome') }, // a new account's first run (OS-808)
           {
-            element: <Shell />,
-            // An error in a screen shows inside the frame, with the navigation still there.
-            children: [{ errorElement: <AppError />, children: screens }],
+            element: <RequireWelcome />,
+            children: [
+              {
+                element: <Shell />,
+                // An error in a screen shows inside the frame, with the navigation still there.
+                children: [{ errorElement: <AppError />, children: screens }],
+              },
+            ],
           },
         ],
       },

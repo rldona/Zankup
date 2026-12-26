@@ -227,6 +227,37 @@ function keyStatus(name: Key['name']): Key {
   return { name, configured: !!env, source: env ? 'env' : null, last4: env ?? null, expires_on: null };
 }
 
+/** What the Welcome still needs about the person, as the API works it out. */
+const welcomeMissing = (): Res<'/api/welcome', 'get'>['missing'] => {
+  const { display_name, birth_date, weight_kg, sports } = db.user;
+  const have = {
+    display_name,
+    birth_date,
+    weight_kg,
+    hr_max: state().settings.hr_max,
+    sports: sports?.length,
+  };
+  return (Object.keys(have) as (keyof typeof have)[]).filter((name) => !have[name]);
+};
+
+/** Someone who has just opened their account: nothing of theirs is here yet (OS-808). */
+export function newAccount() {
+  Object.assign(db.user, {
+    is_admin: false,
+    birth_date: null,
+    weight_kg: null,
+    height_cm: null,
+    sex: null,
+    location: null,
+    sports: [],
+    welcomed: false,
+  });
+  db.activities.length = 0;
+  state().settings.hr_max = null;
+  state().keys.clear();
+  state().imports.length = 0;
+}
+
 /** The instance's settings and the backups' key are its admin's alone (OS-802). */
 const notAdmin = () =>
   unsigned() ?? (db.user.is_admin ? undefined : fail(403, "Only the instance's admin can do this"));
@@ -410,6 +441,7 @@ export const accountHandlers = [
     if (!s.invited) return fail(409, 'That took too long: fill in your details again');
     if (body.email_code !== CODE) return fail(401, 'The code from the e-mail does not match');
     if (!s.invited.passkey && body.totp_code !== CODE) return fail(401, 'That code does not match');
+    newAccount();
     Object.assign(row, { status: 'used', account: s.invited.email });
     Object.assign(db.user, {
       email: s.invited.email,
@@ -457,6 +489,27 @@ export const accountHandlers = [
   }),
 
   // --- the instance ------------------------------------------------------------------------------
+  // --- the Welcome (OS-808) ------------------------------------------------------------------------
+  route('get', '/api/welcome', () => {
+    const denied = unsigned();
+    if (denied) return denied;
+    const imports = state().imports.map(progressed);
+    return json('/api/welcome', 'get', {
+      done: db.user.welcomed,
+      missing: welcomeMissing(),
+      activities: db.activities.length > 0,
+      importing: imports.some((i) => i.status === 'queued' || i.status === 'running'),
+      garmin: keyStatus('garmin').configured,
+    });
+  }),
+  route('post', '/api/welcome/finish', () => {
+    const denied = unsigned();
+    if (denied) return denied;
+    const missing = welcomeMissing();
+    if (missing.length) return fail(409, `Still missing: ${missing.join(', ')}`);
+    db.user.welcomed = true;
+    return json('/api/welcome/finish', 'post', db.user);
+  }),
   route('get', '/api/keys', () => {
     const own = ['garmin', 'anthropic', 'resend'] as const;
     return (
