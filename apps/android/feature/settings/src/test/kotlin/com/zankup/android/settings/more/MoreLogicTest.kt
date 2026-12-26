@@ -20,6 +20,12 @@ class MoreLogicTest {
     }
 
     @Test
+    fun theAccountIsDeletedOnTheWebApp() {
+        assertEquals("https://zankup.com/settings/account", MoreLogic.accountPage("https://api.zankup.com"))
+        assertEquals("https://sport.example.com/settings/account", MoreLogic.accountPage("https://sport.example.com"))
+    }
+
+    @Test
     fun keysShowOnlyTheirLastCharacters() {
         assertEquals("1234", MoreLogic.lastChars("abcd1234"))
         assertEquals("ab", MoreLogic.lastChars("ab"))

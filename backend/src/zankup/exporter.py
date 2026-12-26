@@ -8,6 +8,8 @@
     streams/<id>.json                      the recorded series (also for activities without a file)
     photos/<activity id>_<photo id>.jpg
     gear.json, goals.json, segments.json, estimates.json, daily_load.json, events.json
+    sleep.json, daily_health.json          nights and daily figures, from every source
+    weight.json, weekly_reports.json       weighings, and the Coach's weekly reports
 
 The ZIP is written under DATA_DIR/exports and kept for seven days.
 """
@@ -27,7 +29,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from zankup.db.models import (
     Activity,
     ActivityMetrics,
+    ActivityReport,
+    ActivitySummary,
     BestEffort,
+    DailyHealth,
     DailyLoad,
     EstimateRow,
     Event,
@@ -38,9 +43,12 @@ from zankup.db.models import (
     Photo,
     Segment,
     SegmentEffort,
+    SleepSession,
     Stream,
     User,
     UserSettings,
+    WeeklyReport,
+    WeightEntry,
 )
 from zankup.fit.streams import decode_streams
 from zankup.photos import PhotoStore
@@ -55,6 +63,8 @@ README = """Zankup export of {email}, made on {day}.
 
 activities.json has every activity; "original" is its file in originals/ (FIT, TCX or GPX, exactly
 as received), "streams" the recorded series in streams/ and "photos" its photos in photos/.
+"summary" and "report" are what the Coach wrote about it. sleep.json and daily_health.json have your
+nights and daily health figures from each source, and weight.json your weighings.
 Units are SI: metres, seconds, metres per second, watts, beats per minute.
 Times are UTC (ISO 8601); "timezone" is the local offset when the activity was recorded.
 """
@@ -103,6 +113,9 @@ def write_export(session: Session, store: RawStore, photos: PhotoStore, user_id:
             ]
             metrics = session.get(ActivityMetrics, activity.id)
             item["metrics"] = row_dict(metrics, {"activity_id"}) if metrics else None
+            for field, text in (("summary", ActivitySummary), ("report", ActivityReport)):
+                written = session.get(text, activity.id)
+                item[field] = row_dict(written, {"user_id", "activity_id"}) if written else None
             if activity.fit_path:
                 fmt = activity.fit_path.rsplit(".", 1)[-1]
                 name = f"originals/{activity.start_utc:%Y-%m-%d}_{activity.id}.{fmt}"
@@ -170,6 +183,15 @@ def write_export(session: Session, store: RawStore, photos: PhotoStore, user_id:
             "events.json",
             [row_dict(e) for e in session.scalars(select(Event).where(Event.user_id == user_id))],
         )
+        owned: list[tuple[str, Any, Any]] = [
+            ("sleep.json", SleepSession, SleepSession.start_utc),
+            ("daily_health.json", DailyHealth, DailyHealth.day),
+            ("weight.json", WeightEntry, WeightEntry.day),
+            ("weekly_reports.json", WeeklyReport, WeeklyReport.week_start),
+        ]
+        for name, model, order in owned:
+            rows = session.scalars(select(model).where(model.user_id == user_id).order_by(order))
+            _dump(archive, name, [row_dict(row) for row in rows])
     tmp.replace(path)
 
 

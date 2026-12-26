@@ -18,6 +18,7 @@ const ME: Me = {
   display_name: 'Raúl',
   is_admin: true,
   totp_enabled: true,
+  has_password: true,
   google_linked: false,
 };
 const CODES = [

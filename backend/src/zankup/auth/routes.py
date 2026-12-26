@@ -56,6 +56,7 @@ class Me(BaseModel):
     display_name: str | None
     is_admin: bool = Field(default=False, description="Owns the instance: its settings and keys are theirs")
     totp_enabled: bool
+    has_password: bool = Field(default=False, description="Asked for before deleting the account")
     google_linked: bool = False
     avatar_url: str | None = Field(default=None, description="The linked Google account's photo")
     location: str | None = None
@@ -131,6 +132,7 @@ def _me(user: User) -> Me:
         display_name=user.display_name,
         is_admin=user.is_admin,
         totp_enabled=user.totp_enabled_at is not None,
+        has_password=user.password_hash is not None,
         google_linked=user.google_sub is not None,
         avatar_url=user.avatar_url,
         location=user.location,

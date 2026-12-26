@@ -22,7 +22,7 @@ const POLICY: Record<Locale, Policy> = {
     title: 'Privacy policy',
     updated: 'Last updated: 26 December 2026',
     intro:
-      'Zankup is an open source app that each person runs on their own server for their own sports and health data. This page says what this instance keeps, what it uses it for and who else receives any of it.',
+      'Zankup is an open source app for your sports and health data. Someone runs this instance of it, the administrator, and other people can have an account by invitation. This page says what it keeps about each of them, what it uses it for and who can see it or receives any of it.',
     sections: [
       {
         title: 'What it keeps',
@@ -30,6 +30,7 @@ const POLICY: Record<Locale, Policy> = {
           'Your account: e-mail, name, sign-in details and the profile you fill in (such as birth date, weight and height).',
           'Your activities, from Garmin, Google Health, a Strava export or the files you import: times, distance, heart rate, power, GPS route, photos and notes.',
           'Your health data, from Garmin, Google Health or Health Connect: sleep and its stages, resting heart rate, heart rate variability, blood oxygen, breathing rate and steps.',
+          'The service keys you save (Garmin, Anthropic and Resend), used only for your own data.',
         ],
       },
       {
@@ -47,6 +48,10 @@ const POLICY: Record<Locale, Policy> = {
         text: 'To show you your activities and health, and to work out your statistics, fitness, records and estimates. It is not sold, not used for advertising or to assess credit, and not used to train AI models. There are no analytics or advertising trackers; the browser only keeps what the app needs to work, such as your session, your preferences and data for using it offline.',
       },
       {
+        title: 'Who can see it',
+        text: 'Each person only sees their own data, in the app and in what they export. The administrator does not see other people’s data in the app either, only the address of whoever used an invitation. But they manage the server, its database and its backups, so they could technically reach what is stored there: use this instance only if you trust them.',
+      },
+      {
         title: 'Who else receives data',
         text: 'Your data stays on the server of this instance, its hosting provider and its backups, except for these features:',
         items: [
@@ -60,20 +65,23 @@ const POLICY: Record<Locale, Policy> = {
       },
       {
         title: 'How it is protected',
-        text: 'Sign-in uses a second step, a passkey or Google. The Google Health access that Zankup keeps to sync is stored encrypted.',
+        text: 'Sign-in uses a second step, a passkey or Google. The Google Health access that Zankup keeps to sync and the service keys you save are stored encrypted.',
       },
       {
         title: 'Keeping and deleting it',
         items: [
           'Your data is kept until you delete it.',
+          'In Settings › Your data you can download all of it: the original files, your photos and everything else as JSON.',
+          'In Settings › Account you can delete your account. Its data, original files, photos, exports and keys are removed at once and Google Health access is revoked. The original files are also removed from the backups when the next one is made; earlier copies of the database keep the rest until they expire.',
+          'The administrator’s own account cannot be deleted from the app, since the instance runs with it.',
           'Settings › Health › Disconnect revokes Zankup’s access to Google Health and forgets it. You can also do it from your Google Account.',
           'Disconnecting does not delete what was already synced. In Settings › Health you can delete the sleep and daily figures of each source; each activity is deleted from its own page.',
-          'When you delete an activity, its original file stays on the server, and backups keep earlier copies until they expire. Whoever runs this instance can remove both.',
+          'When you delete a single activity, its original file stays on the server and in the backups until you delete the account; earlier copies of the database keep the rest until they expire.',
         ],
       },
       {
         title: 'Contact',
-        text: 'For any question, or to have all your data deleted, write to whoever runs this instance. For Google Health, their address is on Google’s permission screen, when you select the name of the app.',
+        text: 'For any question, or to have your account deleted if you cannot sign in, write to the administrator, the person who invited you. For Google Health, their address is on Google’s permission screen, when you select the name of the app.',
       },
     ],
     googlePolicy:
@@ -84,7 +92,7 @@ const POLICY: Record<Locale, Policy> = {
     title: 'Política de privacidad',
     updated: 'Última actualización: 26 de diciembre de 2026',
     intro:
-      'Zankup es una app de código abierto que cada persona instala en su propio servidor para sus datos de deporte y salud. Esta página explica qué guarda esta instancia, para qué lo usa y quién más recibe algo.',
+      'Zankup es una app de código abierto para tus datos de deporte y salud. Esta instancia la gestiona una persona, su administrador, y otras pueden tener cuenta por invitación. Esta página explica qué guarda de cada una, para qué lo usa y quién puede verlo o recibe algo.',
     sections: [
       {
         title: 'Qué guarda',
@@ -92,6 +100,7 @@ const POLICY: Record<Locale, Policy> = {
           'Tu cuenta: correo, nombre, datos de acceso y el perfil que rellenes (como fecha de nacimiento, peso y altura).',
           'Tus actividades, de Garmin, Google Health, una exportación de Strava o los archivos que importes: tiempos, distancia, frecuencia cardiaca, potencia, ruta GPS, fotos y notas.',
           'Tus datos de salud, de Garmin, Google Health o Health Connect: sueño y sus fases, frecuencia cardiaca en reposo, variabilidad de la frecuencia cardiaca, oxígeno en sangre, frecuencia respiratoria y pasos.',
+          'Las claves de servicios que guardes (Garmin, Anthropic y Resend), que solo se usan con tus propios datos.',
         ],
       },
       {
@@ -109,6 +118,10 @@ const POLICY: Record<Locale, Policy> = {
         text: 'Para mostrarte tus actividades y tu salud, y calcular tus estadísticas, forma, récords y estimaciones. No se vende, no se usa para publicidad ni para evaluar créditos, y no se usa para entrenar modelos de IA. No hay analítica ni rastreadores publicitarios; el navegador solo guarda lo que la app necesita para funcionar, como tu sesión, tus preferencias y los datos para usarla sin conexión.',
       },
       {
+        title: 'Quién puede verlos',
+        text: 'Cada persona ve solo sus datos, en la app y en lo que exporta. El administrador tampoco ve en la app los datos de los demás, solo el correo de quien usó una invitación. Pero gestiona el servidor, su base de datos y sus copias de seguridad, así que técnicamente podría llegar a lo que hay guardado ahí: usa esta instancia solo si confías en esa persona.',
+      },
+      {
         title: 'Quién más recibe datos',
         text: 'Tus datos se quedan en el servidor de esta instancia, su proveedor de alojamiento y sus copias de seguridad, salvo en estas funciones:',
         items: [
@@ -122,20 +135,23 @@ const POLICY: Record<Locale, Policy> = {
       },
       {
         title: 'Cómo se protege',
-        text: 'Para entrar hace falta un segundo paso, una passkey o Google. El acceso a Google Health que Zankup conserva para sincronizar se guarda cifrado.',
+        text: 'Para entrar hace falta un segundo paso, una passkey o Google. El acceso a Google Health que Zankup conserva para sincronizar y las claves de servicios que guardes se guardan cifrados.',
       },
       {
         title: 'Conservarlos y borrarlos',
         items: [
           'Tus datos se conservan hasta que los borres.',
+          'En Ajustes › Tus datos puedes descargarlos todos: los archivos originales, tus fotos y lo demás en JSON.',
+          'En Ajustes › Cuenta puedes borrar tu cuenta. Sus datos, archivos originales, fotos, exportaciones y claves se eliminan en el momento y se retira el acceso a Google Health. Los archivos originales se quitan también de las copias de seguridad al hacerse la siguiente; las copias anteriores de la base de datos conservan el resto hasta que caducan.',
+          'La cuenta del administrador no se puede borrar desde la app, porque la instancia funciona con ella.',
           'Ajustes › Salud › Desconectar retira el acceso de Zankup a Google Health y lo olvida. También puedes hacerlo desde tu cuenta de Google.',
           'Desconectar no borra lo ya sincronizado. En Ajustes › Salud puedes borrar el sueño y las cifras diarias de cada fuente; cada actividad se borra desde su página.',
-          'Al borrar una actividad, su archivo original sigue en el servidor, y las copias de seguridad conservan versiones anteriores hasta que caducan. Quien gestiona esta instancia puede eliminar ambos.',
+          'Al borrar una sola actividad, su archivo original sigue en el servidor y en las copias de seguridad hasta que borres la cuenta; las copias anteriores de la base de datos conservan el resto hasta que caducan.',
         ],
       },
       {
         title: 'Contacto',
-        text: 'Para cualquier duda, o para que se borren todos tus datos, escribe a quien gestiona esta instancia. En el caso de Google Health, su dirección está en la pantalla de permisos de Google, al pulsar el nombre de la app.',
+        text: 'Para cualquier duda, o para que se borre tu cuenta si no puedes entrar, escribe al administrador, la persona que te invitó. En el caso de Google Health, su dirección está en la pantalla de permisos de Google, al pulsar el nombre de la app.',
       },
     ],
     googlePolicy:

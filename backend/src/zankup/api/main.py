@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Engine
 
 from zankup import __version__
+from zankup.api.account import router as account_router
 from zankup.api.activities import router as activities_router
 from zankup.api.ai import router as ai_router
 from zankup.api.etags import ETagMiddleware
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(setup_router)
     app.include_router(signup_router)
     app.include_router(invitations_router)
+    app.include_router(account_router)
     app.include_router(library_router)  # before activities: PATCH /api/activities/{id}
     app.include_router(activities_router)
     app.include_router(sharing_router)

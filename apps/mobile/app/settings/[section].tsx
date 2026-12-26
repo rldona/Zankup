@@ -13,7 +13,7 @@ import { useAuth } from '../../src/auth';
 import { ask, available, lastRead, readAndSend, readHistory, type ReadResult } from '../../src/healthConnect';
 import { locale, saveLanguage, t } from '../../src/i18n';
 import { SETTINGS_SECTIONS, type SettingsSection } from '../../src/links';
-import { Account } from '../../src/profile/Sections';
+import { Account, DeleteAccount } from '../../src/profile/Sections';
 import { HealthSources } from '../../src/settings/HealthSources';
 import { ServiceKeyEditor } from '../../src/settings/ServiceKey';
 import { ThemePicker } from '../../src/settings/Themes';
@@ -119,6 +119,7 @@ export default function SettingsSectionScreen() {
           <Garmin />
           <Sessions />
           <Button onPress={() => void signOut()}>{t('nav.signOut')}</Button>
+          {me.data && !admin && <DeleteAccount />}
         </>
       )}
     </Screen>

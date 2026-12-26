@@ -20,6 +20,7 @@ const ME: Me = {
   display_name: null,
   is_admin: true,
   totp_enabled: true,
+  has_password: true,
   google_linked: false,
 };
 const RUN: Summary = {

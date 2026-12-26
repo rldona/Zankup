@@ -173,16 +173,26 @@ def connect(
     return source
 
 
+def stored_token(session: Session, settings: Settings, user_id: int) -> str | None:
+    """The refresh token kept for this person, if they are connected."""
+    source = source_row(session, user_id)
+    return crypto.decrypt(settings, source.secret, context=context(user_id)) if source else None
+
+
+def revoke(token: str, http: httpx.Client | None = None) -> None:
+    """Tell Google to forget the access it gave Zankup."""
+    try:
+        (http or httpx.Client(timeout=10)).post(REVOKE_URL, data={"token": token})
+    except httpx.HTTPError:
+        log.warning("Could not revoke the Google Health token")
+
+
 def disconnect(session: Session, settings: Settings, user_id: int, http: httpx.Client | None = None) -> bool:
     source = source_row(session, user_id)
     if source is None:
         return False
-    token = crypto.decrypt(settings, source.secret, context=context(user_id))
-    if token:
-        try:
-            (http or httpx.Client(timeout=10)).post(REVOKE_URL, data={"token": token})
-        except httpx.HTTPError:
-            log.warning("Could not revoke the Google Health token")
+    if token := stored_token(session, settings, user_id):
+        revoke(token, http)
     session.delete(source)
     return True
 

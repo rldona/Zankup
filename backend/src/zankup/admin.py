@@ -6,8 +6,10 @@
     python -m zankup.admin sessions          # lists signed-in devices
     python -m zankup.admin sign-out-all      # ends every session
     python -m zankup.admin reprocess --sport strength   # re-reads stored FIT files (new fields)
+    python -m zankup.admin delete-user --email ana@example.com   # someone else's account and all its data
 
-They act on the owner account (OWNER_EMAIL until sign-up sets the real one; --email to change it).
+Except delete-user, they act on the owner account (OWNER_EMAIL until sign-up sets the real one; --email
+to change it).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from zankup.accounts import AccountError, delete_account
 from zankup.auth.security import (
     encrypt_totp_secret,
     hash_password,
@@ -27,7 +30,7 @@ from zankup.auth.security import (
     totp_uri,
     verify_totp,
 )
-from zankup.core.config import get_settings
+from zankup.core.config import Settings, get_settings
 from zankup.db.models import Activity, Device, User
 from zankup.db.session import get_engine
 from zankup.users import ensure_owner
@@ -82,13 +85,34 @@ def queue_reprocess(session: Session, user_id: int, sport: str | None = None) ->
     return count
 
 
+def delete_user(session: Session, settings: Settings, email: str) -> None:
+    """Delete someone's account at their request, for whoever cannot sign in to do it (OS-812)."""
+    user = session.scalar(select(User).where(User.email == email.strip().lower()))
+    if user is None:
+        raise AdminError("There is no account with that e-mail (--email)")
+    if input(f"This deletes {user.email} and all their data for good. Type the e-mail again: ") != user.email:
+        raise AdminError("Not deleted: the e-mail does not match")
+    try:
+        delete_account(session, settings, user.id)
+    except AccountError as error:
+        raise AdminError(str(error)) from error
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m zankup.admin", description=__doc__.splitlines()[0])
     parser.add_argument(
         "command",
-        choices=["set-password", "reset-password", "enable-totp", "sessions", "sign-out-all", "reprocess"],
+        choices=[
+            "set-password",
+            "reset-password",
+            "enable-totp",
+            "sessions",
+            "sign-out-all",
+            "reprocess",
+            "delete-user",
+        ],
     )
-    parser.add_argument("--email", help="change the owner account's e-mail")
+    parser.add_argument("--email", help="change the owner account's e-mail; delete-user: whose")
     parser.add_argument("--sport", help="reprocess: only activities of this sport")
     args = parser.parse_args(argv)
     settings = get_settings()
@@ -96,6 +120,11 @@ def main(argv: list[str] | None = None) -> int:
     sessions = sessionmaker(get_engine(), expire_on_commit=False)
 
     try:
+        if args.command == "delete-user":
+            with sessions() as session:
+                delete_user(session, settings, args.email or "")
+            print("The account and its data were deleted.")
+            return 0
         with sessions.begin() as session:
             user = ensure_owner(session, settings.owner_email)
             if args.email:

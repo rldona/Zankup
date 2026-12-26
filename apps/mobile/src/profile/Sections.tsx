@@ -23,7 +23,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image } from 'expo-image';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 
 import { useApi, useAuth } from '../auth';
 import { Sheet } from '../detail/Tools';
@@ -34,7 +34,8 @@ import { ageOn, fromDayMonthYear, initials, toDayMonthYear, typeDayMonthYear } f
 import { effortName } from '../estimates';
 import { locale, t } from '../i18n';
 import { asSport, useFormat, useHrMax } from '../prefs';
-import { addPasskey, passkeysSupported, SignInError } from '../session';
+import { webOrigin } from '../links';
+import { addPasskey, instanceUrl, passkeysSupported, SignInError } from '../session';
 import { GoalCard } from '../stats/Sections';
 import { useTheme } from '../theme';
 import { Button, Card, CardTitle, Choice, Field, Heading, ListRow, Muted, styles as ui } from '../ui';
@@ -541,6 +542,19 @@ export function Account({ me }: { me: Me }) {
       </Card>
       <Passkeys />
     </>
+  );
+}
+
+/** Deleting the account (OS-812) is done on the web, where signing in again proves who asks. */
+export function DeleteAccount() {
+  return (
+    <Card>
+      <Heading>{t('account.deleteTitle')}</Heading>
+      <Muted>{t('account.deleteHelp')}</Muted>
+      <Button onPress={() => void Linking.openURL(`${webOrigin(instanceUrl() ?? '')}/settings/account`)}>
+        {t('account.deleteOnWeb')}
+      </Button>
+    </Card>
   );
 }
 

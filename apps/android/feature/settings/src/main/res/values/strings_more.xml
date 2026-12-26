@@ -102,4 +102,7 @@
     <string name="setm_settings_thisDevice">This device</string>
     <string name="setm_settings_signOutDevice">Sign out</string>
     <string name="setm_nav_signOut">Sign out</string>
+    <string name="setm_account_deleteTitle">Delete your account</string>
+    <string name="setm_account_deleteHelp">Deletes your account and everything in it for good: activities, health data, original files, photos, keys and connections. It cannot be undone.</string>
+    <string name="setm_account_deleteOnWeb">Continue on the web</string>
 </resources>

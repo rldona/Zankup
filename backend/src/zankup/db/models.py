@@ -170,6 +170,16 @@ class Invitation(Base):
     pending: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
+class DeletedUser(Base):
+    """An account that was deleted (OS-812): only its number, never used again, to finish removing its
+    files from the volume and the backups (zankup.accounts)."""
+
+    __tablename__ = "deleted_users"
+
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class RecoveryCode(Base):
     """A single-use code that replaces the TOTP code when the phone is lost (OS-221, OS-222)."""
 

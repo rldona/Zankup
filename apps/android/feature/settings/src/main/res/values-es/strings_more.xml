@@ -102,4 +102,7 @@
     <string name="setm_settings_thisDevice">Este dispositivo</string>
     <string name="setm_settings_signOutDevice">Cerrar sesión</string>
     <string name="setm_nav_signOut">Cerrar sesión</string>
+    <string name="setm_account_deleteTitle">Borrar tu cuenta</string>
+    <string name="setm_account_deleteHelp">Borra para siempre tu cuenta y todo lo que contiene: actividades, datos de salud, archivos originales, fotos, claves y conexiones. No se puede deshacer.</string>
+    <string name="setm_account_deleteOnWeb">Continuar en la web</string>
 </resources>
