@@ -17,7 +17,7 @@ import { AuthContext } from '../src/auth';
 import { scheduleBackgroundSync } from '../src/background';
 import { t } from '../src/i18n';
 import { forgetOfflineData, keepOffline, OFFLINE_MAX_AGE, persister, queryClient } from '../src/offline';
-import { readAndSend as readHealthConnect } from '../src/healthConnect';
+import { forgetHealthConnect, readAndSend as readHealthConnect } from '../src/healthConnect';
 import { listenToTaps, registerPush } from '../src/push';
 import { authorisedClient, signOut, storeRefreshToken, unlock, type Session } from '../src/session';
 import { OfflineNotice } from '../src/OfflineNotice';
@@ -76,9 +76,14 @@ export default function Root() {
     void registerPush(api);
     void scheduleBackgroundSync();
     void refreshWidget(api).catch(() => undefined);
-    void readHealthConnect(api).catch(() => undefined); // only once allowed, at most hourly (OS-607)
+    void readHealthConnect(api).catch(() => undefined); // only once this account has read it, at most hourly (OS-607)
     return listenToTaps();
   }, [api, session?.accessToken]);
+
+  // However the session ended (the button, or a token the server no longer takes).
+  useEffect(() => {
+    if (state.kind === 'signed-out') void forgetHealthConnect().catch(() => undefined);
+  }, [state.kind]);
 
   const auth = useMemo(
     () =>

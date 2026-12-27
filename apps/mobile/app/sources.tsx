@@ -42,13 +42,17 @@ export default function SourcesScreen() {
     [
       t('sources.services'),
       [
-        {
-          icon: 'favorite',
-          label: 'Google Health',
-          note: t('sources.googleNote'),
-          to: '/settings/health',
-          connected: on('google_health'),
-        },
+        ...(health.some((s) => s.source === 'google_health')
+          ? [
+              {
+                icon: 'favorite' as const,
+                label: 'Google Health',
+                note: t('sources.googleNote'),
+                to: '/settings/health',
+                connected: on('google_health'),
+              },
+            ]
+          : []),
         {
           icon: 'ecg_heart',
           label: 'Health Connect',

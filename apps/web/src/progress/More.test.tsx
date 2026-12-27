@@ -170,6 +170,8 @@ describe('Monthly activities, Data sources and Goals on Progress (OS-1005)', () 
     expect(within(garmin).getByRole('img', { name: 'Connected' })).toBeInTheDocument();
     const hc = screen.getByRole('link', { name: /Health Connect/ });
     expect(within(hc).queryByRole('img', { name: 'Connected' })).not.toBeInTheDocument();
+    // Not among this person's sources: not offered (OS-807).
+    expect(screen.queryByRole('link', { name: /Google Health/ })).not.toBeInTheDocument();
   });
 
   it('adds an elevation goal on the Goals page, the kinds already taken greyed out', async () => {

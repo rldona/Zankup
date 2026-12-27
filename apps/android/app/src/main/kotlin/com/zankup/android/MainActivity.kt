@@ -59,7 +59,7 @@ class MainActivity : FragmentActivity() {
         if (session.current.value == SessionState.Starting) {
             lifecycleScope.launch { session.unlock(Prompter(this@MainActivity)) }
         }
-        // Health Connect, once allowed: what is new each time the app comes to the front, at most hourly.
+        // Health Connect, once this account has read it: what is new each time the app comes to the front, at most hourly.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 session.current.collect { state ->
@@ -69,7 +69,10 @@ class MainActivity : FragmentActivity() {
                             // The widget too: what it shows is fresh whenever the app is opened.
                             runCatching { widget.refresh(state.api) }
                         }
-                        SessionState.SignedOut -> runCatching { widget.clear() }
+                        SessionState.SignedOut -> {
+                            runCatching { widget.clear() }
+                            runCatching { healthConnect.forget() }
+                        }
                         else -> Unit
                     }
                 }

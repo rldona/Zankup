@@ -46,6 +46,9 @@ data class ReadResult(val nights: Int, val days: Int)
  * one, with two days of overlap since a night can arrive late, and sends it to the instance, which keeps
  * it as the `health_connect` source. It runs from the button and, once allowed, when the app opens (at
  * most once an hour). Nothing is written to Health Connect.
+ *
+ * Android gives the permission to the app, not to whoever is signed in, so reading by itself needs that
+ * this account pressed the button first; signing out forgets it (OS-807).
  */
 @Singleton
 class HealthConnect
@@ -75,7 +78,8 @@ constructor(@param:ApplicationContext private val context: Context) {
 
     /**
      * Reads and sends. [force] skips the hourly limit; [since] reads from then instead of where the
-     * last read stopped. Null when nothing could be read (not available, nothing allowed, too soon).
+     * last read stopped. Null when nothing could be read (not available, nothing allowed, too soon, or
+     * not forced and this account never asked for it).
      */
     suspend fun readAndSend(api: ZankupApi, force: Boolean = false, since: Instant? = null): ApiResult<ReadResult>? =
         mutex.withLock {
@@ -85,7 +89,7 @@ constructor(@param:ApplicationContext private val context: Context) {
                 if (READ.none { it in allowed }) return@withContext null
                 val previous = last.value
                 val now = Instant.now()
-                if (!force && previous != null && Duration.between(previous, now) < EVERY) return@withContext null
+                if (!force && !dueByItself(previous, now)) return@withContext null
                 val start = since ?: previous?.minus(OVERLAP) ?: now.minus(Duration.ofDays(FIRST_DAYS))
                 val range = TimeRangeFilter.between(start, now)
                 fun has(type: KClass<out Record>) = HealthPermission.getReadPermission(type) in allowed
@@ -179,6 +183,15 @@ constructor(@param:ApplicationContext private val context: Context) {
             }
         }
 
+    /**
+     * On signing out: the next person on this phone starts from nothing, and their account never gets
+     * this one's health by itself. Waits for a read under way, which would otherwise be remembered.
+     */
+    suspend fun forget() = mutex.withLock {
+        prefs.edit().remove(LAST).apply()
+        last.value = null
+    }
+
     /** The last year: beyond 30 days before the permissions were given it needs [HISTORY] granted. */
     suspend fun readHistory(api: ZankupApi) =
         readAndSend(api, force = true, since = Instant.now().minus(Duration.ofDays(HISTORY_DAYS)))
@@ -201,6 +214,10 @@ constructor(@param:ApplicationContext private val context: Context) {
         private const val CHUNK = 200
         private val OVERLAP = Duration.ofDays(2)
         private val EVERY = Duration.ofHours(1)
+
+        /** Whether to read without being asked: only after a first read from the button, once an hour. */
+        internal fun dueByItself(previous: Instant?, now: Instant): Boolean =
+            previous != null && Duration.between(previous, now) >= EVERY
 
         /** The read permissions asked for. */
         val READ: Set<String> =
