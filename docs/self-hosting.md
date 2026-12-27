@@ -244,7 +244,7 @@ so the limit is that many times looser.
 | `RUN_WORKER` | Run the background worker inside the API (`true`). |
 | `SYNC_INTERVAL_MINUTES` | Automatic Garmin sync every N minutes (15); 0 turns it off. |
 | `JWT_SECRET` | Signs sessions and encrypts TOTP keys and Google Health's token. Required; never change it. |
-| `RESEND_API_KEY`, `ALERT_EMAIL`, `ALERT_FROM` | E-mail: password recovery and sync/backup alerts. |
+| `RESEND_API_KEY`, `ALERT_EMAIL`, `ALERT_FROM` | E-mail: password recovery, sync/backup alerts, the Garmin key's expiry and the Coach's weekly report. |
 | `BACKUP_S3_*`, `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_HOUR_UTC`, `BACKUP_WEEKDAY_UTC` | Daily or weekly backups. |
 | `PG_DUMP_COMMAND`, `PG_RESTORE_COMMAND` | Backup tools; the image has the right ones. |
 | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` | Your domain and origin, for passkeys, Google and e-mail links, and the page where AI assistants (Claude's custom connectors) are allowed to read your data. |

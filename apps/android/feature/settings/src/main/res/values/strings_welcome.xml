@@ -44,7 +44,7 @@
     <string name="setw_welcome_coach_note">Summaries of your activities, a weekly report and a chat about your training. You pay Anthropic for what you use.</string>
     <string name="setw_welcome_coach_open">Create an Anthropic key</string>
     <string name="setw_welcome_alerts_title">E-mail alerts</string>
-    <string name="setw_welcome_alerts_note">If Garmin stops syncing.</string>
+    <string name="setw_welcome_alerts_note">If Garmin stops syncing or your key expires, and the Coach\'s weekly report.</string>
     <string name="setw_welcome_alerts_open">Create a Resend key</string>
     <string name="setw_welcome_health_title">Health</string>
     <string name="setw_welcome_health_note">Sleep, resting heart rate, heart rate variability and steps.</string>
@@ -55,7 +55,7 @@
     <string name="setw_profile_birth">Date of birth</string>
     <string name="setw_profile_weight">Weight (kg)</string>
     <string name="setw_settings_hrMax">Max HR</string>
-    <string name="setw_instance_alertsOwnHelp">When your Garmin sync fails several times, Zankup writes to your account\'s e-mail. You need your own Resend key, from a Resend account with that same address.</string>
+    <string name="setw_instance_alertsOwnHelp">Zankup writes to your account\'s e-mail when your Garmin sync fails several times, when your Garmin key is about to expire, and on Mondays with the Coach\'s report. Turning off the key or the report in Notifications stops its e-mail too. You need your own Resend key, from a Resend account with that same address; without it you only get notifications.</string>
     <string name="setw_nav_signOut">Sign out</string>
     <string name="setw_welcome_health_connect">Health Connect: turn it on here in You › Settings › Health, once you are in.</string>
     <string name="setw_welcome_stepOf">Step %1$d of 3</string>

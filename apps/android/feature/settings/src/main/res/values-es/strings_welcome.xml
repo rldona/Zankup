@@ -44,7 +44,7 @@
     <string name="setw_welcome_coach_note">Resúmenes de tus actividades, un informe semanal y un chat sobre tu entrenamiento. Pagas a Anthropic lo que uses.</string>
     <string name="setw_welcome_coach_open">Crear una clave de Anthropic</string>
     <string name="setw_welcome_alerts_title">Avisos por correo</string>
-    <string name="setw_welcome_alerts_note">Si Garmin deja de sincronizar.</string>
+    <string name="setw_welcome_alerts_note">Si Garmin deja de sincronizar o tu clave caduca, y el informe semanal del Coach.</string>
     <string name="setw_welcome_alerts_open">Crear una clave de Resend</string>
     <string name="setw_welcome_health_title">Salud</string>
     <string name="setw_welcome_health_note">Sueño, frecuencia cardiaca en reposo, variabilidad y pasos.</string>
@@ -55,7 +55,7 @@
     <string name="setw_profile_birth">Fecha de nacimiento</string>
     <string name="setw_profile_weight">Peso (kg)</string>
     <string name="setw_settings_hrMax">FC máxima</string>
-    <string name="setw_instance_alertsOwnHelp">Si tu sincronización con Garmin falla varias veces, Zankup escribe al correo de tu cuenta. Necesitas tu propia clave de Resend, de una cuenta de Resend con esa misma dirección.</string>
+    <string name="setw_instance_alertsOwnHelp">Zankup escribe al correo de tu cuenta si tu sincronización con Garmin falla varias veces, cuando tu clave de Garmin está a punto de caducar y los lunes con el informe del Coach. Si desactivas la clave o el informe en Notificaciones, tampoco llega su correo. Necesitas tu propia clave de Resend, de una cuenta de Resend con esa misma dirección; sin ella solo te llegan notificaciones.</string>
     <string name="setw_nav_signOut">Cerrar sesión</string>
     <string name="setw_welcome_health_connect">Health Connect: actívalo aquí en Tú › Ajustes › Salud, cuando hayas entrado.</string>
     <string name="setw_welcome_stepOf">Paso %1$d de 3</string>

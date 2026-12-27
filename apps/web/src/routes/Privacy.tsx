@@ -20,7 +20,7 @@ interface Policy {
 const POLICY: Record<Locale, Policy> = {
   en: {
     title: 'Privacy policy',
-    updated: 'Last updated: 26 December 2026',
+    updated: 'Last updated: 27 December 2026',
     intro:
       'Zankup is an open source app for your sports and health data. Someone runs this instance of it, the administrator, and other people can have an account by invitation. This page says what it keeps about each of them, what it uses it for and who can see it or receives any of it.',
     sections: [
@@ -59,7 +59,7 @@ const POLICY: Record<Locale, Policy> = {
           'AI assistants you connect yourself: they can read those same figures until you revoke their access in Settings.',
           'Notifications, if you turn them on: they go through your browser’s push service, or Firebase (Google) in the Android app, and can include an activity’s name, distance and time.',
           'Maps: OpenFreeMap serves the background map, so it receives your IP address and the area you are looking at. Fonts can come from Google Fonts, which also receives your IP address.',
-          'E-mail, if it is set up: Resend delivers sign-up codes, password recovery messages and alerts.',
+          'E-mail, if it is set up: Resend delivers sign-up codes, password recovery messages and alerts, and the Coach’s weekly report, which can include figures from your activities, sleep and recovery. You can turn the report off in Settings.',
           'Links you share: anyone with the link sees that activity until it expires or you revoke it. Your privacy zones are applied.',
         ],
       },
@@ -90,7 +90,7 @@ const POLICY: Record<Locale, Policy> = {
   },
   es: {
     title: 'Política de privacidad',
-    updated: 'Última actualización: 26 de diciembre de 2026',
+    updated: 'Última actualización: 27 de diciembre de 2026',
     intro:
       'Zankup es una app de código abierto para tus datos de deporte y salud. Esta instancia la gestiona una persona, su administrador, y otras pueden tener cuenta por invitación. Esta página explica qué guarda de cada una, para qué lo usa y quién puede verlo o recibe algo.',
     sections: [
@@ -129,7 +129,7 @@ const POLICY: Record<Locale, Policy> = {
           'Asistentes de IA que conectes tú: pueden leer esas mismas cifras hasta que les retires el acceso en Ajustes.',
           'Notificaciones, si las activas: pasan por el servicio de tu navegador, o por Firebase (Google) en la app de Android, y pueden incluir el nombre, la distancia y el tiempo de una actividad.',
           'Mapas: OpenFreeMap sirve el mapa de fondo, así que recibe tu dirección IP y la zona que estás viendo. Las tipografías pueden venir de Google Fonts, que también recibe tu dirección IP.',
-          'Correo, si está configurado: Resend entrega los códigos de registro, los mensajes de recuperación de contraseña y las alertas.',
+          'Correo, si está configurado: Resend entrega los códigos de registro, los mensajes de recuperación de contraseña, las alertas y el informe semanal del Coach, que puede incluir cifras de tus actividades, tu sueño y tu recuperación. Puedes desactivar el informe en Ajustes.',
           'Enlaces que compartas: quien tenga el enlace ve esa actividad hasta que caduque o lo revoques. Se aplican tus zonas de privacidad.',
         ],
       },

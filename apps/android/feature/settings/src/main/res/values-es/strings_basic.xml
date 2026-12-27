@@ -95,9 +95,9 @@
     <string name="set_kind_import">Importaciones terminadas</string>
     <string name="set_kind_weekly">Informe semanal del coach (lunes)</string>
     <string name="set_alerts_title">Avisos por correo</string>
-    <string name="set_alerts_help">Si una sincronización o una copia de seguridad falla varias veces, Zankup te escribe aquí.</string>
+    <string name="set_alerts_help">Zankup te escribe aquí si una sincronización o una copia de seguridad falla varias veces, cuando tu clave de Garmin está a punto de caducar y los lunes con el informe del Coach. Si desactivas arriba la clave o el informe, tampoco llega su correo.</string>
     <string name="set_alert_email">Correo para los avisos</string>
-    <string name="set_alerts_own_help">Si tu sincronización con Garmin falla varias veces, Zankup escribe al correo de tu cuenta. Necesitas tu propia clave de Resend, de una cuenta de Resend con esa misma dirección.</string>
+    <string name="set_alerts_own_help">Zankup escribe al correo de tu cuenta si tu sincronización con Garmin falla varias veces, cuando tu clave de Garmin está a punto de caducar y los lunes con el informe del Coach. Si desactivas la clave o el informe en Notificaciones, tampoco llega su correo. Necesitas tu propia clave de Resend, de una cuenta de Resend con esa misma dirección; sin ella solo te llegan notificaciones.</string>
     <string name="set_resend_help">Los correos salen por Resend (resend.com): pega aquí su clave de API.</string>
 
     <!-- Your data -->
