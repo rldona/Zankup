@@ -2,8 +2,14 @@
 
 They run inside the API process as background threads (Railway volumes attach to one service only, and
 the raw FIT files live on the API's volume), or on their own with `python -m zankup.jobs.worker`.
-Two of them (OS-226): one for long jobs (Garmin syncs, which can take hours for a whole history, and
-backups) and one for imports, so the files a long sync downloads are imported while it goes on.
+Several of them, so that nobody waits for somebody else's history (OS-226, OS-811):
+
+- LONG_WORKERS for long jobs (a whole Garmin history takes hours; uploads, exports, backups), one at a
+  time per person.
+- One for everyday syncs only: however many histories are loading, a sync never waits for them.
+- One for imports and the rest, so the files a long sync downloads are imported while it goes on.
+
+Within each, people take turns (`queue.claim`).
 
 Each job runs in its own transaction together with its completion, so a crash never leaves half-done
 work marked as done; a failure rolls back and is recorded in a separate transaction. While a job runs,
@@ -34,6 +40,8 @@ POLL_INTERVAL_S = 2.0
 MAX_IDLE_S = 5.0
 STALE_CHECK_EVERY = timedelta(minutes=5)
 HEARTBEAT_S = 60.0
+LONG_WORKERS = 2
+SYNC_KINDS = frozenset({"sync_garmin", "sync_garmin_health", "sync_google_health"})
 LONG_KINDS = frozenset(
     {
         "sync_garmin",
@@ -45,6 +53,8 @@ LONG_KINDS = frozenset(
         "export",
     }
 )
+# The backup is the whole instance's: it never holds back the admin's own work, nor waits for it.
+ONE_PER_USER = LONG_KINDS - {"backup"}
 
 
 _workers: set[Worker] = set()
@@ -87,11 +97,16 @@ class Worker:
         name: str | None = None,
         poll_interval_s: float = POLL_INTERVAL_S,
         heartbeat_s: float = HEARTBEAT_S,
+        recent_only: bool = False,
     ) -> None:
         self.sessions, self.handlers = sessions, handlers
         self.name = name or f"{socket.gethostname()}:{os.getpid()}:{threading.get_ident()}"
         self.poll_interval_s = poll_interval_s
         self.heartbeat_s = heartbeat_s
+        self.recent_only = recent_only
+        self.one_per_user = ONE_PER_USER & handlers.keys()
+        self._turn = 0
+        self._served: dict[int, int] = {}  # each person's last turn
         self.stop_event = threading.Event()
         self.wake_event = threading.Event()
         self._last_stale_check: datetime | None = None
@@ -100,10 +115,19 @@ class Worker:
         """Process one due job. Returns False when there was nothing to do."""
         self._maybe_requeue_stale()
         with self.sessions() as session:
-            job = claim(session, self.name, list(self.handlers))
+            job = claim(
+                session,
+                self.name,
+                list(self.handlers),
+                one_per_user=self.one_per_user,
+                recent_only=self.recent_only,
+                served=self._served,
+            )
             session.commit()
             if job is None:
                 return False
+            self._turn += 1
+            self._served[job.user_id] = self._turn
             job_id, kind = job.id, job.kind
 
         started = time.monotonic()
@@ -205,7 +229,7 @@ def split(handlers: dict[str, Handler]) -> tuple[dict[str, Handler], dict[str, H
 
 
 def build_workers() -> list[Worker]:
-    """A worker for long jobs and one for imports, sharing the connection pool."""
+    """The workers for long jobs, the one for everyday syncs and the one for the rest, sharing the pool."""
     from zankup.alerts import lazy_email_sender
     from zankup.core.config import get_settings
     from zankup.db.session import get_engine
@@ -219,10 +243,12 @@ def build_workers() -> list[Worker]:
         get_raw_store(settings), sessions, None, lazy_email_sender(settings, sessions), settings
     )
     base = f"{socket.gethostname()}:{os.getpid()}"
+    long, rest = split(handlers)
+    syncs = {kind: handler for kind, handler in long.items() if kind in SYNC_KINDS}
     return [
-        Worker(sessions, kinds, name=f"{base}:{label}")
-        for label, kinds in zip(("long", "imports"), split(handlers), strict=True)
-        if kinds
+        *(Worker(sessions, long, name=f"{base}:long{n}") for n in range(1, LONG_WORKERS + 1)),
+        Worker(sessions, syncs, name=f"{base}:syncs", recent_only=True),
+        Worker(sessions, rest, name=f"{base}:imports"),
     ]
 
 

@@ -10,6 +10,7 @@ import { ago, unsigned } from './auth';
 
 type Preferences = Res<'/api/settings', 'get'>;
 type Key = Res<'/api/keys', 'get'>[number];
+const MB = 1024 * 1024;
 type Setting = Res<'/api/instance', 'get'>['settings'][number];
 type Import = Res<'/api/imports', 'get'>[number];
 type Export = Res<'/api/exports', 'get'>[number];
@@ -542,6 +543,43 @@ export const accountHandlers = [
     return json('/api/keys/{name}', 'delete', keyStatus(name));
   }),
   route('get', '/api/instance', () => notAdmin() ?? json('/api/instance', 'get', instance())),
+  route(
+    'get',
+    '/api/instance/storage',
+    () =>
+      notAdmin() ??
+      json('/api/instance/storage', 'get', {
+        people: [
+          {
+            user_id: db.user.id,
+            email: db.user.email,
+            display_name: db.user.display_name,
+            is_admin: true,
+            activities: db.activities.length,
+            originals: 420 * MB,
+            photos: 180 * MB,
+            series: 310 * MB,
+            temporary: 0,
+            total: 910 * MB,
+          },
+          {
+            user_id: db.user.id + 1,
+            email: 'ana@example.com',
+            display_name: null,
+            is_admin: false,
+            activities: 12,
+            originals: 3 * MB,
+            photos: 0,
+            series: 2 * MB,
+            temporary: 8 * MB,
+            total: 13 * MB,
+          },
+        ],
+        database: 640 * MB,
+        disk_free: 4200 * MB,
+        disk_total: 5120 * MB,
+      }),
+  ),
   route('patch', '/api/instance', async ({ request }) => {
     const denied = notAdmin();
     if (denied) return denied;

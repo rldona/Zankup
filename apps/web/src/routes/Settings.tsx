@@ -31,6 +31,7 @@ import { useSaveSettings } from '../settings';
 import { useSetTheme, useThemeChoice } from '../theme';
 import { AlertSettings, BackupSettings, GoogleHealthSwitch, SyncInterval } from '../settings/Instance';
 import { ServiceKeyForm } from '../settings/ServiceKey';
+import { Storage } from '../settings/Storage';
 import { MaterialIcon } from '../MaterialIcon';
 import { CardTitle } from '../ui';
 import { Account } from './Profile';
@@ -183,6 +184,7 @@ function SectionBody({ section }: { section: Section }) {
       return (
         <>
           <YourData />
+          <Storage />
           <BackupSettings />
         </>
       );

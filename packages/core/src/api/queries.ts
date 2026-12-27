@@ -75,6 +75,7 @@ export const queryKeys = {
   sources: ['sources'] as const,
   keys: ['keys'] as const,
   instance: ['instance'] as const,
+  storage: ['instance', 'storage'] as const,
   passkeys: ['passkeys'] as const,
   invitations: ['invitations'] as const,
   syncs: ['syncs'] as const,
@@ -230,6 +231,15 @@ export function instanceQuery(api: ApiClient) {
     queryKey: queryKeys.instance,
     queryFn: async ({ signal }: { signal?: AbortSignal }) =>
       unwrap(await api.GET('/api/instance', { signal })),
+  };
+}
+
+/** How much room each person's data takes on the server, for its admin (OS-811). */
+export function storageQuery(api: ApiClient) {
+  return {
+    queryKey: queryKeys.storage,
+    queryFn: async ({ signal }: { signal?: AbortSignal }) =>
+      unwrap(await api.GET('/api/instance/storage', { signal })),
   };
 }
 

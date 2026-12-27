@@ -4,16 +4,23 @@
  * its own fields; a value the server would refuse comes back as a message. Hours are shown in the
  * phone's time and kept in UTC.
  */
-import { instanceQuery, keysQuery, queryKeys, type InstanceSettings } from '@zankup/core';
+import {
+  formatBytes,
+  instanceQuery,
+  keysQuery,
+  queryKeys,
+  storageQuery,
+  type InstanceSettings,
+} from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useApi } from '../auth';
 import { Icon } from '../Icon';
-import { t } from '../i18n';
+import { locale, t } from '../i18n';
 import { useTheme } from '../theme';
-import { Button, Choice, Field, Muted, SwitchRow } from '../ui';
+import { Body, Button, Choice, Field, ListRow, Muted, SwitchRow } from '../ui';
 import { useAdminRole, useIsAdmin } from './save';
 import { ServiceKeyEditor } from './ServiceKey';
 
@@ -296,6 +303,38 @@ export function BackupSettings() {
       />
       <Muted>{t('instance.s3SecretHelp')}</Muted>
       <ServiceKeyEditor name="backup_s3" />
+    </Section>
+  );
+}
+
+/** Settings › Your data: how much room each person's data takes (OS-811). */
+export function Storage() {
+  const { data } = useQuery({ ...storageQuery(useApi()), enabled: useIsAdmin() });
+  if (!data) return null;
+  const size = (bytes: number) => formatBytes(bytes, locale);
+  return (
+    <Section>
+      <Muted>{t('storage.help')}</Muted>
+      {data.people.map((p) => (
+        <ListRow
+          key={p.user_id}
+          title={p.display_name ?? p.email}
+          note={[
+            ...(p.display_name ? [p.email] : []),
+            t('storage.count', { count: p.activities.toLocaleString(locale) }),
+            t('storage.detail', {
+              files: size(p.originals),
+              photos: size(p.photos),
+              series: size(p.series),
+            }),
+            ...(p.temporary > 0 ? [t('storage.temporary', { size: size(p.temporary) })] : []),
+          ].join('\n')}
+        >
+          <Body>{size(p.total)}</Body>
+        </ListRow>
+      ))}
+      <Muted>{t('storage.database', { size: size(data.database) })}</Muted>
+      <Muted>{t('storage.disk', { free: size(data.disk_free), total: size(data.disk_total) })}</Muted>
     </Section>
   );
 }

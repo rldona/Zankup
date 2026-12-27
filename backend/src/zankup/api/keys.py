@@ -19,7 +19,7 @@ from typing import Annotated, Any, Literal
 from fastapi import Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from zankup import instance_keys
+from zankup import instance_keys, usage
 from zankup.api.routing import admin_router, protected_router
 from zankup.auth.deps import CurrentUser, DbSession
 from zankup.core.config import Settings, get_settings
@@ -168,3 +168,53 @@ def update_instance(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
     db.commit()
     return _instance(db, base)
+
+
+# Past 2 GB a size does not fit the 32-bit integer the Android client would generate.
+Bytes = Annotated[int, Field(json_schema_extra={"format": "int64"})]
+
+
+class PersonStorage(BaseModel):
+    user_id: int
+    email: str
+    display_name: str | None
+    is_admin: bool
+    activities: int
+    originals: Bytes = Field(description="Bytes of original activity files")
+    photos: Bytes = Field(description="Bytes of photos")
+    series: Bytes = Field(description="Bytes of the activities' series, in the database")
+    temporary: Bytes = Field(description="Bytes of exports and unfinished uploads, removed by themselves")
+    total: Bytes
+
+
+class StorageOut(BaseModel):
+    people: list[PersonStorage] = Field(description="The largest first")
+    database: Bytes = Field(description="Bytes of the whole database")
+    disk_free: Bytes
+    disk_total: Bytes
+
+
+@instance_router.get("/storage", operation_id="getInstanceStorage")
+def get_storage(db: DbSession, base: BaseSettings) -> StorageOut:
+    """How much room each person's data takes (OS-811): sizes only, never what the data is."""
+    free, total = usage.disk(base)
+    return StorageOut(
+        people=[
+            PersonStorage(
+                user_id=u.user.id,
+                email=u.user.email,
+                display_name=u.user.display_name,
+                is_admin=u.user.is_admin,
+                activities=u.activities,
+                originals=u.originals,
+                photos=u.photos,
+                series=u.series,
+                temporary=u.temporary,
+                total=u.total,
+            )
+            for u in usage.by_user(db, base)
+        ],
+        database=usage.database_size(db),
+        disk_free=free,
+        disk_total=total,
+    )

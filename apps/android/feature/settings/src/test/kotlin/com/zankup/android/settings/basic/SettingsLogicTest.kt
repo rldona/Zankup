@@ -124,4 +124,10 @@ class SettingsLogicTest {
             ZankupJson.encodeToString(MapSerializer(String.serializer(), JsonElement.serializer()), map)
         )
     }
+
+    @Test
+    fun `large sizes read in gigabytes`() {
+        assertEquals("1.5 MB", dataSize(1_572_864, java.util.Locale.ENGLISH))
+        assertEquals("5 GB", dataSize(5L * 1_073_741_824, java.util.Locale.ENGLISH))
+    }
 }

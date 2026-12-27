@@ -1579,5 +1579,12 @@
   "first.coming": "En camino.",
   "first.done": "Hecho",
   "first.optional": "Opcional",
-  "first.home": "Volver a Inicio"
+  "first.home": "Volver a Inicio",
+  "storage.title": "Almacenamiento",
+  "storage.help": "Cuánto ocupan los datos de cada persona en este servidor. Solo el tamaño, nunca el contenido.",
+  "storage.count": "Actividades: {count}",
+  "storage.detail": "Archivos {files} · Fotos {photos} · Series {series}",
+  "storage.temporary": "Exportaciones y subidas, que se borran solas: {size}",
+  "storage.database": "Toda la base de datos: {size}",
+  "storage.disk": "Disco: {free} libres de {total}"
 }

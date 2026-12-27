@@ -1579,5 +1579,12 @@
   "first.coming": "On its way.",
   "first.done": "Done",
   "first.optional": "Optional",
-  "first.home": "Back to Home"
+  "first.home": "Back to Home",
+  "storage.title": "Storage",
+  "storage.help": "How much room each person's data takes on this server. Only sizes, never what is in it.",
+  "storage.count": "Activities: {count}",
+  "storage.detail": "Files {files} · Photos {photos} · Series {series}",
+  "storage.temporary": "Exports and uploads, removed on their own: {size}",
+  "storage.database": "Whole database: {size}",
+  "storage.disk": "Disk: {free} free of {total}"
 }

@@ -113,6 +113,13 @@ fun megabytes(bytes: Long, locale: Locale = Locale.getDefault()): String {
     return "${format.format(bytes / 1_048_576.0)} MB"
 }
 
+/** The same for sizes that may be large: gigabytes from one up. */
+fun dataSize(bytes: Long, locale: Locale = Locale.getDefault()): String {
+    if (bytes < 1_073_741_824) return megabytes(bytes, locale)
+    val format = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
+    return "${format.format(bytes / 1_073_741_824.0)} GB"
+}
+
 /** Whether an export is still being prepared (then the list is asked again every few seconds). */
 val ExportOut.busy get() = status == "queued" || status == "running"
 
