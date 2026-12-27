@@ -1,11 +1,13 @@
-"""The instance's configuration from Settings instead of the environment: service keys (Garmin's
-Personal API key, Anthropic's, Resend's, the backups' S3 secret) and settings (/api/instance).
+"""Each person's service keys (Garmin's Personal API key, Anthropic's, Resend's; /api/keys) and the
+instance's settings (/api/instance), from Settings instead of the environment.
 
 GET says, for each, whether it is set, where from (`app` or `env`), its last four characters and, for
 Garmin, when it expires. PUT tries the key against its service and saves it encrypted; DELETE removes
 the saved one (the environment's, if any, takes over again). A key is never sent back.
 
-All of it is the admin's alone (OS-802): anyone else gets a 403.
+Keys are the signed-in user's own (OS-803). The admin's are the instance's, with the environment's as
+the fallback and the backups' S3 secret on top; the settings are the admin's alone (OS-802), and anyone
+else gets a 403.
 """
 
 from __future__ import annotations
@@ -18,11 +20,12 @@ from fastapi import Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from zankup import instance_keys
-from zankup.api.routing import admin_router
+from zankup.api.routing import admin_router, protected_router
 from zankup.auth.deps import CurrentUser, DbSession
 from zankup.core.config import Settings, get_settings
+from zankup.db.models import USER_KEYS, User
 
-router = admin_router(prefix="/api/keys", tags=["keys"])
+router = protected_router(prefix="/api/keys", tags=["keys"])
 instance_router = admin_router(prefix="/api/instance", tags=["keys"])
 
 KeyName = Literal["garmin", "anthropic", "resend", "backup_s3"]
@@ -43,18 +46,25 @@ class KeyIn(BaseModel):
     expires_on: date | None = Field(None, description="Garmin only: when the key stops working")
 
 
-def _env(settings: Settings, name: KeyName) -> str | None:
+def _allowed(user: User, name: KeyName) -> None:
+    if not user.is_admin and name not in USER_KEYS:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the instance's admin can do this")
+
+
+def _env(settings: Settings, user: User, name: KeyName) -> str | None:
+    if not user.is_admin:
+        return None  # the environment's keys are the admin's
     secret = getattr(settings, instance_keys.KEY_FIELDS[name])
     return secret.get_secret_value() if secret else None
 
 
-def _status(db: DbSession, base: Settings, name: KeyName) -> KeyStatus:
-    saved = instance_keys.stored(db, base).get(name)
+def _status(db: DbSession, base: Settings, user: User, name: KeyName) -> KeyStatus:
+    saved = instance_keys.stored_for(db, base, user).get(name)
     if saved is not None:
         return KeyStatus(
             name=name, configured=True, source="app", last4=saved.last4, expires_on=saved.expires_on
         )
-    env = _env(base, name)
+    env = _env(base, user, name)
     return KeyStatus(
         name=name,
         configured=env is not None,
@@ -66,29 +76,34 @@ def _status(db: DbSession, base: Settings, name: KeyName) -> KeyStatus:
 
 @router.get("", operation_id="listKeys")
 def list_keys(db: DbSession, user: CurrentUser, base: BaseSettings) -> list[KeyStatus]:
-    """The service keys: set or not, where from, and their last characters."""
-    return [_status(db, base, name) for name in ("garmin", "anthropic", "resend", "backup_s3")]
+    """Your service keys: set or not, where from, and their last characters."""
+    names: tuple[KeyName, ...] = ("garmin", "anthropic", "resend")
+    if user.is_admin:
+        names += ("backup_s3",)
+    return [_status(db, base, user, name) for name in names]
 
 
 @router.put("/{name}", operation_id="saveKey")
 def save_key(name: KeyName, body: KeyIn, db: DbSession, user: CurrentUser, base: BaseSettings) -> KeyStatus:
     """Try the key against its service and save it encrypted. A refused key answers 422."""
+    _allowed(user, name)
     value = body.value.strip()
     try:
         instance_keys.check(name, value)
     except instance_keys.InvalidKey as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
-    instance_keys.save(db, base, name, value, body.expires_on if name == "garmin" else None)
+    instance_keys.save(db, base, user, name, value, body.expires_on if name == "garmin" else None)
     db.commit()
-    return _status(db, base, name)
+    return _status(db, base, user, name)
 
 
 @router.delete("/{name}", operation_id="deleteKey")
 def delete_key(name: KeyName, db: DbSession, user: CurrentUser, base: BaseSettings) -> KeyStatus:
     """Remove the key saved from the apps; the environment's, if any, is used again."""
-    instance_keys.remove(db, name)
+    _allowed(user, name)
+    instance_keys.remove(db, user, name)
     db.commit()
-    return _status(db, base, name)
+    return _status(db, base, user, name)
 
 
 # --- settings --------------------------------------------------------------------------------------

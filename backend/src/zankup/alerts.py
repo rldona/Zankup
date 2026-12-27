@@ -1,4 +1,4 @@
-"""E-mail alerts to the owner (OS-114), sent with Resend.
+"""E-mail alerts (OS-114), sent with Resend: each person's with their own key, to their own address.
 
 One alert when the Garmin sync fails three times in a row, and one when it works again after that. A
 streak sends a single alert however long it lasts, so a Garmin outage over a weekend is one e-mail, not
@@ -62,14 +62,20 @@ def email_sender(settings: Settings) -> Sender | None:
     return Email(settings.resend_api_key.get_secret_value(), settings.alert_from, settings.alert_email).send
 
 
-def lazy_email_sender(settings: Settings, sessions: sessionmaker[Session]) -> Sender:
+def lazy_email_sender(
+    settings: Settings, sessions: sessionmaker[Session], user_id: int | None = None
+) -> Sender:
     """An alert sender for long-lived processes (the worker): Resend's key and the alert address are
-    read when each alert goes out, so values saved from the apps apply without a restart."""
-    from zankup.instance_keys import effective
+    read when each alert goes out, so values saved from the apps apply without a restart.
+    With `user_id`, they are that person's; without it, the instance's (the backups')."""
+    from zankup.instance_keys import effective, effective_for
 
     def send(subject: str, text: str) -> None:
         with sessions() as session:
-            sender = email_sender(effective(settings, session))
+            current = (
+                effective(settings, session) if user_id is None else effective_for(settings, session, user_id)
+            )
+        sender = email_sender(current)
         if sender is None:
             log.info("Alert not sent: e-mail is not configured", extra={"subject": subject})
             return
@@ -106,7 +112,7 @@ def sync_alert(session: Session, user_id: int) -> tuple[str, str] | None:
             "The last three Garmin syncs failed. New activities are not arriving.\n\n"
             f"Latest error ({latest.finished_at:%Y-%m-%d %H:%M} UTC):\n{latest.error or 'unknown'}\n\n"
             "Zankup keeps trying on schedule and will e-mail you when it works again. If the error "
-            "mentions the API key, create a new one in Garmin Connect and update GARMIN_PERSONAL_API_KEY.",
+            "mentions the API key, create a new one in Garmin Connect and save it in Settings.",
         )
     if runs[0].status == "success" and len(runs) > 1:
         failed_before = _failed_streak_before(session, user_id, runs[0])

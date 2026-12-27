@@ -11,7 +11,8 @@ working instance with your Garmin history, in under an hour. There are two ways:
 Either way you need the same accounts and keys. Get them first.
 
 The account you create at `/setup` is the instance's **admin**: only it sees and changes the instance's
-settings and service keys (Garmin, Anthropic, Resend, backups…), and those keys only ever work for it.
+settings, and its service keys (Garmin, Anthropic, Resend, backups…) only ever work for it. Anyone else
+saves their own keys in Settings.
 Several people sharing an instance, by the admin's invitation, is
 [being built](roadmap.md#phase-8--several-people-one-zankup--m8): for now nobody else can sign up.
 

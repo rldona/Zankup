@@ -1,4 +1,4 @@
-import { instanceQuery, keysQuery, queryKeys, type InstanceSettings } from '@zankup/core';
+import { instanceQuery, keysQuery, meQuery, queryKeys, type InstanceSettings } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
@@ -98,7 +98,7 @@ export function CoachSettings() {
   const { data, get, save } = useInstance();
   const [changes, setChanges] = useState<Changes>({});
   // Without an Anthropic key the Coach is off: its model and budget mean nothing.
-  const keys = useQuery({ ...keysQuery(api), enabled: useIsAdmin() });
+  const keys = useQuery(keysQuery(api));
   const hasKey = keys.data?.some((k) => k.name === 'anthropic' && k.configured);
   const model = get('ai_model');
   const budget = get('ai_monthly_budget_usd');
@@ -181,8 +181,22 @@ export function SyncInterval() {
   );
 }
 
-/** E-mail alerts: where they go, and Resend's key to send them. */
+/** E-mail alerts. The admin chooses where the instance's go; anyone else's go to their own address.
+ * Either way with their own Resend key. */
 export function AlertSettings() {
+  const me = useQuery(meQuery(api)).data;
+  if (!me) return null;
+  if (me.is_admin) return <InstanceAlerts />;
+  return (
+    <section className="panel">
+      <CardTitle>{t('instance.alertsTitle')}</CardTitle>
+      <p className="note">{t('instance.alertsOwnHelp')}</p>
+      <ServiceKeyForm name="resend" />
+    </section>
+  );
+}
+
+function InstanceAlerts() {
   const { get, save } = useInstance();
   const [changes, setChanges] = useState<Changes>({});
   const email = get('alert_email');

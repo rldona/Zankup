@@ -520,7 +520,7 @@ buffers it the answer arrives whole, which is acceptable at this length.
 
 **Goal:** more than one person can use the same instance (api.zankup.com), each with their own data, their own service keys and a first run that tells them exactly what to do, without the owner paying for anyone else's AI or Garmin.
 
-**Status (25 Dec 2026): started.** OS-801 is decided and OS-802 is built; nobody else can sign up yet. It replaces the "one user per instance" decision (architecture.md, principle 5) that the owner made at the start. Every user-owned table already has `user_id` and every query filters by it (OS-D04), so the data model is ready; what changes is who can sign up, which settings belong to whom and what a new person sees.
+**Status (25 Dec 2026): started.** OS-801 is decided, and OS-802 and OS-803 are built; nobody else can sign up yet. It replaces the "one user per instance" decision (architecture.md, principle 5) that the owner made at the start. Every user-owned table already has `user_id` and every query filters by it (OS-D04), so the data model is ready; what changes is who can sign up, which settings belong to whom and what a new person sees.
 
 **Agreed so far:**
 - **Each user brings their own keys:** Garmin's Personal API key, Anthropic (the Coach) and Resend (e-mail alerts) become per-user instead of instance keys. The owner pays only for hosting: Railway compute, database, storage and backups, which grow slowly with each person.
@@ -532,7 +532,7 @@ buffers it the answer arrives whole, which is acceptable at this length.
 
 **Who can sign up (decided 25 Dec 2026):** only people the admin invites, each with a single-use link that expires. A list of allowed e-mails and open sign-up were the alternatives; open sign-up can come later.
 
-**To check before OS-803:** whether Garmin's Personal API terms (personal use) allow several people's keys on one shared server.
+**Garmin's terms:** they do not allow sharing a Personal API key with third parties. The owner accepted the risk of keeping other people's keys on the shared server, and Settings tells each person first ([architecture.md](architecture.md), product model).
 
 **Distribution (10 Nov 2026, most likely):** the LoverCast model: **one shared server (api.zankup.com) with many users**, and the Android app talking only to it (`OTHER_INSTANCES = false` in `SignIn.tsx`). Its notifications then reach every user through the owner's Firebase project, with no relay between instances. Self-hosting stays possible for whoever builds their own app and Firebase project, but it is not the product.
 
@@ -541,7 +541,7 @@ buffers it the answer arrives whole, which is acceptable at this length.
 - **OS-802 · Admin role and the instance's settings** (M) · depends on OS-801
   - An `is_admin` flag (the owner, from setup). `/api/instance` and the instance keys become admin-only; the Settings sections that hold them (Zankup Coach model and budget, backups, alerts, sync interval, Google Health switch) show only to the admin, on the app and the web. The scheduler stops assuming a single owner (`owner_email`) and works per user. Until OS-803 the instance's keys work for the admin only.
 - **OS-803 · Service keys per user** (L) · depends on OS-802
-  - Garmin, Anthropic and Resend keys move from `instance_keys` to per-user keys, encrypted the same way, with the instance's keys as the owner's (and, where the admin allows it, a fallback). Garmin's sync, health and expiry alerts, the Coach, summaries, the weekly report and the alerts all resolve the key of the user they work for. A migration moves today's instance keys to the owner.
+  - Built (25 Dec 2026): each person saves their own Garmin, Anthropic and Resend keys in Settings (`user_keys`, encrypted, bound to the person). Garmin's sync, health and expiry alerts, the Coach, summaries, the weekly report and the alerts resolve the key of the user they work for, and a service without a key is off. The admin's keys stay where they were (`instance_keys` or the environment) and work for the admin only: no fallback for others. The Coach's model and budget are still the instance's (OS-805).
 - **OS-804 · Sign-up with e-mail and password, a passkey or Google** (M) · depends on OS-801
   - A new person creates their account with e-mail and password (with the address verified by e-mail, and the code step as today), a passkey or Google (the account is created from the verified e-mail and `sub`), by the admin's invitation (OS-801). Account e-mails (verification, password reset) go out with the instance's own Resend. Today an unlinked Google account is rejected with a message meant for the owner ("link it in your profile"); the message for someone without access should say so plainly. Rate limits on sign-up.
 - **OS-805 · The Coach per user** (S) · depends on OS-803
@@ -549,7 +549,7 @@ buffers it the answer arrives whole, which is acceptable at this length.
 - **OS-806 · E-mail alerts per user** (S) · depends on OS-803
   - Garmin sync failures, key expiry and the weekly report by e-mail go out with the user's own Resend key to their own address; without it they arrive as app and web notifications only.
 - **OS-807 · Health sources for other people** (S) · depends on OS-802
-  - Health Connect on the phone as the main source for everyone; Garmin health with the user's own key; cloud Google Health offered only to the admin (or to the OAuth client's test users) until its verification is worth doing. The Health screen and its settings say which sources each person can use.
+  - Health Connect on the phone as the main source for everyone; Garmin health with the user's own key; cloud Google Health for everyone once the admin turns it on (each with their own Google account; until the OAuth client is verified, Google shows a warning and limits how many people can connect). The Health screen and its settings say which sources each person can use.
 - **OS-808 · Welcome** (L) · depends on OS-803 and OS-804
   - A first run, on the app and the web, before the rest of the app:
     1. **You** (required): name and photo (from Google when signing in with it), birth date, weight, max HR and sports. Without them there are no zones, load or reliable estimates.

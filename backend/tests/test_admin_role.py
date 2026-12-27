@@ -82,9 +82,8 @@ def test_me_says_who_is_the_admin(ctx: Ctx, second: TestClient) -> None:  # noqa
     [
         ("GET", "/api/instance", None),
         ("PATCH", "/api/instance", {"ai_monthly_budget_usd": 500}),
-        ("GET", "/api/keys", None),
-        ("PUT", "/api/keys/garmin", {"value": "someone-elses-key"}),
-        ("DELETE", "/api/keys/garmin", None),
+        ("PUT", "/api/keys/backup_s3", {"value": "someone-elses-key"}),
+        ("DELETE", "/api/keys/backup_s3", None),
     ],
 )
 def test_a_second_user_cannot_see_or_change_the_instance(
@@ -110,10 +109,11 @@ def test_a_second_user_cannot_use_the_admins_keys_from_the_api(
     status = second.get("/api/ai/status").json()
     assert (status["available"], status["model"], status["budget"]) == (False, None, None)
     sources = {s["source"]: s["available"] for s in second.get("/api/wellness/settings").json()["sources"]}
-    assert sources == {"garmin": False, "google_health": False, "health_connect": True}
+    assert sources == {"garmin": False, "google_health": True, "health_connect": True}
     assert second.post("/api/wellness/sync").json() == {"queued": []}
+    # Google Health needs no key: each person connects their own Google account.
     start = second.get("/api/wellness/google/start", follow_redirects=False)
-    assert start.status_code == 404
+    assert start.status_code == 303
 
     # The admin still has all of it.
     assert ctx.http.post("/api/sync").status_code == 202
@@ -147,7 +147,8 @@ def test_jobs_never_run_for_someone_else_with_the_admins_keys(
                 job_id = enqueue(db, kind, user_id=user_id)
                 job = db.get_one(Job, job_id)
                 table[kind](db, job)
-    assert used == [(kind, admin) for kind in kinds]
+    # Google Health works with each person's own Google account, so it runs for both.
+    assert used == [("sync_google_health", other), *((kind, admin) for kind in kinds)]
 
 
 def test_the_scheduler_queues_the_admins_work_and_one_backup(ctx: Ctx) -> None:  # noqa: F811
@@ -161,8 +162,11 @@ def test_the_scheduler_queues_the_admins_work_and_one_backup(ctx: Ctx) -> None: 
             select(Job.kind, Job.user_id).where(Job.kind.regexp_match("^(backup|ai_weekly|sync_)"))
         ).all()
     assert sorted(map(tuple, queued)) == sorted(
-        (kind, admin)
-        for kind in ("ai_weekly", "backup", "sync_garmin", "sync_garmin_health", "sync_google_health")
+        [("sync_google_health", other)]
+        + [
+            (kind, admin)
+            for kind in ("ai_weekly", "backup", "sync_garmin", "sync_garmin_health", "sync_google_health")
+        ]
     )
 
 
@@ -197,7 +201,8 @@ def test_the_keys_a_user_may_use(ctx: Ctx) -> None:  # noqa: F811
     for settings in (theirs, nobody):
         assert all(getattr(settings, field) is None for field in instance_keys.KEY_FIELDS.values())
         on = settings.integrations()
-        assert not (on["garmin"] or on["ai"] or on["email"] or on["google_health"])
+        assert not (on["garmin"] or on["ai"] or on["email"])
+    assert theirs.integrations()["google_health"] and not nobody.integrations()["google_health"]
 
 
 def test_the_migration_makes_the_first_account_the_admin(empty_database: str) -> None:

@@ -81,11 +81,11 @@ def current_admin(user: CurrentUser) -> User:
     return user
 
 
-def own_settings(settings: AppSettings, user: CurrentUser) -> Settings:
-    """The settings as the signed-in user may use them: without the admin's keys for anyone else."""
+def own_settings(settings: AppSettings, db: DbSession, user: CurrentUser) -> Settings:
+    """The settings as the signed-in user may use them: with their own keys, never the admin's."""
     from zankup.instance_keys import for_user
 
-    return for_user(settings, user)
+    return for_user(settings, db, user)
 
 
 OwnSettings = Annotated[Settings, Depends(own_settings)]

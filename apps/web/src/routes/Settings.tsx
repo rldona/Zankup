@@ -25,7 +25,7 @@ import { Mcp } from '../settings/Mcp';
 import { Notifications } from '../settings/Notifications';
 import { PrivacyZones } from '../settings/Privacy';
 import { ExportData } from './Library';
-import { useIsAdmin, useSaveSettings } from '../settings';
+import { useSaveSettings } from '../settings';
 import { useSetTheme, useThemeChoice } from '../theme';
 import { AlertSettings, BackupSettings, GoogleHealthSwitch, SyncInterval } from '../settings/Instance';
 import { ServiceKeyForm } from '../settings/ServiceKey';
@@ -384,9 +384,9 @@ function YourData() {
 
 function Garmin() {
   const sources = useQuery(sourcesQuery(api));
-  const admin = useIsAdmin();
+  const admin = useQuery(meQuery(api)).data?.is_admin;
   const garmin = sources.data?.find((s) => s.kind === 'garmin');
-  if (!garmin || (!admin && !garmin.configured)) return null;
+  if (!garmin) return null;
   return (
     <section className="panel stack">
       <CardTitle>{t('settings.garmin')}</CardTitle>
@@ -407,7 +407,8 @@ function Garmin() {
         {garmin.last_error && ` ${t('settings.lastError', { error: garmin.last_error })}`}
       </p>
       <SyncInterval />
-      {admin && <p className="note">{t('keys.garminHelp')}</p>}
+      <p className="note">{t('keys.garminHelp')}</p>
+      {admin === false && <p className="note">{t('keys.garminTerms')}</p>}
       <ServiceKeyForm name="garmin" />
     </section>
   );

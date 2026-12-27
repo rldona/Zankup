@@ -14,7 +14,7 @@ import { Icon } from '../Icon';
 import { t } from '../i18n';
 import { useTheme } from '../theme';
 import { Button, Choice, Field, Muted, SwitchRow } from '../ui';
-import { useIsAdmin } from './save';
+import { useAdminRole, useIsAdmin } from './save';
 import { ServiceKeyEditor } from './ServiceKey';
 
 type Changes = Record<string, unknown>;
@@ -124,7 +124,7 @@ const money = (n: number) =>
  */
 export function useHasAnthropicKey(): boolean | null {
   const api = useApi();
-  const keys = useQuery({ ...keysQuery(api), enabled: useIsAdmin() });
+  const keys = useQuery(keysQuery(api));
   if (!keys.data) return null;
   return keys.data.some((k) => k.name === 'anthropic' && k.configured);
 }
@@ -208,8 +208,23 @@ export function SyncInterval() {
   );
 }
 
-/** Settings › Notifications: where alerts by e-mail go, and Resend's key to send them. */
+/**
+ * Settings › Notifications: alerts by e-mail. The admin chooses where the instance's go; anyone else's
+ * go to their own address. Either way with their own Resend key.
+ */
 export function AlertSettings() {
+  const admin = useAdminRole();
+  if (admin === undefined) return null;
+  if (admin) return <InstanceAlerts />;
+  return (
+    <Section>
+      <Muted>{t('instance.alertsOwnHelp')}</Muted>
+      <ServiceKeyEditor name="resend" />
+    </Section>
+  );
+}
+
+function InstanceAlerts() {
   const { get, save } = useInstance();
   const email = get('alert_email');
   const [value, setValue] = useState<string | null>(null);

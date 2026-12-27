@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import delete, select
@@ -28,6 +29,30 @@ log = logging.getLogger("zankup.jobs")
 KEEP_FINISHED = timedelta(days=14)
 GARMIN_KEY_WARNING = timedelta(days=14)
 TICK_S = 30.0
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What is scheduled for one person, from the services they have a key for."""
+
+    interval: timedelta | None = None
+    garmin_health: bool = False
+    google_health: bool = False
+    garmin_key_expires_on: date | None = None
+    weekly_hour: int | None = None
+
+    @classmethod
+    def of(cls, settings: Settings) -> Plan:
+        """The plan these settings (already the person's: `for_user`) call for."""
+        syncs = settings.garmin_personal_api_key is not None and settings.sync_interval_minutes > 0
+        on = settings.integrations()
+        return cls(
+            interval=timedelta(minutes=settings.sync_interval_minutes) if syncs else None,
+            garmin_health=syncs,
+            google_health=on["google_health"],
+            garmin_key_expires_on=settings.garmin_key_expires_on if syncs else None,
+            weekly_hour=settings.weekly_report_hour_utc if on["ai"] else None,
+        )
 
 
 class Scheduler:
@@ -46,20 +71,18 @@ class Scheduler:
         tick_s: float = TICK_S,
         settings: Settings | None = None,
     ) -> None:
-        # With settings, the Garmin sync, its key's expiry and the weekly report follow the keys in
-        # force at each tick (saved from the apps or the environment), not those at start-up.
+        # With settings, each person's plan follows their own keys in force at each tick, not those at
+        # start-up. Without them, the plan given here is the admin's and nobody else has one.
         self.settings = settings
-        self.weekly_hour = weekly_hour
-        self.garmin_health, self.google_health = garmin_health, google_health
-        self.sessions, self.interval, self.owner_email, self.tick_s = sessions, interval, owner_email, tick_s
+        self.plan = Plan(interval, garmin_health, google_health, garmin_key_expires_on, weekly_hour)
+        self.sessions, self.owner_email, self.tick_s = sessions, owner_email, tick_s
         self.backup_hour = backup_hour
         self.backup_weekday = backup_weekday
-        self.garmin_key_expires_on = garmin_key_expires_on
         self.stop_event = threading.Event()
 
-    def slot(self, when: datetime) -> int:
-        assert self.interval is not None
-        return int(when.timestamp() // self.interval.total_seconds())
+    @staticmethod
+    def slot(when: datetime, interval: timedelta) -> int:
+        return int(when.timestamp() // interval.total_seconds())
 
     def queue_backup(self, session: Session, user_id: int, when: datetime) -> int | None:
         """Today's backup, due at the backup hour; one per day (the day is in the dedupe key)."""
@@ -78,24 +101,23 @@ class Scheduler:
             max_attempts=3,
         )
 
-    def warn_garmin_key(self, session: Session, user_id: int, when: datetime) -> None:
+    def warn_garmin_key(self, session: Session, user_id: int, when: datetime, expires: date | None) -> None:
         """A notification 14 days before the Garmin Personal API key expires (OS-403), once per key."""
-        expires = self.garmin_key_expires_on
         if expires is None or not timedelta(0) <= expires - when.date() <= GARMIN_KEY_WARNING:
             return
         from zankup.notify import notify
 
         notify(session, user_id, "garmin_key", {"date": expires.isoformat()}, key=f"garmin_key:{expires}")
 
-    def queue_health(self, session: Session, user_id: int, when: datetime) -> list[str]:
+    def queue_health(self, session: Session, user_id: int, when: datetime, plan: Plan) -> list[str]:
         """This hour's health syncs, for the sources that are connected and due."""
         from zankup.health import garmin, google
 
         hour = when.strftime("%Y%m%d%H")
         queued = []
         for kind, enabled, module in (
-            ("garmin_health", self.garmin_health, garmin),
-            ("google_health", self.google_health, google),
+            ("garmin_health", plan.garmin_health, garmin),
+            ("google_health", plan.google_health, google),
         ):
             if (
                 enabled
@@ -112,51 +134,46 @@ class Scheduler:
                 queued.append(kind)
         return queued
 
-    def queue_weekly(self, session: Session, user_id: int, when: datetime) -> int | None:
+    def queue_weekly(self, session: Session, user_id: int, when: datetime, hour: int | None) -> int | None:
         """On Mondays, last week's AI report, due at the weekly hour; one per week (OS-704)."""
-        if self.weekly_hour is None:
+        if hour is None:
             return None
         from zankup.ai.weekly import queue_weekly
 
-        return queue_weekly(session, user_id, when, self.weekly_hour)
+        return queue_weekly(session, user_id, when, hour)
 
-    def follow_keys(self, session: Session) -> None:
-        from zankup.instance_keys import effective
-
-        assert self.settings is not None
-        current = effective(self.settings, session)
-        syncs = current.garmin_personal_api_key is not None and current.sync_interval_minutes > 0
-        self.interval = timedelta(minutes=current.sync_interval_minutes) if syncs else None
-        self.garmin_health = syncs
-        self.garmin_key_expires_on = current.garmin_key_expires_on if syncs else None
-        self.weekly_hour = current.weekly_report_hour_utc if current.integrations()["ai"] else None
+    def follow_backups(self, current: Settings) -> None:
         self.backup_hour = current.backup_hour_utc if current.integrations()["backups"] else None
         self.backup_weekday = current.backup_weekday_utc
-        self.google_health = current.integrations()["google_health"]
+
+    def plan_for(self, session: Session, user: User) -> Plan:
+        """This person's plan, from their own keys (OS-803): the admin's never work for anyone else."""
+        if self.settings is None:
+            return self.plan if user.is_admin else Plan()
+        from zankup.instance_keys import effective, for_user
+
+        return Plan.of(for_user(effective(self.settings, session), session, user))
 
     def queue_user(self, session: Session, user: User, when: datetime) -> int | None:
-        """What is due for one person. Returns the id of the Garmin sync queued, if any.
-
-        Garmin, Google Health and the weekly report run with the instance's keys, which are the
-        admin's own: nobody else has anything to fetch until they have their own keys (OS-803)."""
-        if not user.is_admin:
-            return None
-        job_id = None
-        if self.interval is not None:
+        """What is due for one person. Returns the id of the Garmin sync queued, if any."""
+        plan = self.plan_for(session, user)
+        job_id = slot = None
+        if plan.interval is not None:
+            slot = self.slot(when, plan.interval)
             job_id = enqueue(
                 session,
                 "sync_garmin",
                 user_id=user.id,
                 payload={"trigger": "cron"},
-                dedupe_key=f"sync:garmin:{user.id}:{self.slot(when)}",
+                dedupe_key=f"sync:garmin:{user.id}:{slot}",
                 max_attempts=2,  # the next slot is a retry anyway
             )
-        health = self.queue_health(session, user.id, when)
-        weekly_id = self.queue_weekly(session, user.id, when)
-        self.warn_garmin_key(session, user.id, when)
+        health = self.queue_health(session, user.id, when, plan)
+        weekly_id = self.queue_weekly(session, user.id, when, plan.weekly_hour)
+        self.warn_garmin_key(session, user.id, when, plan.garmin_key_expires_on)
         who = {"user_id": user.id}
         if job_id is not None:
-            log.info("Scheduled sync queued", extra={**who, "job_id": job_id, "slot": self.slot(when)})
+            log.info("Scheduled sync queued", extra={**who, "job_id": job_id, "slot": slot})
         if health:
             log.info("Health syncs queued", extra={**who, "sources": health})
         if weekly_id is not None:
@@ -170,7 +187,9 @@ class Scheduler:
         job_id = backup_id = None
         with self.sessions.begin() as session:
             if self.settings is not None:
-                self.follow_keys(session)
+                from zankup.instance_keys import effective
+
+                self.follow_backups(effective(self.settings, session))
             admin = ensure_owner(session, self.owner_email)
             backup_id = self.queue_backup(session, admin.id, when)  # the whole instance's, once
             for user in session.scalars(select(User).order_by(User.id)).all():
@@ -192,8 +211,7 @@ class Scheduler:
         return job_id
 
     def run_forever(self) -> None:
-        interval = self.interval.total_seconds() / 60 if self.interval else None
-        log.info("Scheduler started", extra={"interval_min": interval, "backup_hour": self.backup_hour})
+        log.info("Scheduler started", extra={"backup_hour": self.backup_hour})
         while not self.stop_event.is_set():
             try:
                 self.tick()
@@ -217,19 +235,9 @@ def build_scheduler() -> Scheduler:
     from zankup.db.session import get_engine
 
     settings = get_settings()
-    syncs = settings.garmin_personal_api_key is not None and settings.sync_interval_minutes > 0
-    backups = settings.integrations()["backups"]
-    google_health = settings.integrations()["google_health"]
-    ai = settings.integrations()["ai"]
     return Scheduler(
         sessionmaker(get_engine(), expire_on_commit=False),
-        interval=timedelta(minutes=settings.sync_interval_minutes) if syncs else None,
+        interval=None,
         owner_email=settings.owner_email,
-        backup_hour=settings.backup_hour_utc if backups else None,
-        backup_weekday=settings.backup_weekday_utc,
-        garmin_key_expires_on=settings.garmin_key_expires_on if syncs else None,
-        garmin_health=syncs,
-        google_health=google_health,
-        weekly_hour=settings.weekly_report_hour_utc if ai else None,
         settings=settings,
     )

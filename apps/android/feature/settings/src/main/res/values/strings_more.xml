@@ -14,6 +14,7 @@
     <string name="setm_keys_checking">Checking…</string>
     <string name="setm_settings_save">Save</string>
     <string name="setm_keys_remove">Remove</string>
+    <string name="setm_keys_garminTerms">You create it in Garmin Connect, under Settings › Personal API. This server is run by someone else, and Garmin\'s terms say the key is only for you and must not be shared with others: Garmin could revoke it. Without a key you can still import files or use Health Connect.</string>
     <string name="setm_keys_garminHelp">Garmin Connect\'s Personal API key. Zankup tries it before saving it, keeps it encrypted and never shows it again.</string>
     <string name="setm_mobile_dateFormat">DD/MM/YYYY</string>
     <string name="setm_mobile_invalidDate">Write the date as DD/MM/YYYY, for example 14/08/1982.</string>

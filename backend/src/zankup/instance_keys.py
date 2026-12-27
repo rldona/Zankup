@@ -7,7 +7,9 @@ Settings wins over the environment's, which stays as the fallback. `effective` l
 over the settings, so the API, the worker and the scheduler read the same thing. It caches for a few
 seconds; a write clears the cache in this process, and the others catch up within the TTL.
 
-Only the admin sees or changes them, and only the admin's data is fetched with them (`for_user`).
+Only the admin sees or changes them, and only the admin's data is fetched with them. Everyone else has
+their own Garmin, Anthropic and Resend keys (UserKey), used for their data only: `for_user` gives the
+settings each person works with.
 
 A key is never sent back: the apps see whether it is set, where from, and its last four characters.
 """
@@ -22,11 +24,20 @@ from typing import Annotated, Any, Literal
 
 import httpx
 from pydantic import SecretStr, TypeAdapter, ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import select
+from sqlalchemy import update as sql_update
 from sqlalchemy.orm import Session
 
 from zankup.core.config import Settings
-from zankup.db.models import INSTANCE_KEYS, InstanceKey, InstanceSetting, User
+from zankup.db.models import (
+    INSTANCE_KEYS,
+    USER_KEYS,
+    InstanceKey,
+    InstanceSetting,
+    Source,
+    User,
+    UserKey,
+)
 from zankup.health import crypto
 
 KeyName = Literal["garmin", "anthropic", "resend", "backup_s3"]
@@ -69,10 +80,15 @@ class Stored:
 _lock = threading.Lock()
 _cache: tuple[float, dict[str, Stored]] | None = None
 _settings_cache: tuple[float, dict[str, Any]] | None = None
+_user_cache: dict[int, tuple[float, dict[str, Stored]]] = {}
 
 
 def _context(name: str) -> str:
     return f"instance_key:{name}"
+
+
+def _user_context(user_id: int, name: str) -> str:
+    return f"user_key:{user_id}:{name}"
 
 
 def stored(session: Session, settings: Settings) -> dict[str, Stored]:
@@ -89,6 +105,24 @@ def stored(session: Session, settings: Settings) -> dict[str, Stored]:
             out[row.name] = Stored(value, row.last4, row.expires_on)
     with _lock:
         _cache = (time.monotonic(), out)
+    return out
+
+
+def stored_for(session: Session, settings: Settings, user: User) -> dict[str, Stored]:
+    """The keys this person saved: the instance's for the admin, their own for anyone else (cached)."""
+    if user.is_admin:
+        return stored(session, settings)
+    with _lock:
+        cached = _user_cache.get(user.id)
+        if cached is not None and time.monotonic() - cached[0] < TTL_S:
+            return cached[1]
+    out: dict[str, Stored] = {}
+    for row in session.scalars(select(UserKey).where(UserKey.user_id == user.id)):
+        value = crypto.decrypt(settings, row.secret, context=_user_context(user.id, row.name))
+        if value:
+            out[row.name] = Stored(value, row.last4, row.expires_on)
+    with _lock:
+        _user_cache[user.id] = (time.monotonic(), out)
     return out
 
 
@@ -110,6 +144,7 @@ def forget() -> None:
     with _lock:
         _cache = None
         _settings_cache = None
+        _user_cache.clear()
 
 
 def effective(settings: Settings, session: Session) -> Settings:
@@ -123,19 +158,30 @@ def effective(settings: Settings, session: Session) -> Settings:
     return settings.model_copy(update=update) if update else settings
 
 
-def for_user(settings: Settings, user: User | None) -> Settings:
-    """The effective settings as `user` may use them. The service keys are the admin's own: Garmin's
-    brings the admin's activities, Anthropic's spends their money, and Google Health is only offered to
-    them. For anyone else those integrations are off, until each user has their own keys (OS-803)."""
+def for_user(settings: Settings, session: Session, user: User | None) -> Settings:
+    """The effective settings as `user` may use them. The instance's service keys are the admin's own:
+    Garmin's brings the admin's activities and Anthropic's spends their money. Anyone else works with the
+    keys they saved themselves (OS-803), and a service they gave no key for is off. Their alerts go to
+    their own address, from Resend's shared sender: the instance's belongs to the admin's account."""
     if user is not None and user.is_admin:
         return settings
-    off: dict[str, object] = dict.fromkeys(KEY_FIELDS.values())
-    return settings.model_copy(update=off | {"garmin_key_expires_on": None, "google_health_enabled": False})
+    update: dict[str, object] = dict.fromkeys(KEY_FIELDS.values())
+    update |= {"garmin_key_expires_on": None, "alert_email": None}
+    if user is None:
+        return settings.model_copy(update=update | {"google_health_enabled": False})
+    keys = stored_for(session, settings, user)
+    for name, saved in keys.items():
+        update[KEY_FIELDS[name]] = SecretStr(saved.value)
+    if "garmin" in keys:
+        update["garmin_key_expires_on"] = keys["garmin"].expires_on
+    update["alert_email"] = user.email
+    update["alert_from"] = Settings.model_fields["alert_from"].default
+    return settings.model_copy(update=update)
 
 
 def effective_for(settings: Settings, session: Session, user_id: int) -> Settings:
     """`effective`, as the user with that id may use it."""
-    return for_user(effective(settings, session), session.get(User, user_id))
+    return for_user(effective(settings, session), session, session.get(User, user_id))
 
 
 def validate_setting(name: str, value: Any) -> Any:
@@ -170,21 +216,42 @@ def save_settings(session: Session, changes: dict[str, Any]) -> None:
     forget()
 
 
-def save(session: Session, settings: Settings, name: KeyName, value: str, expires_on: date | None) -> None:
-    assert name in INSTANCE_KEYS
-    row = session.get(InstanceKey, name) or InstanceKey(name=name)
-    row.secret = crypto.encrypt(settings, value, context=_context(name))
+def save(
+    session: Session, settings: Settings, user: User, name: KeyName, value: str, expires_on: date | None
+) -> None:
+    """Save this person's key, encrypted: the instance's for the admin, their own for anyone else."""
+    row: InstanceKey | UserKey
+    if user.is_admin:
+        assert name in INSTANCE_KEYS
+        row = session.get(InstanceKey, name) or InstanceKey(name=name)
+        context = _context(name)
+    else:
+        assert name in USER_KEYS
+        row = session.get(UserKey, (user.id, name)) or UserKey(user_id=user.id, name=name)
+        context = _user_context(user.id, name)
+    row.secret = crypto.encrypt(settings, value, context=context)
     row.last4 = value[-4:]
     row.expires_on = expires_on
     session.add(row)
+    _changed(session, user, name)
+
+
+def remove(session: Session, user: User, name: KeyName) -> None:
+    row = session.get(InstanceKey, name) if user.is_admin else session.get(UserKey, (user.id, name))
+    if row is not None:
+        session.delete(row)
+    _changed(session, user, name)
+
+
+def _changed(session: Session, user: User, name: KeyName) -> None:
+    if name == "garmin":  # the cached token may be another account's: the next sync asks for a new one
+        session.execute(
+            sql_update(Source)
+            .where(Source.user_id == user.id, Source.kind == "garmin")
+            .values(access_token=None, token_expires_at=None)
+        )
     session.flush()
     forget()
-
-
-def remove(session: Session, name: KeyName) -> bool:
-    removed = session.execute(delete(InstanceKey).where(InstanceKey.name == name)).rowcount  # type: ignore[attr-defined]
-    forget()
-    return bool(removed)
 
 
 class InvalidKey(ValueError):

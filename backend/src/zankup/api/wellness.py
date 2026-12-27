@@ -414,7 +414,7 @@ def google_start(request: Request, db: DbSession, settings: AppSettings) -> Redi
     """Off to Google to allow read-only access to sleep, health measurements, activity and location."""
     _available(settings)
     user = _signed_in(request, db, settings)
-    client_id = _available(for_user(settings, user))
+    client_id = _available(for_user(settings, db, user))
     verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(24)
     flow = jwt.encode(
         {"verifier": verifier, "state": state, "user": user.id, "exp": datetime.now(UTC) + FLOW_TTL},
@@ -460,7 +460,7 @@ def google_callback(
     try:
         flow = jwt.decode(request.cookies.get(COOKIE, ""), _key(settings), algorithms=["HS256"])
         user = _signed_in(request, db, settings)
-        _available(for_user(settings, user))
+        _available(for_user(settings, db, user))
     except (jwt.PyJWTError, HTTPException):
         return _back(settings, "error")
     if (

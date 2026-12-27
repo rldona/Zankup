@@ -19,9 +19,14 @@ type Changes = Partial<
   >
 >;
 
-/** Whether this is the instance's admin (OS-802): only they get its settings and service keys. */
+/** Whether this is the instance's admin (OS-802): only they get its settings. */
 export function useIsAdmin(): boolean {
-  return useQuery(meQuery(useApi())).data?.is_admin === true;
+  return useAdminRole() === true;
+}
+
+/** The same, undefined until it is known: to show something only to the others. */
+export function useAdminRole(): boolean | undefined {
+  return useQuery(meQuery(useApi())).data?.is_admin;
 }
 
 /** Saves some preferences and keeps the cached copy in step, so every screen sees them at once. */
