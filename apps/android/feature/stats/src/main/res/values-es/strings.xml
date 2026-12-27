@@ -49,7 +49,6 @@
     <string name="stats_progress">Año a año</string>
     <string name="stats_progress_note">Distancia acumulada a lo largo de cada año; el año elegido destaca.</string>
     <string name="stats_estimates">Estimaciones</string>
-    <string name="stats_estimates_empty">Las estimaciones aparecen cuando tienes esfuerzos suficientemente largos: 20 minutos de potencia o carreras de 3 km o más.</string>
     <string name="stats_predictions">Predicciones de carrera</string>
     <string name="stats_calendar_title">Calendario de entrenamiento</string>
     <string name="stats_calendar_week">Semana</string>

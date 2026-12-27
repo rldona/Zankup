@@ -7,8 +7,6 @@
     <string name="feed_search_clear">Borrar la búsqueda</string>
     <string name="feed_filters">Filtros</string>
     <string name="feed_filters_on">Filtros, algunos activos</string>
-    <string name="feed_empty">Aún no hay actividades</string>
-    <string name="feed_empty_body">Aparecen aquí tras la primera sincronización.</string>
     <string name="feed_none">Ninguna actividad cumple esta búsqueda</string>
     <plurals name="feed_summary">
         <item quantity="one">%1$d actividad · %2$s · %3$s · %4$s</item>

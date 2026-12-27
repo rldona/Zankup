@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -41,6 +42,9 @@ import com.zankup.android.progress.ui.SeriesMonth
 import com.zankup.android.progress.ui.SkillsCard
 import com.zankup.android.progress.ui.VolumeCard
 import com.zankup.android.progress.ui.ZonesCard
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleNeed
+import com.zankup.android.ui.SampleSection
 
 /**
  * The Progress tab (OS-1140), as Strava's: Volume first, then Series beside the Training log, Fitness,
@@ -62,12 +66,14 @@ fun ProgressScreen(
     onMonthly: () -> Unit,
     onSources: () -> Unit,
     onOpenActivity: (Long) -> Unit,
+    onSample: (SampleNeed) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     model: ProgressModel = hiltViewModel()
 ) {
     LaunchedEffect(Unit) { model.refresh() }
     var series by rememberSaveable { mutableStateOf(false) }
+    val account by model.account.collectAsStateWithLifecycle()
     val refreshing by model.refreshing.collectAsStateWithLifecycle()
     val colors = ZankupTheme.colors
     Scaffold(
@@ -99,6 +105,21 @@ fun ProgressScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.s)
             ) {
+                val goals: @Composable () -> Unit = {
+                    if (account?.goal == false) {
+                        SampleCard(SampleSection.GOAL, onSample, side, account)
+                    } else {
+                        Padded(side) { GoalsCard(model, onGoals) }
+                    }
+                }
+                if (account?.activities == false) {
+                    items(
+                        listOf(SampleSection.VOLUME, SampleSection.FITNESS, SampleSection.ESTIMATES),
+                        key = { "sample-$it" }
+                    ) { SampleCard(it, onSample, side, account) }
+                    item("goals") { goals() }
+                    return@LazyColumn
+                }
                 item("volume") { Padded(side) { VolumeCard(model, onVolume) } }
                 item("series-log") {
                     Padded(side) { SeriesAndLog(model, onSeries = { series = true }, onLog = onTrainingLog) }
@@ -106,7 +127,7 @@ fun ProgressScreen(
                 item("fitness") { Padded(side) { FitnessCard(model, onFitness) } }
                 item("effort") { Padded(side) { EffortCard(model, onEffort) } }
                 item("predictions") { Padded(side) { PredictionsCard(model, onPredictions) } }
-                item("goals") { Padded(side) { GoalsCard(model, onGoals) } }
+                item("goals") { goals() }
                 item("zones") { Padded(side) { ZonesCard(model, onZones) } }
                 item("skills") { Padded(side) { SkillsCard(model, onSkills) } }
                 item("bests") { Padded(side) { BestsCard(model) { onBests(null) } } }

@@ -121,6 +121,7 @@ import com.zankup.android.network.call
 import com.zankup.android.push.Push
 import com.zankup.android.session.Session
 import com.zankup.android.tools.NotificationsBadgeModel
+import com.zankup.android.ui.SampleNeed
 import kotlin.reflect.KClass
 import kotlinx.coroutines.launch
 
@@ -293,6 +294,14 @@ fun AppShell(
             ) {
                 val back: () -> Unit = { nav.popBackStack() }
                 val go: (Any) -> Unit = { nav.navigate(it) }
+                // Where a sample's "Enable now" leads (OS-809).
+                val onSample: (SampleNeed) -> Unit = { need ->
+                    when (need) {
+                        SampleNeed.ACTIVITIES, SampleNeed.EFFORTS -> go(ActivityWaysRoute)
+                        SampleNeed.HEALTH -> go(SettingsSectionRoute("health"))
+                        SampleNeed.GOAL -> go(ObjectiveEditRoute())
+                    }
+                }
 
                 composable<HomeRoute>(
                     enterTransition = tabEnter,
@@ -316,6 +325,7 @@ fun AppShell(
                                     FirstStepPlace.GOALS -> go(ObjectivesRoute)
                                 }
                             },
+                            onSample = onSample,
                             unreadNotifications = unreadNotifications,
                             modifier = fill,
                             listState = homeList
@@ -333,6 +343,7 @@ fun AppShell(
                             onOpen = { id -> go(ActivityRoute(id)) },
                             onBack = back,
                             onCalendar = { go(CalendarRoute) },
+                            onSample = onSample,
                             modifier = fill,
                             feedScroll = feedList,
                             resultsScroll = resultsList
@@ -359,6 +370,7 @@ fun AppShell(
                             onMonthly = { go(MonthlyRoute) },
                             onSources = { go(SourcesRoute) },
                             onOpenActivity = { id -> go(ActivityRoute(id)) },
+                            onSample = onSample,
                             modifier = fill,
                             listState = progressList
                         )
@@ -376,6 +388,7 @@ fun AppShell(
                             onSettings = { go(SettingsSectionRoute("health")) },
                             onOpenActivity = { id -> go(ActivityRoute(id)) },
                             onConnect = { go(SettingsSectionRoute("health")) },
+                            onSample = onSample,
                             modifier = fill,
                             listState = healthList
                         )
@@ -507,10 +520,13 @@ fun AppShell(
                         onRoutes = { go(RoutesRoute) },
                         onSegments = { go(SegmentsRoute) },
                         onYears = { go(YearsRoute) },
-                        onOpenActivity = openActivity
+                        onOpenActivity = openActivity,
+                        onSample = onSample
                     )
                 }
-                composable<EstimatesRoute> { com.zankup.android.stats.EstimatesScreen(back, openActivity) }
+                composable<EstimatesRoute> {
+                    com.zankup.android.stats.EstimatesScreen(back, openActivity, onSample)
+                }
                 composable<YearsRoute> { com.zankup.android.stats.YearsScreen(back) }
                 composable<HeatmapRoute> { com.zankup.android.stats.HeatmapScreen(back) }
                 composable<ReviewRoute> {

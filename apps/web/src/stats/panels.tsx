@@ -15,6 +15,7 @@ import { Link } from 'react-router';
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
+import { Sample } from '../sample/Sample';
 import { MaterialIcon } from '../MaterialIcon';
 import { usePrefs } from '../prefs';
 import { useResolvedTheme } from '../theme';
@@ -235,7 +236,7 @@ export function EstimatesPanel({ estimates }: { estimates: EstimateOut[] }) {
   const main = ESTIMATE_ORDER.flatMap((k) => (by.get(k) ? [by.get(k) as EstimateOut] : []));
   const races = RACES.flatMap((k) => (by.get(k) ? [by.get(k) as EstimateOut] : []));
   const opened = open ? by.get(open) : undefined;
-  if (!estimates.length) return <p className="state">{t('stats.estimatesEmpty')}</p>;
+  if (!estimates.length) return <Sample section="estimates" />;
   return (
     <>
       <div className="cards estimates">

@@ -14,10 +14,12 @@ import {
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { Modal } from '../detail/Tools';
 import { locale, t } from '../i18n';
+import { Sample } from '../sample/Sample';
 import { MaterialIcon } from '../MaterialIcon';
 import { DESKTOP, useMedia } from '../media';
 import { usePrefs } from '../prefs';
@@ -48,7 +50,14 @@ export function Goals() {
   const goals = useQuery(goalsQuery(api));
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<GoalOut | 'new' | null>(null);
+  // `?new=1` opens the form: a sample's "Add goal" (OS-809), here or on Progress.
+  const [params, setParams] = useSearchParams();
+  const [picked, setPicked] = useState<GoalOut | 'new' | null>(null);
+  const form = picked ?? (params.has('new') ? 'new' : null);
+  const setForm = (next: typeof picked) => {
+    setPicked(next);
+    if (!next && params.has('new')) setParams({}, { replace: true });
+  };
   const refresh = () => void queryClient.invalidateQueries({ queryKey: goalsQuery(api).queryKey });
   const remove = useMutation({
     mutationFn: async (id: number) => {
@@ -93,7 +102,7 @@ export function Goals() {
           </Pulse>
         </div>
       )}
-      {goals.data?.length === 0 && <p className="note">{t('goals.empty')}</p>}
+      {goals.data?.length === 0 && <Sample section="goal" />}
       <div className="goalgrid">
         {goals.data?.map((g) => (
           <GoalCard key={g.id} goal={g} format={format}>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -34,6 +35,9 @@ import com.zankup.android.designsystem.components.ZankupIcon
 import com.zankup.android.designsystem.components.ZankupTopBar
 import com.zankup.android.designsystem.theme.ZankupTheme
 import com.zankup.android.ui.LocalFormats
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleNeed
+import com.zankup.android.ui.SampleSection
 
 /**
  * Stats (OS-1141), from You: the period (last 12 months, a year moved with arrows, a run of months or
@@ -50,9 +54,11 @@ fun StatsScreen(
     onSegments: () -> Unit,
     onYears: () -> Unit,
     onOpenActivity: (Long) -> Unit,
+    onSample: (SampleNeed) -> Unit,
     model: StatsModel = hiltViewModel()
 ) {
     LaunchedEffect(Unit) { model.open() }
+    val account by model.account.collectAsStateWithLifecycle()
     val period by model.period.collectAsStateWithLifecycle()
     val engine by model.engine.collectAsStateWithLifecycle()
     Scaffold(
@@ -70,7 +76,7 @@ fun StatsScreen(
                     }
                     PeriodMenu(period.mode, model::setMode)
                 }
-                PeriodToolbar(period, model::setPeriod)
+                if (account?.activities != false) PeriodToolbar(period, model::setPeriod)
             }
         }
     ) { padding ->
@@ -85,6 +91,13 @@ fun StatsScreen(
             // The same gap between cards as the tabs'.
             verticalArrangement = Arrangement.spacedBy(ZankupTheme.spacing.s)
         ) {
+            if (account?.activities == false) {
+                items(
+                    listOf(SampleSection.VOLUME, SampleSection.FITNESS, SampleSection.ESTIMATES),
+                    key = { "sample-$it" }
+                ) { SampleCard(it, onSample, account = account) }
+                return@LazyColumn
+            }
             engine?.takeIf { it.running }?.let { e ->
                 item(key = "engine") { Muted(stringResource(R.string.stats_recomputing, e.done, e.total)) }
             }

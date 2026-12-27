@@ -56,7 +56,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zankup.android.api.model.Bucket
 import com.zankup.android.api.model.ZankupApiTrainingGoalOut
-import com.zankup.android.designsystem.components.EmptyState
 import com.zankup.android.designsystem.components.ErrorState
 import com.zankup.android.designsystem.components.Skeleton
 import com.zankup.android.designsystem.components.ZIcon
@@ -68,6 +67,8 @@ import com.zankup.android.domain.Units
 import com.zankup.android.network.ApiResult
 import com.zankup.android.progress.R
 import com.zankup.android.ui.LocalFormats
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleSection
 import com.zankup.android.ui.sportName
 import com.zankup.android.ui.sportOf
 import java.time.LocalDate
@@ -111,7 +112,11 @@ fun ObjectivesScreen(
                     offline = goals?.failure is ApiResult.Offline
                 )
             list.isEmpty() ->
-                EmptyState(stringResource(R.string.more_no_goals), Modifier.padding(padding), icon = ZIcon.Goal)
+                SampleCard(
+                    SampleSection.GOAL,
+                    onStart = { onNew() },
+                    modifier = Modifier.padding(padding).padding(ZankupTheme.spacing.gutter)
+                )
             else ->
                 LazyColumn(
                     Modifier.padding(padding).fillMaxSize(),

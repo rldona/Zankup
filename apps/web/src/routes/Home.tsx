@@ -7,6 +7,8 @@ import { FirstSteps } from '../home/FirstSteps';
 import { LastDay, LastSevenDays, Metrics, UsualWeek } from '../home/Widgets';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
+import { Sample } from '../sample/Sample';
+import { useWelcomeState } from '../sample/useWelcomeState';
 import { WeekHeader } from '../week/WeekHeader';
 import { Wordmark } from '../Wordmark';
 
@@ -17,6 +19,7 @@ import { Wordmark } from '../Wordmark';
  */
 export function Home() {
   const ai = useQuery({ ...aiStatusQuery(api), retry: false });
+  const state = useWelcomeState();
   return (
     <section className="page home">
       {/* On a phone, as the app: the wordmark on the left, then the Coach and the notifications. From
@@ -42,21 +45,31 @@ export function Home() {
       </div>
       {/* One column at every size: the week across the full width, then the last day, the metrics in
           one row where there is room, and the last seven days in one card at the end. */}
-      <FirstSteps />
-      <div className="homegrid">
-        <div className="h-week">
-          <WeekHeader footer={<UsualWeek />} />
+      <FirstSteps state={state} />
+      {state?.activities === false ? (
+        // Nothing to show yet: samples, and what a health source already gives (OS-809).
+        <div className="samplegrid">
+          <Sample section="week" state={state} />
+          <Sample section="activities" state={state} />
+          <Sample section="estimates" state={state} />
+          {state.health ? <LastSevenDays /> : <Sample section="sleep" state={state} />}
         </div>
-        <div className="h-day">
-          <LastDay />
+      ) : (
+        <div className="homegrid">
+          <div className="h-week">
+            <WeekHeader footer={<UsualWeek />} />
+          </div>
+          <div className="h-day">
+            <LastDay />
+          </div>
+          <div className="h-metrics">
+            <Metrics />
+          </div>
+          <div className="h-last">
+            <LastSevenDays />
+          </div>
         </div>
-        <div className="h-metrics">
-          <Metrics />
-        </div>
-        <div className="h-last">
-          <LastSevenDays />
-        </div>
-      </div>
+      )}
     </section>
   );
 }

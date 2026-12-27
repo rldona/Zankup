@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +46,9 @@ import com.zankup.android.designsystem.components.ZankupIcon
 import com.zankup.android.designsystem.components.ZankupPullToRefresh
 import com.zankup.android.designsystem.theme.ZankupTheme
 import com.zankup.android.network.ApiResult
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleNeed
+import com.zankup.android.ui.SampleSection
 import kotlinx.coroutines.launch
 
 /**
@@ -60,6 +64,7 @@ fun HomeScreen(
     syncAction: @Composable () -> Unit,
     onNotifications: () -> Unit,
     onFirstStep: (FirstStepPlace) -> Unit,
+    onSample: (SampleNeed) -> Unit,
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
@@ -77,6 +82,7 @@ fun HomeScreen(
         syncAction = syncAction,
         onNotifications = onNotifications,
         onFirstStep = onFirstStep,
+        onSample = onSample,
         unreadNotifications = unreadNotifications,
         modifier = modifier,
         listState = listState
@@ -96,6 +102,7 @@ internal fun HomeContent(
     syncAction: @Composable () -> Unit,
     onNotifications: () -> Unit,
     onFirstStep: (FirstStepPlace) -> Unit,
+    onSample: (SampleNeed) -> Unit,
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState()
@@ -177,6 +184,19 @@ internal fun HomeContent(
             ) {
                 ui.firstSteps?.let { steps ->
                     item("first-steps") { FirstStepsSection(steps, onFirstStep, side) }
+                }
+                // Nothing to show yet: samples, and what a health source already gives (OS-809).
+                val account = ui.account
+                if (account?.activities == false) {
+                    val samples = listOfNotNull(
+                        SampleSection.WEEK,
+                        SampleSection.ACTIVITIES,
+                        SampleSection.ESTIMATES,
+                        SampleSection.SLEEP.takeIf { account.health != true }
+                    )
+                    items(samples, key = { "sample-$it" }) { SampleCard(it, onSample, side, account) }
+                    if (account.health == true) item("last-7") { LastSevenSection(ui, side) }
+                    return@LazyColumn
                 }
                 item("week") {
                     val week = ui.week

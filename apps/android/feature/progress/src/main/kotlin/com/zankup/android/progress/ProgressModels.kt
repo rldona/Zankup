@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zankup.android.api.model.Welcome
+import com.zankup.android.data.AccountState
 import com.zankup.android.data.Store
 import com.zankup.android.progress.data.ProgressQueries
 import com.zankup.android.progress.logic.DayRange
@@ -17,8 +19,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** The weeks of Relative effort's page, and the three before the first that give its range. */
@@ -28,7 +32,7 @@ internal const val EFFORT_WEEKS = 52
 @HiltViewModel
 class ProgressModel
 @Inject
-constructor(store: Store) : ViewModel() {
+constructor(store: Store, private val accountState: AccountState) : ViewModel() {
     val today: LocalDate = LocalDate.now()
     internal val queries = ProgressQueries(store, viewModelScope)
     private val tomorrow = today.plusDays(1)
@@ -60,7 +64,14 @@ constructor(store: Store) : ViewModel() {
     /** While a pull from the top is fetching everything again. */
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
-    fun refresh() = queries.refresh()
+    /** What the account already has: samples stand in for the rest (OS-809). */
+    internal val account: StateFlow<Welcome?> =
+        accountState.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun refresh() {
+        queries.refresh()
+        viewModelScope.launch { accountState.refresh() }
+    }
 
     /** A pull from the top, as Home's: every card fetched again, the indicator on until all are back. */
     fun pullRefresh() {
@@ -68,6 +79,7 @@ constructor(store: Store) : ViewModel() {
         viewModelScope.launch {
             _refreshing.value = true
             try {
+                accountState.refresh(force = true)
                 queries.refreshAll()
             } finally {
                 _refreshing.value = false

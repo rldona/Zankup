@@ -22,6 +22,8 @@ import { useHealthSync, type HealthSyncState } from '../health/useHealthSync';
 import { SleepTiles, StageLanes } from '../health/SleepNight';
 import { WeightCard } from '../health/Weight';
 import { locale, t } from '../i18n';
+import { Sample } from '../sample/Sample';
+import { useWelcomeState } from '../sample/useWelcomeState';
 import { useResolvedTheme } from '../theme';
 import { localToday } from '../week/today';
 import { HealthSkeleton } from '../Skeleton';
@@ -120,6 +122,9 @@ export function Health() {
   const sync = useHealthSync();
 
   const list = days.data ?? [];
+  // Never any health data: samples (OS-809). Only none in this period: the notice.
+  const state = useWelcomeState();
+  const nothing = days.isSuccess && list.length === 0 && state?.health === false;
   const lastNight = [...list].reverse().find((d) => d.sleep);
   const latest = list.at(-1);
   // The charts run over the whole period chosen, a gap where a day has no data (as on the app), so a
@@ -181,7 +186,13 @@ export function Health() {
 
       {days.isPending && <HealthSkeleton />}
       {days.isError && <p className="warn">{t('common.error')}</p>}
-      {days.isSuccess && list.length === 0 && (
+      {nothing && (
+        <div className="samplegrid">
+          <Sample section="sleep" state={state} />
+          <Sample section="heart" state={state} />
+        </div>
+      )}
+      {days.isSuccess && list.length === 0 && !nothing && (
         <div className="panel empty">
           <p>{t('health.none')}</p>
           <p className="note">
