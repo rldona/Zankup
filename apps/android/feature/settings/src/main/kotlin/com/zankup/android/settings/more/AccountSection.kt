@@ -1,5 +1,7 @@
 package com.zankup.android.settings.more
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zankup.android.api.model.KeyStatus
@@ -46,8 +49,8 @@ fun AccountSection(onSignedOut: () -> Unit, model: AccountModel = hiltViewModel(
     LaunchedEffect(Unit) { model.refresh() }
     var signingOut by remember { mutableStateOf(false) }
     // The same gap between cards as every screen's.
+    val person = me?.data
     Column(verticalArrangement = Arrangement.spacedBy(ZankupTheme.spacing.s)) {
-        val person = me?.data
         when {
             person != null -> SignInMethods(person, model)
             me?.failure != null -> Note(failureText(me?.failure))
@@ -65,6 +68,26 @@ fun AccountSection(onSignedOut: () -> Unit, model: AccountModel = hiltViewModel(
                 onSignedOut()
             }
         }) { Text(stringResource(R.string.setm_nav_signOut)) }
+        if (person?.isAdmin == false) DeleteAccount(model)
+    }
+}
+
+/** Deleting the account (OS-812) is done on the web, where signing in again proves who asks. */
+@Composable
+private fun DeleteAccount(model: AccountModel) {
+    val context = LocalContext.current
+    var failed by remember { mutableStateOf(false) }
+    MoreCard(stringResource(R.string.setm_account_deleteTitle)) {
+        Note(stringResource(R.string.setm_account_deleteHelp))
+        OutlinedButton(onClick = {
+            failed = try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, MoreLogic.accountPage(model.instanceUrl).toUri()))
+                false
+            } catch (_: ActivityNotFoundException) {
+                true
+            }
+        }) { Text(stringResource(R.string.setm_account_deleteOnWeb)) }
+        if (failed) Note(stringResource(R.string.setm_common_error), live = true)
     }
 }
 

@@ -640,6 +640,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/account/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delete Own Account
+     * @description Delete the account and everything in it, for good. 400: wrong password; 403: the admin's account,
+     *     or a session that is not recent (sign in again); 409: its data is being updated, try in a moment.
+     */
+    post: operations['deleteAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/activities/{activity_id}': {
     parameters: {
       query?: never;
@@ -3096,6 +3117,19 @@ export interface components {
       /** Wear S */
       wear_s?: number | null;
     };
+    /** DeleteAccount */
+    DeleteAccount: {
+      /**
+       * Email
+       * @description The account's address, typed to confirm
+       */
+      email: string;
+      /**
+       * Password
+       * @description Required if the account has one; otherwise the session must be recent
+       */
+      password?: string | null;
+    };
     /** DeviceOut */
     DeviceOut: {
       /** Id */
@@ -3831,6 +3865,12 @@ export interface components {
       is_admin: boolean;
       /** Totp Enabled */
       totp_enabled: boolean;
+      /**
+       * Has Password
+       * @description Asked for before deleting the account
+       * @default false
+       */
+      has_password: boolean;
       /**
        * Google Linked
        * @default false
@@ -6752,6 +6792,37 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  deleteAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeleteAccount'];
+      };
+    };
     responses: {
       /** @description Successful Response */
       204: {

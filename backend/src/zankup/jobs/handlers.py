@@ -164,6 +164,7 @@ def sync_google_health(sessions: sessionmaker[Session], store: RawStore, setting
 
 def backup(settings: Settings, alert: Sender | None = None) -> Handler:
     """The scheduled backup (OS-114). On its last failed attempt it e-mails the owner."""
+    from zankup.accounts import deleted_ids
     from zankup.backup import backup_store, run_backup
     from zankup.instance_keys import effective
 
@@ -174,7 +175,7 @@ def backup(settings: Settings, alert: Sender | None = None) -> Handler:
             log.info("Backup skipped: not configured", extra={"job_id": job.id})
             return
         try:
-            run_backup(current, store)
+            run_backup(current, store, deleted_users=deleted_ids(session))
         except Exception as error:
             if job.attempts >= job.max_attempts and alert is not None:
                 try:

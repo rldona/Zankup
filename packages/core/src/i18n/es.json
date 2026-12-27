@@ -1501,5 +1501,16 @@
   "invitations.withdraw": "Retirar",
   "invitations.remove": "Quitar",
   "invitations.withdrawConfirm": "¿Retirar esta invitación? Su enlace dejará de funcionar.",
-  "profile.passkeyNeedsOther": "Es tu única forma de entrar. Añade otra passkey o vincula Google antes de quitarla."
+  "profile.passkeyNeedsOther": "Es tu única forma de entrar. Añade otra passkey o vincula Google antes de quitarla.",
+  "account.deleteTitle": "Borrar tu cuenta",
+  "account.deleteHelp": "Borra para siempre tu cuenta y todo lo que contiene: actividades, datos de salud, archivos originales, fotos, claves y conexiones. No se puede deshacer.",
+  "account.deleteExportFirst": "Exporta antes tus datos",
+  "account.deleteStart": "Borrar mi cuenta…",
+  "account.deleteEmail": "Escribe {email} para confirmar",
+  "account.deleteConfirm": "Borrar para siempre",
+  "account.deleteWrongPassword": "Esa contraseña no es correcta.",
+  "account.deleteSignInAgain": "Por seguridad, cierra sesión, vuelve a entrar y borra la cuenta en los 15 minutos siguientes.",
+  "account.deleteBusy": "Tus datos se están actualizando ahora mismo. Inténtalo dentro de unos minutos.",
+  "account.deleted": "Se han borrado tu cuenta y tus datos.",
+  "account.deleteOnWeb": "Continuar en la web"
 }

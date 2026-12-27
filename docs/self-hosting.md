@@ -173,7 +173,9 @@ With a bucket configured (`BACKUP_S3_*`) or a directory (`BACKUP_DIR`), Zankup d
 and copies the original FIT files at `BACKUP_HOUR_UTC` (03:00 UTC by default). Leave
 `BACKUP_WEEKDAY_UTC` unset for daily backups or set it to a weekday (0 Monday to 6 Sunday).
 For Mondays at 03:00 UTC, use `BACKUP_WEEKDAY_UTC=0` and `BACKUP_HOUR_UTC=3`.
-Zankup keeps dumps for `BACKUP_KEEP_DAYS` days (30 by default) and e-mails you on failure.
+Zankup keeps dumps for `BACKUP_KEEP_DAYS` days (30 by default) and e-mails you on failure. When someone
+deletes their account, their original files leave the backups on the next run, but older dumps still have
+the rest until they expire: after restoring one, delete that account again.
 The FIT files are the source of truth:
 everything else can be recomputed from them.
 
@@ -195,6 +197,8 @@ the API.
   `docker compose -f deploy/compose.yaml exec api python -m zankup.admin reset-password` (or, on
   Railway, through `railway ssh` with `/app/.venv/bin/python`). `enable-totp`, `sessions` and
   `sign-out-all` are there too.
+- Someone else cannot sign in and wants their account deleted: `python -m zankup.admin delete-user
+  --email their@address`, the same way.
 
 ## 6. Every variable
 

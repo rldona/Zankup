@@ -133,6 +133,17 @@ export const authHandlers = [
     db.signedIn = false;
     return new Response(null, { status: 204 });
   }),
+  route('post', '/api/account/delete', async ({ request }) => {
+    const denied = unsigned();
+    if (denied) return denied;
+    const body = await request.json();
+    if (db.user.is_admin) return fail(403, "The instance's own account cannot be deleted");
+    if (body.email.toLowerCase() !== db.user.email.toLowerCase())
+      return fail(422, "That is not this account's address");
+    if (db.user.has_password && body.password !== state().password) return fail(400, 'Wrong password');
+    db.signedIn = false;
+    return new Response(null, { status: 204 });
+  }),
   route('get', '/api/auth/me', () => unsigned() ?? json('/api/auth/me', 'get', db.user)),
   route('patch', '/api/auth/me', async ({ request }) => {
     const denied = unsigned();

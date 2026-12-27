@@ -184,6 +184,7 @@ const USER: Me = {
   totp_enabled: true,
   google_linked: false,
   avatar_url: null,
+  has_password: true,
   location: 'Madrid',
   birth_date: '1988-04-12',
   sex: 'male',

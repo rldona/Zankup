@@ -201,6 +201,10 @@ class Scheduler:
                     continue
                 if user.is_admin:
                     job_id = queued
+            if self.settings is not None:
+                from zankup.accounts import purge_deleted
+
+                purge_deleted(session, self.settings)
             pruned = session.execute(
                 delete(Job).where(Job.status.in_(("done", "failed")), Job.finished_at < when - KEEP_FINISHED)
             ).rowcount  # type: ignore[attr-defined]

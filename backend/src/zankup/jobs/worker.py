@@ -122,7 +122,10 @@ class Worker:
             )
         except Exception as error:
             with self.sessions() as session:
-                job = session.get_one(Job, job_id)
+                job = session.get(Job, job_id)
+                if job is None:  # its owner deleted their account meanwhile (OS-812)
+                    log.info("Job gone while it ran", extra={"job_id": job_id, "kind": kind})
+                    return True
                 retry = fail(
                     session, job, f"{error.__class__.__name__}: {error}\n{traceback.format_exc(limit=5)}"
                 )

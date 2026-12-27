@@ -18,6 +18,10 @@ internal object MoreLogic {
     /** The API keeps the instance's settings to its admin (OS-802): a 403 tells us this is someone else. */
     fun adminOnly(failure: ApiResult.Failure?): Boolean = (failure as? ApiResult.Http)?.code == 403
 
+    /** The web's Settings › Account. The reference instance's API is on api.zankup.com, its web on zankup.com. */
+    fun accountPage(instance: String): String =
+        instance.trimEnd('/').replace(Regex("^(https?://)api\\."), "$1") + "/settings/account"
+
     // --- service keys ---------------------------------------------------------------------------
 
     /** The server never sends a key back: only its last characters, to recognise it. */

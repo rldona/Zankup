@@ -1501,5 +1501,16 @@
   "invitations.withdraw": "Withdraw",
   "invitations.remove": "Remove",
   "invitations.withdrawConfirm": "Withdraw this invitation? Its link stops working.",
-  "profile.passkeyNeedsOther": "This is your only way in. Add another passkey or link Google before removing it."
+  "profile.passkeyNeedsOther": "This is your only way in. Add another passkey or link Google before removing it.",
+  "account.deleteTitle": "Delete your account",
+  "account.deleteHelp": "Deletes your account and everything in it for good: activities, health data, original files, photos, keys and connections. It cannot be undone.",
+  "account.deleteExportFirst": "Export your data first",
+  "account.deleteStart": "Delete my account…",
+  "account.deleteEmail": "Type {email} to confirm",
+  "account.deleteConfirm": "Delete for good",
+  "account.deleteWrongPassword": "That password is not right.",
+  "account.deleteSignInAgain": "For your safety, sign out, sign in again and delete the account within 15 minutes.",
+  "account.deleteBusy": "Your data is being updated right now. Try again in a few minutes.",
+  "account.deleted": "Your account and your data have been deleted.",
+  "account.deleteOnWeb": "Continue on the web"
 }

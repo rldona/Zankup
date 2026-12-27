@@ -16,6 +16,7 @@ const ME: Me = {
   display_name: 'Runner',
   is_admin: true,
   totp_enabled: true,
+  has_password: true,
   google_linked: false,
   location: 'Madrid',
   birth_date: '1985-04-02',

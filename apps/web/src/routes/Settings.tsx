@@ -21,6 +21,7 @@ import { api } from '../api';
 import { chosenLanguage, locale, switchLanguage, t } from '../i18n';
 import { Ai } from '../settings/Ai';
 import { HealthHistory, HealthSources } from '../settings/Health';
+import { DeleteAccount } from '../settings/DeleteAccount';
 import { Invitations } from '../settings/Invitations';
 import { Mcp } from '../settings/Mcp';
 import { Notifications } from '../settings/Notifications';
@@ -192,6 +193,7 @@ function SectionBody({ section }: { section: Section }) {
           <Garmin />
           <Sessions />
           {me.data?.is_admin && <Invitations />}
+          {me.data && !me.data.is_admin && <DeleteAccount me={me.data} />}
         </>
       );
   }

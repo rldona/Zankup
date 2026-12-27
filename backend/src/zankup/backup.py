@@ -27,7 +27,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -225,8 +225,15 @@ def dump_key(day: date) -> str:
 
 
 def run_backup(
-    settings: Settings, store: ObjectStore, *, database_url: str | None = None, today: date | None = None
+    settings: Settings,
+    store: ObjectStore,
+    *,
+    database_url: str | None = None,
+    today: date | None = None,
+    deleted_users: Sequence[int] = (),
 ) -> BackupResult:
+    """Dump the database, copy the new original files and remove what has expired, along with the files
+    of the accounts that were deleted (OS-812)."""
     today = today or datetime.now(UTC).date()
     with tempfile.TemporaryDirectory() as tmp:
         dump = Path(tmp) / "zankup.dump"
@@ -242,6 +249,11 @@ def run_backup(
         if stored.get(raw_key) != path.stat().st_size:
             store.upload(raw_key, path)
             uploaded += 1
+
+    owners = {str(user_id) for user_id in deleted_users}
+    gone = sorted(k for k in stored if k.removeprefix(RAW_PREFIX).split("/")[0] in owners)
+    if gone:
+        store.delete(gone)
 
     cutoff = today - timedelta(days=settings.backup_keep_days - 1)
     old = sorted(k for k in store.sizes(DUMP_PREFIX) if (d := dump_date(k)) is not None and d < cutoff)

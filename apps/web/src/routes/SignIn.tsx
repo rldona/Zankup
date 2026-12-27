@@ -49,6 +49,7 @@ export function SignIn() {
       </section>
       <section className="lform">
         <div className="lcard">
+          {params.has('deleted') && <p role="status">{t('account.deleted')}</p>}
           {step.kind === 'password' ? (
             <PasswordStep
               notice={step.notice}

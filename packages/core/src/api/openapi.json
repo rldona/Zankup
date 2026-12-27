@@ -1214,6 +1214,41 @@
         }
       }
     },
+    "/api/account/delete": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Delete Own Account",
+        "description": "Delete the account and everything in it, for good. 400: wrong password; 403: the admin's account,\nor a session that is not recent (sign in again); 409: its data is being updated, try in a moment.",
+        "operationId": "deleteAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activities/{activity_id}": {
       "patch": {
         "tags": [
@@ -8336,6 +8371,34 @@
         ],
         "title": "DayUpload"
       },
+      "DeleteAccount": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email",
+            "description": "The account's address, typed to confirm"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password",
+            "description": "Required if the account has one; otherwise the session must be recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "DeleteAccount"
+      },
       "DeviceOut": {
         "properties": {
           "id": {
@@ -10351,6 +10414,12 @@
           "totp_enabled": {
             "type": "boolean",
             "title": "Totp Enabled"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "Asked for before deleting the account",
+            "default": false
           },
           "google_linked": {
             "type": "boolean",
