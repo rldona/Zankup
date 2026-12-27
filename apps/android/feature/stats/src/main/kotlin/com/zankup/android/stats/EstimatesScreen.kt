@@ -21,20 +21,27 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zankup.android.api.model.EstimateOut
-import com.zankup.android.designsystem.components.EmptyState
 import com.zankup.android.designsystem.components.Skeleton
 import com.zankup.android.designsystem.components.ZankupCard
 import com.zankup.android.designsystem.components.ZankupTopBar
 import com.zankup.android.designsystem.theme.ZankupTheme
 import com.zankup.android.domain.formatDuration
 import com.zankup.android.ui.LocalFormats
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleNeed
+import com.zankup.android.ui.SampleSection
 
 /**
  * Estimates (OS-1141), from You: VDOT, FTP, critical speed, threshold HR (and max HR), each with its
  * value, its history and the activities it comes from; then the race predictions with their method.
  */
 @Composable
-fun EstimatesScreen(onBack: () -> Unit, onOpenActivity: (Long) -> Unit, model: EstimatesModel = hiltViewModel()) {
+fun EstimatesScreen(
+    onBack: () -> Unit,
+    onOpenActivity: (Long) -> Unit,
+    onSample: (SampleNeed) -> Unit,
+    model: EstimatesModel = hiltViewModel()
+) {
     val state by model.estimates.collectAsStateWithLifecycle()
     Scaffold(containerColor = ZankupTheme.colors.page, topBar = {
         ZankupTopBar(stringResource(R.string.stats_estimates), onBack = onBack)
@@ -45,7 +52,11 @@ fun EstimatesScreen(onBack: () -> Unit, onOpenActivity: (Long) -> Unit, model: E
                 Skeleton(Modifier.padding(padding).padding(16.dp).fillMaxWidth(), height = 200.dp)
             list == null -> Muted(stringResource(R.string.stats_error), Modifier.padding(padding).padding(16.dp))
             list.isEmpty() ->
-                EmptyState(stringResource(R.string.stats_estimates_empty), Modifier.padding(padding))
+                SampleCard(
+                    SampleSection.ESTIMATES,
+                    onSample,
+                    Modifier.padding(padding).padding(ZankupTheme.spacing.gutter)
+                )
             else -> {
                 val by = list.associateBy { it.kind }
                 val main = ESTIMATE_ORDER.mapNotNull { by[it] }

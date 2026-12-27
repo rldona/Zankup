@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -78,6 +79,9 @@ import com.zankup.android.health.ui.one
 import com.zankup.android.health.ui.signedWeight
 import com.zankup.android.health.ui.weightText
 import com.zankup.android.ui.LocalFormats
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleNeed
+import com.zankup.android.ui.SampleSection
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -95,12 +99,14 @@ fun HealthScreen(
     onSettings: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onOpenActivity: (Long) -> Unit,
     onConnect: () -> Unit,
+    onSample: (SampleNeed) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     model: HealthModel = hiltViewModel()
 ) {
     LaunchedEffect(Unit) { model.refresh() }
     val colors = ZankupTheme.colors
+    val account by model.account.collectAsStateWithLifecycle()
     val days by model.days.collectAsStateWithLifecycle()
     val weight by model.weight.collectAsStateWithLifecycle()
     val period by model.period.collectAsStateWithLifecycle()
@@ -151,6 +157,11 @@ fun HealthScreen(
                 when {
                     days.loading -> item("skeleton") { Box(side) { HealthSkeleton() } }
                     days.data == null -> item("error") { ErrorLine(side) }
+                    // Never any health data; with some, only this period is empty.
+                    list.isEmpty() && account?.health == false ->
+                        items(listOf(SampleSection.SLEEP, SampleSection.HEART), key = { "sample-$it" }) {
+                            SampleCard(it, onSample, side, account)
+                        }
                     list.isEmpty() -> item("none") {
                         ZankupCard(side) {
                             Text(stringResource(R.string.health_none), color = colors.fg)

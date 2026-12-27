@@ -358,3 +358,29 @@ test('no serious accessibility problems on the main screens', async ({ page }, i
     await scan(path);
   }
 });
+
+test('a new account sees samples with a way to turn each on (OS-809)', async ({ page }, info) => {
+  const w = (key: string) => word(lang(info.project.name), key);
+  const nothing = { activities: false, importing: false, garmin: false, health: false, goal: false };
+  await page.route('**/api/welcome', (route) =>
+    route.fulfill({ json: { done: true, missing: [], ...nothing } }),
+  );
+  await page.goto('/sign-in');
+  await signIn(page, lang(info.project.name));
+  for (const [path, samples] of [
+    ['/', 4],
+    ['/progress', 4],
+    ['/stats', 3],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('button', { name: w('sample.enable') })).toHaveCount(samples);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(serious.map((v) => `${path}: ${v.id}`)).toEqual([]);
+  }
+  await page
+    .getByRole('button', { name: w('sample.enable') })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog', { name: w('sample.activities.title') })).toBeVisible();
+});

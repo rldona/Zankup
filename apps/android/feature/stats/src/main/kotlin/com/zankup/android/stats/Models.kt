@@ -15,7 +15,9 @@ import com.zankup.android.api.model.Heatmap
 import com.zankup.android.api.model.Records
 import com.zankup.android.api.model.Review
 import com.zankup.android.api.model.Summary
+import com.zankup.android.api.model.Welcome
 import com.zankup.android.api.model.YearLine
+import com.zankup.android.data.AccountState
 import com.zankup.android.data.Loadable
 import com.zankup.android.data.Query
 import com.zankup.android.data.Store
@@ -81,7 +83,14 @@ enum class CurveKind { POWER, SPEED }
 @HiltViewModel
 class StatsModel
 @Inject
-constructor(private val store: Store, private val source: ApiSource) : ViewModel() {
+constructor(
+    private val store: Store,
+    private val source: ApiSource,
+    private val accountState: AccountState
+) : ViewModel() {
+    /** What the account already has: without activities, samples (OS-809). */
+    val account: StateFlow<Welcome?> = accountState.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private val periodState = MutableStateFlow(StatsPeriod.initial(LocalDate.now()))
     val period: StateFlow<StatsPeriod> = periodState.asStateFlow()
 
@@ -149,6 +158,7 @@ constructor(private val store: Store, private val source: ApiSource) : ViewModel
     /** Called when the screen opens: the years, and the engine until it is idle. */
     fun open() {
         viewModelScope.launch { years.refreshIfStale() }
+        viewModelScope.launch { accountState.refresh() }
         if (polling?.isActive == true) return
         polling = viewModelScope.launch {
             var wait = ENGINE_POLL_MS

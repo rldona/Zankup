@@ -49,7 +49,6 @@
     <string name="stats_progress">Year over year</string>
     <string name="stats_progress_note">Cumulative distance through each year; the selected year stands out.</string>
     <string name="stats_estimates">Estimates</string>
-    <string name="stats_estimates_empty">Estimates appear once you have efforts long enough: 20 minutes of power, or runs of 3 km or more.</string>
     <string name="stats_predictions">Race predictions</string>
     <string name="stats_calendar_title">Training calendar</string>
     <string name="stats_calendar_week">Week</string>

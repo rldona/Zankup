@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.zankup.android.api.model.HealthDay
 import com.zankup.android.api.model.NightDetail
 import com.zankup.android.api.model.WeightOut
+import com.zankup.android.api.model.Welcome
+import com.zankup.android.data.AccountState
 import com.zankup.android.data.Loadable
 import com.zankup.android.data.Store
 import com.zankup.android.health.data.HealthQueries
@@ -34,7 +36,8 @@ class HealthModel
 constructor(
     store: Store,
     private val source: ApiSource,
-    private val healthConnect: HealthConnect
+    private val healthConnect: HealthConnect,
+    private val accountState: AccountState
 ) : ViewModel() {
     val today: LocalDate = LocalDate.now()
     internal val queries = HealthQueries(store, source, viewModelScope)
@@ -61,7 +64,14 @@ constructor(
 
     internal fun night(day: String): StateFlow<Loadable<NightDetail>> = queries.night(day)
 
-    fun refresh() = queries.refresh()
+    /** What the account already has: without any health data, samples (OS-809). */
+    internal val account: StateFlow<Welcome?> =
+        accountState.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun refresh() {
+        queries.refresh()
+        viewModelScope.launch { accountState.refresh() }
+    }
 
     /** `POST /api/wellness/sync` and Health Connect, then the figures again once the server has had time to bring them. */
     fun sync() {

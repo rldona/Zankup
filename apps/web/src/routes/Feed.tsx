@@ -31,6 +31,8 @@ import { Link, NavLink, Outlet, useMatch, useNavigate, useSearchParams } from 'r
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
+import { Sample } from '../sample/Sample';
+import { useWelcomeState } from '../sample/useWelcomeState';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
 import { SportGlyph, SportIcon } from '../SportIcon';
@@ -88,6 +90,7 @@ export function Feed() {
   };
   const search = params.toString() ? `?${params}` : '';
   const sync = useSyncNow();
+  const state = useWelcomeState();
   const navigate = useNavigate();
 
   const cards = items.map((activity, i) => {
@@ -176,9 +179,13 @@ export function Feed() {
               {t('common.error')}
             </p>
           )}
-          {feed.isSuccess && items.length === 0 && (
-            <p className="state">{sport ? t('feed.emptySport') : t('feed.empty')}</p>
-          )}
+          {feed.isSuccess &&
+            items.length === 0 &&
+            (sport ? (
+              <p className="state">{t('feed.emptySport')}</p>
+            ) : (
+              <Sample section="activities" state={state} />
+            ))}
 
           {cards.map(({ activity, start, month, index }) => (
             <Fragment key={activity.id}>

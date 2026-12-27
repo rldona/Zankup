@@ -73,6 +73,9 @@ import com.zankup.android.network.ApiResult
 import com.zankup.android.ui.ActivityCard
 import com.zankup.android.ui.LocalFormats
 import com.zankup.android.ui.R as UiR
+import com.zankup.android.ui.SampleCard
+import com.zankup.android.ui.SampleNeed
+import com.zankup.android.ui.SampleSection
 import com.zankup.android.ui.sportName
 
 /** The cards left below the last one shown when the next page starts loading. */
@@ -88,6 +91,7 @@ fun FeedScreen(
     onOpen: (Long) -> Unit,
     onBack: () -> Unit,
     onCalendar: () -> Unit,
+    onSample: (SampleNeed) -> Unit,
     modifier: Modifier = Modifier,
     feedScroll: LazyListState = rememberLazyListState(),
     resultsScroll: LazyListState = rememberLazyListState()
@@ -131,7 +135,7 @@ fun FeedScreen(
             onCalendar = onCalendar
         )
         SportChips(ui.sport, model::choose)
-        ActivityList(ui, model, onOpen, if (ui.searching) resultsScroll else feedScroll)
+        ActivityList(ui, model, onOpen, onSample, if (ui.searching) resultsScroll else feedScroll)
     }
     sheet?.let { open ->
         FiltersSheet(
@@ -285,7 +289,13 @@ private fun SportChips(selected: Sport?, onSelect: (Sport?) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ActivityList(ui: FeedUi, model: FeedViewModel, onOpen: (Long) -> Unit, state: LazyListState) {
+private fun ActivityList(
+    ui: FeedUi,
+    model: FeedViewModel,
+    onOpen: (Long) -> Unit,
+    onSample: (SampleNeed) -> Unit,
+    state: LazyListState
+) {
     val list = ui.list
     val nearEnd by remember(state) {
         derivedStateOf {
@@ -326,11 +336,7 @@ private fun ActivityList(ui: FeedUi, model: FeedViewModel, onOpen: (Long) -> Uni
                     if (ui.searching) {
                         EmptyState(title = stringResource(R.string.feed_none), icon = ZIcon.Search)
                     } else {
-                        EmptyState(
-                            title = stringResource(R.string.feed_empty),
-                            body = stringResource(R.string.feed_empty_body),
-                            icon = ZIcon.Activities
-                        )
+                        SampleCard(SampleSection.ACTIVITIES, onSample)
                     }
                 }
             }

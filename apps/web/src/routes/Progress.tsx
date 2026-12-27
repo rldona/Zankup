@@ -5,12 +5,30 @@
  * under /progress (Goals opens /goals).
  */
 import { t } from '../i18n';
+import { Sample } from '../sample/Sample';
+import { useWelcomeState } from '../sample/useWelcomeState';
 import { BestsCard, SkillsCard, ZonesCard } from '../progress/Zones';
 import { EffortCard, FitnessCard, PredictionsCard } from '../progress/Fitness';
 import { GoalsCard, MonthlyCard, SourcesCard } from '../progress/More';
 import { LogCard, SeriesCard, VolumeCard } from '../progress/Volume';
 
 export function Progress() {
+  const state = useWelcomeState();
+  const goals = state?.goal === false ? <Sample section="goal" state={state} /> : <GoalsCard />;
+  if (state?.activities === false)
+    return (
+      <section className="page progress">
+        <div className="titlebar">
+          <h1>{t('nav.progress')}</h1>
+        </div>
+        <div className="samplegrid">
+          <Sample section="volume" state={state} />
+          <Sample section="fitness" state={state} />
+          <Sample section="estimates" state={state} />
+          {goals}
+        </div>
+      </section>
+    );
   return (
     <section className="page progress">
       <div className="titlebar">
@@ -27,7 +45,7 @@ export function Progress() {
         <FitnessCard />
         <EffortCard />
         <PredictionsCard />
-        <GoalsCard />
+        {goals}
         <ZonesCard />
         <SkillsCard />
         <BestsCard />

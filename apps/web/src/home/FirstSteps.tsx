@@ -4,17 +4,13 @@
  */
 import {
   firstSteps,
-  queryKeys,
-  welcomeQuery,
   type FirstStep,
   type FirstStepPlace,
   type MaterialIcon as MaterialIconName,
+  type Welcome,
 } from '@zankup/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
-import { api } from '../api';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
 import { CardTitle } from '../ui';
@@ -34,26 +30,8 @@ const ICONS: Record<FirstStep['key'], MaterialIconName> = {
   goal: 'flag',
 };
 
-export function FirstSteps() {
-  const queryClient = useQueryClient();
-  const { data } = useQuery({
-    ...welcomeQuery(api),
-    retry: false,
-    staleTime: 0, // what was just done elsewhere shows ticked on coming back
-    // While something is on its way, so that it ticks off by itself.
-    refetchInterval: ({ state: { data: s } }) =>
-      !s || s.activities ? false : s.importing ? 5_000 : s.garmin ? 30_000 : false,
-  });
-
-  // The first activity arrived with Home open: the rest of Home is fetched again with it.
-  const had = useRef(data?.activities);
-  useEffect(() => {
-    if (had.current === false && data?.activities)
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== queryKeys.welcome[0] });
-    had.current = data?.activities;
-  }, [data?.activities, queryClient]);
-
-  const steps = data && firstSteps(data);
+export function FirstSteps({ state }: { state: Welcome | undefined }) {
+  const steps = state && firstSteps(state);
   if (!steps) return null;
   return (
     <section className="panel firststeps" aria-labelledby="first-steps">

@@ -23,6 +23,8 @@ import { Link, useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
+import { Sample } from '../sample/Sample';
+import { useWelcomeState } from '../sample/useWelcomeState';
 import { usePrefs } from '../prefs';
 import { CurveChart, EfficiencyChart, FitnessChart, VolumeChart } from '../stats/charts';
 import { effortName } from '../stats/format';
@@ -102,6 +104,20 @@ export function Stats() {
   const choose = (mode: Mode) =>
     mode === 'year' ? go(String(shown.year)) : mode === 'month' ? months(shown.to, shown.to) : go(mode);
   const [reviews, setReviews] = useState(false);
+  const state = useWelcomeState();
+  if (state?.activities === false)
+    return (
+      <section className="page stats">
+        <div className="titlebar">
+          <h1>{t('nav.stats')}</h1>
+        </div>
+        <div className="samplegrid">
+          <Sample section="volume" state={state} />
+          <Sample section="fitness" state={state} />
+          <Sample section="estimates" state={state} />
+        </div>
+      </section>
+    );
 
   return (
     <section className="page stats">
