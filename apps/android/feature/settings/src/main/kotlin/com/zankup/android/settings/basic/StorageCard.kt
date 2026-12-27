@@ -55,13 +55,21 @@ internal fun StorageCard(model: StorageModel = hiltViewModel()) {
         SettingsNote(stringResource(R.string.set_storage_help))
         data.people.forEach { PersonRow(it) }
         SettingsNote(stringResource(R.string.set_storage_database, dataSize(data.database.toLong())))
-        SettingsNote(
-            stringResource(
-                R.string.set_storage_disk,
-                dataSize(data.diskFree.toLong()),
-                dataSize(data.diskTotal.toLong())
-            )
-        )
+        SettingsNote(whereFilesAre(data))
+    }
+}
+
+/** The room left on the server's disk or, with object storage (OS-813), whether anything is still on it. */
+@Composable
+private fun whereFilesAre(data: StorageOut): String {
+    val free = data.diskFree
+    val total = data.diskTotal
+    val toMove = data.toMove ?: 0
+    return when {
+        free != null && total != null ->
+            stringResource(R.string.set_storage_disk, dataSize(free.toLong()), dataSize(total.toLong()))
+        toMove > 0 -> stringResource(R.string.set_storage_moving, toMove)
+        else -> stringResource(R.string.set_storage_moved)
     }
 }
 

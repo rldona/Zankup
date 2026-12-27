@@ -578,6 +578,7 @@ export const accountHandlers = [
         database: 640 * MB,
         disk_free: 4200 * MB,
         disk_total: 5120 * MB,
+        to_move: null,
       }),
   ),
   route('patch', '/api/instance', async ({ request }) => {

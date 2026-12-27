@@ -10,6 +10,7 @@ dependencies = ["zankup", "zankup-metrics"]
 dev = [
   "boto3-stubs[s3]>=1.38",
   "httpx2>=0.1",
+  "moto[s3]>=5.1",
   "respx>=0.22",
   "mypy>=1.15",
   "pre-commit>=4.2",

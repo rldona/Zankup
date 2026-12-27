@@ -390,7 +390,7 @@ def get_photo(
     photo = _own_photo(db, user.id, photo_id)
     try:
         data = get_photo_store(settings).read(photo.key, thumb)
-    except (OSError, PhotoError):
+    except (FileNotFoundError, PhotoError):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Photo not found") from None
     # Photos never change once stored: their URL can be cached for good.
     return Response(
@@ -403,7 +403,10 @@ def delete_photo(photo_id: int, db: DbSession, user: CurrentUser, settings: AppS
     photo = _own_photo(db, user.id, photo_id)
     db.delete(photo)
     db.commit()
-    get_photo_store(settings).delete(photo.key)
+    try:
+        get_photo_store(settings).delete(photo.key)
+    except OSError:
+        log.warning("Photo file not removed", extra={"key": photo.key})
     return Response(status_code=204)
 
 

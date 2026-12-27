@@ -1587,6 +1587,8 @@
   "storage.temporary": "Exports and uploads, removed on their own: {size}",
   "storage.database": "Whole database: {size}",
   "storage.disk": "Disk: {free} free of {total}",
+  "storage.moved": "Files are in object storage: nothing is only on the server's disk.",
+  "storage.moving": "Object storage: {count} files still only on the server's disk. Don't remove it yet.",
   "sample.label": "Example",
   "sample.enable": "Enable now",
   "sample.week": "Your week will show here",

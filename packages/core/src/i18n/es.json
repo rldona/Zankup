@@ -1587,6 +1587,8 @@
   "storage.temporary": "Exportaciones y subidas, que se borran solas: {size}",
   "storage.database": "Toda la base de datos: {size}",
   "storage.disk": "Disco: {free} libres de {total}",
+  "storage.moved": "Los archivos están en el almacenamiento de objetos: no queda nada solo en el disco del servidor.",
+  "storage.moving": "Almacenamiento de objetos: {count} archivos siguen solo en el disco del servidor. No lo quites todavía.",
   "sample.label": "Ejemplo",
   "sample.enable": "Activar ahora",
   "sample.week": "Aquí verás tu semana",

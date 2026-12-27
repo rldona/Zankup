@@ -9,9 +9,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from zankup import objects
 from zankup.alerts import Sender, lazy_email_sender
 from zankup.core.config import Settings
-from zankup.db.models import Job
+from zankup.db.models import ImportRow, Job
 from zankup.ingest import ingest_file
 from zankup.storage import RawStore
 
@@ -227,6 +228,7 @@ def default_handlers(
         handlers["sync_google_health"] = sync_google_health(sessions, store, settings)
     if settings is not None:
         handlers["backup"] = backup(settings, alert)
+        handlers["move_files"] = move_files(settings)
         from zankup.notify import push_handler
 
         handlers["push"] = push_handler(settings)
@@ -287,13 +289,24 @@ def _with_llm(settings: Settings, make: Callable[[Any], Handler]) -> Handler:
 
 def import_upload(sessions: sessionmaker[Session], store: RawStore, settings: Settings) -> Handler:
     """Import an uploaded file or archive (OS-404, OS-406). Payload: import_id."""
-    from zankup.api.transfers import upload_path
+    from zankup.api.transfers import remove_upload, uploaded_file
     from zankup.importer import run_import
     from zankup.photos import get_photo_store
 
     def handle(_: Session, job: Job) -> None:
         import_id = int(job.payload["import_id"])
-        run_import(sessions, store, get_photo_store(settings), import_id, upload_path(settings, import_id))
+        with sessions() as session:
+            size = session.get_one(ImportRow, import_id).size
+        try:
+            with uploaded_file(settings, import_id, size) as path:
+                run_import(sessions, store, get_photo_store(settings), import_id, path)
+        except OSError as error:  # the upload could not be read: say so rather than leave it waiting
+            log.exception("Upload unavailable", extra={"import_id": import_id})
+            with sessions.begin() as session:
+                row = session.get_one(ImportRow, import_id)
+                row.status, row.finished_at = "error", datetime.now(UTC)
+                row.error = f"The import stopped: {str(error)[:300]}"
+        remove_upload(settings, import_id)
 
     return handle
 
@@ -305,8 +318,22 @@ def export(sessions: sessionmaker[Session], store: RawStore, settings: Settings)
     from zankup.photos import get_photo_store
 
     def handle(_: Session, job: Job) -> None:
-        run_export(
-            sessions, store, get_photo_store(settings), export_dir(settings), int(job.payload["export_id"])
-        )
+        photos, export_id = get_photo_store(settings), int(job.payload["export_id"])
+        remote = objects.bucket(settings)
+        if remote is None:
+            run_export(sessions, store, photos, export_dir(settings), export_id)
+            return
+        with objects.scratch() as folder:
+            run_export(sessions, store, photos, folder, export_id, keep=remote)
+
+    return handle
+
+
+def move_files(settings: Settings) -> Handler:
+    """Copy to object storage what is only on the disk (OS-813)."""
+
+    def handle(_: Session, job: Job) -> None:
+        if objects.bucket(settings) is not None:
+            objects.move(settings)
 
     return handle

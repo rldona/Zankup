@@ -145,9 +145,10 @@ To try it on your own machine first, leave `ZANKUP_SITE=:8080` and open `http://
    it builds `backend/Dockerfile`, runs the migrations before each deploy and checks
    `/api/health`.
    - Add a **PostgreSQL** database and, on the API service, `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
-   - Add a **volume** mounted at `/data` and `DATA_DIR=/data` (the original FIT files).
+   - Files: a **bucket** in `STORAGE_S3_*` ([object storage](#5-files-in-object-storage)), or a **volume**
+     mounted at `/data` with `DATA_DIR=/data`.
    - Variables: everything from `.env.example` you use, plus `ENVIRONMENT=production`.
-   - Optional: a **bucket** for backups, with the `BACKUP_S3_*` variables referencing it.
+   - Optional: a **bucket** for backups (not the one for the files), with the `BACKUP_S3_*` variables referencing it.
    - **Settings → Networking**: generate a domain, or add your own (e.g. `api.your.domain`).
 2. **Vercel**: new project from the same repository, root directory `apps/web`. In
    `apps/web/vercel.json`, point the `/api/:path*` rewrite to your Railway URL. Add your domain.
@@ -189,7 +190,34 @@ docker compose -f deploy/compose.yaml exec api sh -c \
 Restoring overwrites the database: on a fresh server, start the stack once, restore, then restart
 the API.
 
-## 5. If you get locked out
+## 5. Files in object storage
+
+The original activity files, photos, exports and uploads are kept in `DATA_DIR` or, with `STORAGE_S3_*`, in
+an S3-compatible bucket such as Cloudflare R2. A bucket has no size to outgrow, and the API needs no disk of
+its own. To move an instance that already has files:
+
+1. Create a **private** bucket and an access key that can read, write, list and delete in it only. On
+   Cloudflare: **R2 → Create bucket**, then **Manage API tokens → Object Read & Write** for that bucket. The
+   endpoint is `https://ACCOUNT_ID.r2.cloudflarestorage.com` and the region `auto`.
+2. Set `STORAGE_S3_ENDPOINT`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ACCESS_KEY_ID` and
+   `STORAGE_S3_SECRET_ACCESS_KEY`, **keep the volume**, and start the API again. New files go to the bucket
+   and the old ones are copied in the background; until each one is, it is read from the volume.
+3. Wait until **Settings → Your data** says that nothing is only on the server's disk (or
+   `python -m zankup.objects check` says 0; `move` copies right away). The copy never deletes anything.
+4. Remove the volume and `DATA_DIR`. Keep a copy of it until a backup has run.
+
+Backups still go to `BACKUP_S3_*` or `BACKUP_DIR`: a bucket keeps files, but does not protect them from being
+deleted by mistake. They need a bucket of their own, and Zankup refuses to use the same one. To restore into
+an instance with object storage, restore into a data directory as above and run
+`python -m zankup.objects move` with `DATA_DIR` set to it.
+
+To go back to a disk, copy the bucket's contents into `DATA_DIR` (the paths are the same) and remove the
+variables.
+
+With the files in a bucket the API can run more than one replica. Sign-in attempts are counted by each one,
+so the limit is that many times looser.
+
+## 6. If you get locked out
 
 - Forgot the password: **Forgot it?** on the sign-in screen. You need the e-mail and a code from
   your authenticator app or a recovery code.
@@ -200,7 +228,7 @@ the API.
 - Someone else cannot sign in and wants their account deleted: `python -m zankup.admin delete-user
   --email their@address`, the same way.
 
-## 6. Every variable
+## 7. Every variable
 
 | Variable | What it does |
 | --- | --- |
@@ -211,6 +239,7 @@ the API.
 | `DEV_LOGIN` | Development only: `true` adds a one-click sign-in as the first user. The API refuses to start with it in production; never set it on a server. |
 | `DATABASE_URL` | Postgres. The compose file sets it from `POSTGRES_PASSWORD`. |
 | `DATA_DIR` | The volume (`/data`): original activity files, photos, uploads being imported, exports and the generated VAPID key. |
+| `STORAGE_S3_*` | A bucket for those files instead of `DATA_DIR`: `ENDPOINT`, `BUCKET`, `REGION` (`auto`), `ACCESS_KEY_ID` and `SECRET_ACCESS_KEY`. |
 | `OWNER_EMAIL` | Placeholder admin account the sync uses before sign-up; sign-up takes it over. |
 | `RUN_WORKER` | Run the background worker inside the API (`true`). |
 | `SYNC_INTERVAL_MINUTES` | Automatic Garmin sync every N minutes (15); 0 turns it off. |
@@ -224,7 +253,7 @@ the API.
 | `GOOGLE_HEALTH_WEBHOOK_SECRET` | Google Health's new-data notifications (optional; the hourly sync works without). |
 | `API_PUBLIC_URL` | The API's own public address (e.g. `https://api.example.com`) when the app reaches it through a proxy: imports and exports then go there directly. Leave it empty when the app and the API share an origin. |
 | `FCM_SERVICE_ACCOUNT` | Notifications in the Android app: the Firebase service account key (the whole JSON). |
-| `VAPID_PRIVATE_KEY` | Push notifications. Optional: without it a key is generated once and kept in `DATA_DIR`. |
+| `VAPID_PRIVATE_KEY` | Push notifications. Optional: without it a key is generated once and kept in `DATA_DIR` (or the bucket). |
 | `ANTHROPIC_API_KEY` | AI features (phase 7): the summary of each activity, Monday's report and the Coach. Without it they stay hidden. |
 | `AI_MODEL`, `AI_MONTHLY_BUDGET_USD`, `WEEKLY_REPORT_HOUR_UTC` | The model (default `claude-haiku-5-5`), the monthly spending cap (default 5 USD; AI features pause when it is reached) and the hour (UTC) Monday's report is queued. |
 | `POSTGRES_PASSWORD`, `ZANKUP_SITE` | Only for `deploy/compose.yaml`. |

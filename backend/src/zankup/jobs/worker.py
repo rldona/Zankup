@@ -48,13 +48,14 @@ LONG_KINDS = frozenset(
         "sync_garmin_health",
         "sync_google_health",
         "backup",
+        "move_files",
         "metrics_full",
         "import_upload",
         "export",
     }
 )
-# The backup is the whole instance's: it never holds back the admin's own work, nor waits for it.
-ONE_PER_USER = LONG_KINDS - {"backup"}
+# These are the whole instance's: they never hold back the admin's own work, nor wait for it.
+ONE_PER_USER = LONG_KINDS - {"backup", "move_files"}
 
 
 _workers: set[Worker] = set()

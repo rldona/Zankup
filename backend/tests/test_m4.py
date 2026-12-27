@@ -247,7 +247,7 @@ def test_strava_export_merges_with_garmin_and_imports_the_rest(
         assert photo is not None and photo.caption == "At the finish" and photo.source == "strava"
         zones = db.get_one(UserSettings, user_id).privacy_zones
         assert zones and zones[0]["radius_m"] == 1000
-    with Image.open(photos.path(photo.key)) as stored:
+    with Image.open(settings.data_dir / "photos" / photo.key) as stored:
         assert not stored.getexif()  # no camera, no GPS
     again = Importer(context.sessions, context.store, photos, user_id)
     again.run(path, "export.zip")
@@ -703,13 +703,13 @@ def test_deleting_an_activity_removes_it_its_photos_and_keeps_the_sync_from_brin
     with context.sessions() as db:
         key = db.get_one(Photo, photo["id"]).key
         external_id, user_id = db.get_one(Activity, run_id).external_id, db.get_one(Activity, run_id).user_id
-    assert PhotoStore(settings.data_dir / "photos").path(key).exists()
+    assert (settings.data_dir / "photos" / key).exists()
 
     assert context.http.delete(f"/api/activities/{context.other_id}").status_code == 404
     assert context.http.delete(f"/api/activities/{run_id}").status_code == 204
     assert context.http.get(f"/api/activities/{run_id}").status_code == 404
     assert context.http.delete(f"/api/activities/{run_id}").status_code == 404
-    assert not PhotoStore(settings.data_dir / "photos").path(key).exists()
+    assert not (settings.data_dir / "photos" / key).exists()
     with context.sessions() as db:
         assert db.scalar(select(func.count()).select_from(Photo).where(Photo.activity_id == run_id)) == 0
         assert external_id in _known_ids(db, user_id)

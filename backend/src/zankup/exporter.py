@@ -51,6 +51,7 @@ from zankup.db.models import (
     WeightEntry,
 )
 from zankup.fit.streams import decode_streams
+from zankup.objects import ObjectStore
 from zankup.photos import PhotoStore
 from zankup.storage import RawStore, StorageError
 
@@ -196,9 +197,14 @@ def write_export(session: Session, store: RawStore, photos: PhotoStore, user_id:
 
 
 def run_export(
-    sessions: sessionmaker[Session], store: RawStore, photos: PhotoStore, root: Path, export_id: int
+    sessions: sessionmaker[Session],
+    store: RawStore,
+    photos: PhotoStore,
+    root: Path,
+    export_id: int,
+    keep: ObjectStore | None = None,
 ) -> None:
-    """The `export` job."""
+    """The `export` job. The ZIP stays in `root`, or goes on to `keep` when there is one."""
     with sessions.begin() as session:
         row = session.get_one(ExportRow, export_id)
         row.status = "running"
@@ -207,6 +213,8 @@ def run_export(
     try:
         with sessions() as session:
             write_export(session, store, photos, user_id, root / relative)
+        if keep is not None:
+            keep.upload(f"exports/{relative}", root / relative)
     except Exception as error:
         log.exception("Export failed", extra={"export_id": export_id})
         with sessions.begin() as session:

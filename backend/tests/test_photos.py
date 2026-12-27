@@ -57,4 +57,4 @@ def test_save_refuses_unreadable_and_oversized_images(tmp_path, monkeypatch) -> 
 @pytest.mark.parametrize("key", ["../x.jpg", "nokey.jpg", "1/a.png"])
 def test_invalid_keys_are_refused(tmp_path, key: str) -> None:
     with pytest.raises(PhotoError):
-        PhotoStore(tmp_path).path(key)
+        PhotoStore(tmp_path).name(key)

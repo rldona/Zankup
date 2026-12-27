@@ -129,4 +129,6 @@
     <string name="set_storage_temporary">Exportaciones y subidas, que se borran solas: %1$s</string>
     <string name="set_storage_database">Toda la base de datos: %1$s</string>
     <string name="set_storage_disk">Disco: %1$s libres de %2$s</string>
+    <string name="set_storage_moved">Los archivos están en el almacenamiento de objetos: no queda nada solo en el disco del servidor.</string>
+    <string name="set_storage_moving">Almacenamiento de objetos: %1$d archivos siguen solo en el disco del servidor. No lo quites todavía.</string>
 </resources>

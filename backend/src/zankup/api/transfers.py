@@ -12,14 +12,18 @@ repeats one part. When all the bytes are there, `finish` queues the import job.
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
-from fastapi.responses import FileResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from zankup import objects
 from zankup.api.routing import protected_router
 from zankup.auth.deps import AppSettings, CurrentUser, DbSession
 from zankup.auth.security import create_grant, read_grant
@@ -39,6 +43,56 @@ EXPORT_KEEP = timedelta(days=7)
 
 def upload_path(settings: Settings, import_id: int) -> Path:
     return settings.data_dir / "uploads" / f"{import_id}.upload"
+
+
+def _parts(import_id: int) -> str:
+    return f"{objects.UPLOADS}{import_id}/"
+
+
+def part_owner(key: str) -> int:
+    """The import a part in object storage is of."""
+    return int(key.split("/")[1])
+
+
+def write_part(settings: Settings, import_id: int, index: int, data: bytes) -> None:
+    """In its place in the file, or as an object of its own: each part may reach a different replica."""
+    path = upload_path(settings, import_id)
+    remote = objects.bucket(settings)
+    if remote is not None and not path.exists():  # one begun on the disk ends there
+        remote.put_bytes(f"{_parts(import_id)}{index:05d}", data)
+        return
+    with path.open("r+b") as file:
+        file.seek(index * PART_SIZE)
+        file.write(data)
+
+
+def remove_upload(settings: Settings, import_id: int) -> None:
+    upload_path(settings, import_id).unlink(missing_ok=True)
+    if remote := objects.bucket(settings):
+        remote.delete(list(remote.sizes(_parts(import_id))))
+
+
+@contextmanager
+def uploaded_file(settings: Settings, import_id: int, size: int) -> Iterator[Path]:
+    """The whole upload as a file on this machine's disk."""
+    path = upload_path(settings, import_id)
+    remote = objects.bucket(settings)
+    if remote is None or path.exists():
+        yield path
+        return
+    with objects.scratch() as folder:
+        whole, part = folder / "upload", folder / "part"
+        with whole.open("wb") as file:
+            for key in sorted(remote.sizes(_parts(import_id))):
+                remote.download(key, part)
+                file.write(part.read_bytes())
+        if whole.stat().st_size != size:
+            raise objects.ObjectStoreError("Some of the upload is missing: send the file again")
+        yield whole
+
+
+def remove_export(settings: Settings, path: str) -> None:
+    objects.files(settings).delete([f"exports/{path}"])
 
 
 def export_dir(settings: Settings) -> Path:
@@ -135,10 +189,11 @@ def create_import(body: ImportCreate, db: DbSession, user: CurrentUser, settings
     row = ImportRow(user_id=user.id, filename=name, size=body.size)
     db.add(row)
     db.commit()
-    path = upload_path(settings, row.id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("wb") as file:
-        file.truncate(body.size)
+    if objects.bucket(settings) is None:
+        path = upload_path(settings, row.id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as file:
+            file.truncate(body.size)
     token = create_grant("upload", user.id, _secret(settings), UPLOAD_TTL, imp=row.id)
     return NewImport(
         import_=_import_out(row),
@@ -180,9 +235,7 @@ async def upload_part(
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Part too large")
     if len(data) != expected:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Part {index} must be {expected} bytes")
-    with upload_path(settings, import_id).open("r+b") as file:
-        file.seek(offset)
-        file.write(data)
+    await run_in_threadpool(write_part, settings, import_id, index, bytes(data))
     row.received = max(
         row.received, offset + len(data)
     )  # parts are sent in order; a retry is not counted twice
@@ -230,7 +283,7 @@ def delete_import(import_id: int, db: DbSession, user: CurrentUser, settings: Ap
     row = _own_import(db, user.id, import_id)
     if row.status in ("queued", "running"):
         raise HTTPException(status.HTTP_409_CONFLICT, "The import is running")
-    upload_path(settings, row.id).unlink(missing_ok=True)
+    remove_upload(settings, row.id)
     db.delete(row)
     db.commit()
     return Response(status_code=204)
@@ -273,7 +326,7 @@ def remove_expired(db: DbSession, settings: Settings, user_id: int | None = None
         query = query.where(ExportRow.user_id == user_id)
     for row in db.scalars(query):
         if row.path:
-            (export_dir(settings) / row.path).unlink(missing_ok=True)
+            remove_export(settings, row.path)
         db.delete(row)
 
 
@@ -283,7 +336,7 @@ def remove_abandoned(db: DbSession, settings: Settings, when: datetime) -> None:
         ImportRow.status == "uploading", ImportRow.created_at < when - UPLOAD_TTL - timedelta(hours=1)
     )
     for row in db.scalars(query):
-        upload_path(settings, row.id).unlink(missing_ok=True)
+        remove_upload(settings, row.id)
         db.delete(row)
 
 
@@ -326,17 +379,19 @@ def list_exports(db: DbSession, user: CurrentUser, settings: AppSettings) -> lis
     response_class=FileResponse,
     responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}},
 )
-def download_export(
-    export_id: int, db: DbSession, settings: AppSettings, token: str = Query()
-) -> FileResponse:
+def download_export(export_id: int, db: DbSession, settings: AppSettings, token: str = Query()) -> Response:
+    """The ZIP itself, or a redirect to it in object storage."""
     grant = read_grant(token, _secret(settings), "download")
     if grant is None or grant.get("exp_id") != export_id:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This download link has expired")
     row = db.get(ExportRow, export_id)
     if row is None or row.status != "done" or not row.path or str(row.user_id) != grant["sub"]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Export not found")
+    name = f"zankup-export-{row.created_at.date().isoformat()}.zip"
+    remote, key = objects.bucket(settings), f"exports/{row.path}"
+    if remote is not None and remote.exists(key):
+        return RedirectResponse(remote.link(key, name, int(DOWNLOAD_TTL.total_seconds())))
     path = export_dir(settings) / row.path
     if not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Export not found")
-    day = row.created_at.date().isoformat()
-    return FileResponse(path, media_type="application/zip", filename=f"zankup-export-{day}.zip")
+    return FileResponse(path, media_type="application/zip", filename=name)
