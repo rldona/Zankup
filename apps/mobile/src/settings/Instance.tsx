@@ -5,6 +5,8 @@
  * phone's time and kept in UTC.
  */
 import {
+  aiStatusQuery,
+  coachSettingsQuery,
   formatBytes,
   instanceQuery,
   keysQuery,
@@ -49,6 +51,27 @@ function useInstance() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
       void queryClient.invalidateQueries({ queryKey: ['ai'] });
       void queryClient.invalidateQueries({ queryKey: ['wellness'] });
+    },
+  });
+  const get = (name: string) => query.data?.settings.find((s) => s.name === name);
+  return { data: query.data, get, save };
+}
+
+/** The Coach's settings, each person's own (OS-805); the admin's are the instance's. */
+function useCoachSettings() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const query = useQuery(coachSettingsQuery(api));
+  const save = useMutation({
+    mutationFn: async (changes: Changes) => {
+      const { data, error } = await api.PATCH('/api/ai/settings', { body: changes });
+      if (!data)
+        throw new Error(String((error as { detail?: unknown } | undefined)?.detail ?? t('common.error')));
+      return data;
+    },
+    onSuccess: (data: InstanceSettings) => {
+      queryClient.setQueryData(coachSettingsQuery(api).queryKey, data);
+      void queryClient.invalidateQueries({ queryKey: aiStatusQuery(api).queryKey });
     },
   });
   const get = (name: string) => query.data?.settings.find((s) => s.name === name);
@@ -138,7 +161,7 @@ export function useHasAnthropicKey(): boolean | null {
 
 /** Settings › Zankup Coach: the model (with its price), the monthly budget and Monday's hour. */
 export function CoachSettings() {
-  const { data, get, save } = useInstance();
+  const { data, get, save } = useCoachSettings();
   const model = get('ai_model');
   const budget = get('ai_monthly_budget_usd');
   const hour = get('weekly_report_hour_utc');

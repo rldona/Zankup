@@ -37,6 +37,7 @@ from zankup.db.models import (
     Source,
     User,
     UserKey,
+    UserSettings,
 )
 from zankup.health import crypto
 
@@ -67,6 +68,8 @@ SETTINGS: tuple[str, ...] = (
     "backup_s3_access_key_id",
     "google_health_enabled",
 )
+# Those everyone has their own of (OS-805): the admin's are the instance's, anyone else's go with them.
+COACH_SETTINGS: tuple[str, ...] = ("ai_model", "ai_monthly_budget_usd", "weekly_report_hour_utc")
 TTL_S = 15.0
 
 
@@ -158,6 +161,35 @@ def effective(settings: Settings, session: Session) -> Settings:
     return settings.model_copy(update=update) if update else settings
 
 
+def coach_settings(session: Session, user_id: int) -> dict[str, Any]:
+    """The Coach's settings of someone who is not the admin: their own, or the built-in defaults. Never
+    the instance's: the admin may have chosen a dearer model, and here it is this person who pays."""
+    row = session.get(UserSettings, user_id)
+    own = (row.coach if row else None) or {}
+    return {name: own.get(name, Settings.model_fields[name].default) for name in COACH_SETTINGS}
+
+
+def save_coach_settings(session: Session, user: User, changes: dict[str, Any]) -> None:
+    """Save this person's Coach settings (None goes back to the default). ValueError if one is wrong."""
+    from zankup.ai.client import PRICES
+
+    if unknown := next((name for name in changes if name not in COACH_SETTINGS), None):
+        raise ValueError(f"{unknown} is not one of the Coach's settings")
+    if user.is_admin:
+        save_settings(session, changes)
+        return
+    checked = {name: validate_setting(name, value) for name, value in changes.items() if value is not None}
+    if checked.get("ai_model", next(iter(PRICES))) not in PRICES:
+        raise ValueError("Unknown model")  # the budget could not tell what it costs
+    row = session.get(UserSettings, user.id)
+    if row is None:
+        row = UserSettings(user_id=user.id)
+        session.add(row)
+    kept = {name: value for name, value in (row.coach or {}).items() if name not in changes}
+    row.coach = {**kept, **checked} or None
+    session.flush()
+
+
 def for_user(settings: Settings, session: Session, user: User | None) -> Settings:
     """The effective settings as `user` may use them. The instance's service keys are the admin's own:
     Garmin's brings the admin's activities and Anthropic's spends their money. Anyone else works with the
@@ -169,6 +201,7 @@ def for_user(settings: Settings, session: Session, user: User | None) -> Setting
     update |= {"garmin_key_expires_on": None, "alert_email": None}
     if user is None:
         return settings.model_copy(update=update | {"google_health_enabled": False})
+    update |= coach_settings(session, user.id)
     keys = stored_for(session, settings, user)
     for name, saved in keys.items():
         update[KEY_FIELDS[name]] = SecretStr(saved.value)

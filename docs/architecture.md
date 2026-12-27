@@ -24,9 +24,9 @@ Visual map: [architecture.html](architecture.html) · Why this architecture: [fi
 
   | | Whose | Examples |
   |---|---|---|
-  | Data and preferences | Each user's | activities, health, goals, gear, privacy zones, language, notifications |
+  | Data and preferences | Each user's | activities, health, goals, gear, privacy zones, language, notifications, the Coach's model, monthly budget and report hour (`settings.coach`; the admin's are in `instance_settings`) |
   | Service keys | Each user's own: the admin's are the instance's (`instance_keys`, or the environment), everyone else's are in `user_keys` | Garmin Personal API, Anthropic, Resend for one's own alerts |
-  | The instance | The admin's | sync interval, the Coach's model and monthly budget per person, backups, Google Health switch, the sign-in Google client, Resend for account e-mails |
+  | The instance | The admin's | sync interval, backups, Google Health switch, the sign-in Google client, Resend for account e-mails |
 
 - **The admin** (`users.is_admin`, exactly one per instance) is the account created at `/setup`. Only they get `/api/instance` and the backups' key; anyone else gets a 403 and does not see those sections. `/api/keys` gives each person their own keys. Being the admin gives no access to other people's data through the API or the apps, though whoever runs the server can reach its database and backups, and the privacy policy has to say so (OS-812).
 - **The admin's keys never work for anyone else** (`instance_keys.for_user`, applied in the API, the scheduler and each job): Garmin's key would bring the admin's own activities into another account, and Anthropic's would spend the admin's money. Whoever has no key of their own has that service off. Google Health needs no key: each person connects their own Google account, once the admin offers it. A person's alerts go to their own address with their own Resend key.

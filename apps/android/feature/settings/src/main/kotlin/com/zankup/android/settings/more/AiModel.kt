@@ -50,7 +50,7 @@ constructor(
 
     suspend fun refresh() {
         service.refreshKeys()
-        service.refreshInstance()
+        service.refreshCoach()
         settings.refresh()
         status.refresh()
         tokens.refresh()
@@ -62,7 +62,7 @@ constructor(
 
     suspend fun deleteKey() = service.deleteKey(KeyStatus.Name.ANTHROPIC).also { status.refresh() }
 
-    suspend fun saveCoach(changes: Map<String, JsonElement>) = service.patchInstance(changes).also { status.refresh() }
+    suspend fun saveCoach(changes: Map<String, JsonElement>) = service.patchCoach(changes).also { status.refresh() }
 
     suspend fun saveAi(prefs: AiPreferences) =
         service.patchSettings(PreferencesUpdate(ai = prefs)).also { status.refresh() }

@@ -86,7 +86,7 @@ fun AiSection(onAssistants: () -> Unit, model: AiModel = hiltViewModel()) {
 
 @Composable
 private fun CoachCard(model: AiModel) {
-    val instance by model.service.instance.collectAsStateWithLifecycle()
+    val instance by model.service.coach.collectAsStateWithLifecycle()
     val data = instance.data ?: return
     val setting = { name: String -> data.settings.firstOrNull { it.name == name } }
     val aiModel = setting("ai_model") ?: return

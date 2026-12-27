@@ -2150,6 +2150,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/ai/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Coach Settings
+     * @description Your Coach's model, monthly budget and the hour of Monday's report (OS-805). The admin's are the
+     *     instance's.
+     */
+    get: operations['getCoachSettings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Coach Settings
+     * @description Change some of them; null goes back to the default. A wrong value answers 422.
+     */
+    patch: operations['updateCoachSettings'];
+    trace?: never;
+  };
   '/api/activities/{activity_id}/summary': {
     parameters: {
       query?: never;
@@ -9701,6 +9726,61 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AiStatus'];
+        };
+      };
+    };
+  };
+  getCoachSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InstanceOut'];
+        };
+      };
+    };
+  };
+  updateCoachSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InstanceOut'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
         };
       };
     };

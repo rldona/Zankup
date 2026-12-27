@@ -1,4 +1,12 @@
-import { instanceQuery, keysQuery, meQuery, queryKeys, type InstanceSettings } from '@zankup/core';
+import {
+  aiStatusQuery,
+  coachSettingsQuery,
+  instanceQuery,
+  keysQuery,
+  meQuery,
+  queryKeys,
+  type InstanceSettings,
+} from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
@@ -32,6 +40,26 @@ function useInstance() {
       queryClient.setQueryData(instanceQuery(api).queryKey, data);
       void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
       void queryClient.invalidateQueries({ queryKey: ['ai'] });
+    },
+  });
+  const get = (name: string) => query.data?.settings.find((s) => s.name === name);
+  return { data: query.data, get, save };
+}
+
+/** The Coach's settings, each person's own (OS-805); the admin's are the instance's. */
+function useCoachSettings() {
+  const queryClient = useQueryClient();
+  const query = useQuery(coachSettingsQuery(api));
+  const save = useMutation({
+    mutationFn: async (changes: Changes) => {
+      const { data, error } = await api.PATCH('/api/ai/settings', { body: changes });
+      if (!data)
+        throw new Error(String((error as { detail?: unknown } | undefined)?.detail ?? t('common.error')));
+      return data;
+    },
+    onSuccess: (data: InstanceSettings) => {
+      queryClient.setQueryData(coachSettingsQuery(api).queryKey, data);
+      void queryClient.invalidateQueries({ queryKey: aiStatusQuery(api).queryKey });
     },
   });
   const get = (name: string) => query.data?.settings.find((s) => s.name === name);
@@ -95,7 +123,7 @@ function Form({
 
 /** Zankup Coach: the model (with its price), the monthly budget and Monday's hour. */
 export function CoachSettings() {
-  const { data, get, save } = useInstance();
+  const { data, get, save } = useCoachSettings();
   const [changes, setChanges] = useState<Changes>({});
   // Without an Anthropic key the Coach is off: its model and budget mean nothing.
   const keys = useQuery(keysQuery(api));

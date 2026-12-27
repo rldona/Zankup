@@ -119,6 +119,9 @@ class UserSettings(Timestamps, Base):
     ai: Mapped[dict[str, bool] | None] = mapped_column(
         JSONB, comment="Which AI features are on (OS-708); missing keys use the defaults"
     )
+    coach: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB, comment="Their Coach's model, budget and hour (OS-805); missing keys use the defaults"
+    )
 
 
 class Device(Timestamps, Base):

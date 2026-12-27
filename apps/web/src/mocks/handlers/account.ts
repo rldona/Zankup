@@ -263,6 +263,14 @@ export function newAccount() {
 const notAdmin = () =>
   unsigned() ?? (db.user.is_admin ? undefined : fail(403, "Only the instance's admin can do this"));
 
+/** The Coach's settings, which each person has their own of (OS-805). */
+const COACH = ['ai_model', 'ai_monthly_budget_usd', 'weekly_report_hour_utc'];
+
+function coach(): Res<'/api/ai/settings', 'get'> {
+  const all = instance();
+  return { ...all, settings: all.settings.filter((s) => COACH.includes(s.name)) };
+}
+
 function instance(): Res<'/api/instance', 'get'> {
   const saved = state().instance;
   const settings: Setting[] = Object.entries(INSTANCE_DEFAULTS).map(([name, value]) =>
@@ -541,6 +549,20 @@ export const accountHandlers = [
     if (denied) return denied;
     state().keys.delete(name);
     return json('/api/keys/{name}', 'delete', keyStatus(name));
+  }),
+  route('get', '/api/ai/settings', () => unsigned() ?? json('/api/ai/settings', 'get', coach())),
+  route('patch', '/api/ai/settings', async ({ request }) => {
+    const denied = unsigned();
+    if (denied) return denied;
+    const changes = (await request.json()) as Record<string, unknown>;
+    const unknown = Object.keys(changes).find((name) => !COACH.includes(name));
+    if (unknown) return fail(422, `${unknown} is not one of the Coach's settings`);
+    const saved = state().instance;
+    for (const [name, value] of Object.entries(changes)) {
+      if (value === null) saved.delete(name);
+      else saved.set(name, value);
+    }
+    return json('/api/ai/settings', 'patch', coach());
   }),
   route('get', '/api/instance', () => notAdmin() ?? json('/api/instance', 'get', instance())),
   route(

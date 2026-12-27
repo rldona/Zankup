@@ -77,8 +77,8 @@ export default function SettingsSectionScreen() {
             <Muted>{t('keys.anthropicHelp')}</Muted>
             <ServiceKeyEditor name="anthropic" />
           </Card>
-          {/* The model and budget, the instance's: only with a key, as without one the Coach is off. */}
-          {admin && hasKey && (
+          {/* The model and budget only with a key: without one the Coach is off. */}
+          {hasKey && (
             <Card>
               <Heading first>{t('instance.coachTitle')}</Heading>
               <CoachSettings />
