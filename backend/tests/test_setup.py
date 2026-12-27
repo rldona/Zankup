@@ -182,7 +182,7 @@ def test_a_wrong_or_stale_totp_step_is_refused(ctx: Ctx, pwned: respx.Router) ->
 
 def test_activities_synced_before_sign_up_stay_with_the_account(ctx: Ctx, pwned: respx.Router) -> None:
     with ctx.sessions.begin() as db:
-        owner = User(email="owner@zankup.local")
+        owner = User(email="owner@zankup.local", is_admin=True)
         db.add(owner)
         db.flush()
         db.add(

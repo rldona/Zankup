@@ -29,7 +29,7 @@ import { registerPush, unregisterPush, type PushResult } from '../push';
 import { instanceUrl } from '../session';
 import { useTheme } from '../theme';
 import { Badge, Button, Card, Choice, Field, Heading, ListRow, Muted, SwitchRow } from '../ui';
-import { numberOrNull, useSaveSettings } from './save';
+import { numberOrNull, useIsAdmin, useSaveSettings } from './save';
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -405,8 +405,9 @@ export function ExportData() {
 export function Garmin() {
   const api = useApi();
   const sources = useQuery(sourcesQuery(api));
+  const admin = useIsAdmin();
   const garmin = sources.data?.find((s) => s.kind === 'garmin');
-  if (!garmin) return null;
+  if (!garmin || (!admin && !garmin.configured)) return null;
   return (
     <Card>
       <Heading>{t('settings.garmin')}</Heading>
@@ -422,7 +423,7 @@ export function Garmin() {
         {garmin.last_error ? ` ${t('settings.lastError', { error: garmin.last_error })}` : ''}
       </Muted>
       <SyncInterval />
-      <Muted>{t('keys.garminHelp')}</Muted>
+      {admin && <Muted>{t('keys.garminHelp')}</Muted>}
       <ServiceKeyEditor name="garmin" />
     </Card>
   );

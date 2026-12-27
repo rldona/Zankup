@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.zankup.android.api.endpoints.TransfersApi
 import com.zankup.android.api.model.ExportOut
+import com.zankup.android.api.model.InstanceOut
 import com.zankup.android.api.model.KeyStatus
 import com.zankup.android.data.Store
 import com.zankup.android.designsystem.components.ListRow
@@ -100,7 +101,7 @@ internal fun DataSection(
             )
         )
         ExportCard(model)
-        SettingsCard(stringResource(R.string.set_backup_title)) { BackupSettings() }
+        BackupCard()
     }
 }
 
@@ -156,11 +157,17 @@ private val S3_FIELDS =
         "backup_s3_access_key_id" to R.string.set_s3_access_key_id
     )
 
-/** Backup time, retention in days, destination (S3) and its secret key. */
+/** Backups, for the instance's admin: nobody else gets its settings (OS-802), so they see no card. */
 @Composable
-private fun BackupSettings(model: InstanceModel = hiltViewModel()) {
+private fun BackupCard(model: InstanceModel = hiltViewModel()) {
     val state by model.instance.state.collectAsStateWithLifecycle(initialValue = null)
     val instance = state?.data ?: return
+    SettingsCard(stringResource(R.string.set_backup_title)) { BackupSettings(instance, model) }
+}
+
+/** Backup time, retention in days, destination (S3) and its secret key. */
+@Composable
+private fun BackupSettings(instance: InstanceOut, model: InstanceModel) {
     val hour = instance.setting("backup_hour_utc") ?: return
     val keep = instance.setting("backup_keep_days") ?: return
     val scope = rememberCoroutineScope()

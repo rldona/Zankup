@@ -1,7 +1,7 @@
 """Database model (see docs/architecture.md, "Data model").
 
-Every user-owned table carries `user_id` and every query must filter by it, even though each instance
-has a single user: it keeps a hosted, multi-user version possible without a data migration.
+Every user-owned table carries `user_id` and every query must filter by it: several people share an
+instance (phase 8) and none of them may see another's data.
 Enumerated values are plain text with CHECK constraints, which are simpler to evolve than Postgres enums.
 """
 
@@ -51,14 +51,21 @@ def _user_fk() -> Mapped[int]:
 
 
 class User(Timestamps, Base):
-    """The owner of the instance. Sign-in methods arrive with authentication (OS-110)."""
+    """A person with an account. One of them, the admin, owns the instance (OS-802)."""
 
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("sex IN ('female', 'male', 'other')", name="sex"),)
+    __table_args__ = (
+        CheckConstraint("sex IN ('female', 'male', 'other')", name="sex"),
+        # The instance's service keys are the admin's own, so there is exactly one.
+        Index("uq_users_one_admin", "is_admin", unique=True, postgresql_where=text("is_admin")),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True)
     display_name: Mapped[str | None] = mapped_column(String(120))
+    is_admin: Mapped[bool] = mapped_column(
+        server_default="false", comment="The instance's owner: its settings and service keys are theirs"
+    )
     password_hash: Mapped[str | None] = mapped_column(String(255), comment="Argon2id")
     totp_secret_enc: Mapped[str | None] = mapped_column(
         Text, comment="Encrypted with a key derived from JWT_SECRET"

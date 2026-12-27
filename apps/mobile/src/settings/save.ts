@@ -1,5 +1,5 @@
-import { settingsQuery, type Preferences } from '@zankup/core';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { meQuery, settingsQuery, type Preferences } from '@zankup/core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApi } from '../auth';
 
@@ -18,6 +18,11 @@ type Changes = Partial<
     | 'ai'
   >
 >;
+
+/** Whether this is the instance's admin (OS-802): only they get its settings and service keys. */
+export function useIsAdmin(): boolean {
+  return useQuery(meQuery(useApi())).data?.is_admin === true;
+}
 
 /** Saves some preferences and keeps the cached copy in step, so every screen sees them at once. */
 export function useSaveSettings() {

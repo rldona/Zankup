@@ -2654,7 +2654,7 @@ export interface components {
     AiStatus: {
       /**
        * Available
-       * @description This server has an Anthropic key
+       * @description There is an Anthropic key this user can use
        */
       available: boolean;
       /**
@@ -3410,7 +3410,7 @@ export interface components {
       source: 'garmin' | 'google_health' | 'health_connect';
       /**
        * Available
-       * @description Configured on this instance (Garmin key, Google client…)
+       * @description This user can use it here (Garmin key, Google client…)
        */
       available: boolean;
       /** Connected */
@@ -3592,6 +3592,12 @@ export interface components {
       email: string;
       /** Display Name */
       display_name: string | null;
+      /**
+       * Is Admin
+       * @description Owns the instance: its settings and keys are theirs
+       * @default false
+       */
+      is_admin: boolean;
       /** Totp Enabled */
       totp_enabled: boolean;
       /**

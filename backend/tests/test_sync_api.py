@@ -52,7 +52,7 @@ def ctx(database: str, tmp_path: Path) -> Iterator[Ctx]:
 
     token, digest = new_token()
     with sessions.begin() as db:
-        user = User(email="runner@example.com")
+        user = User(email="runner@example.com", is_admin=True)
         db.add(user)
         db.flush()
         user_id = user.id

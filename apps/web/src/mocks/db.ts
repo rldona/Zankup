@@ -180,6 +180,7 @@ const USER: Me = {
   id: 1,
   email: 'demo@zankup.test',
   display_name: 'Demo Athlete',
+  is_admin: true,
   totp_enabled: true,
   google_linked: false,
   avatar_url: null,

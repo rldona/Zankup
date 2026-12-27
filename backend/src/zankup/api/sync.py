@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from zankup.api.routing import protected_router
-from zankup.auth.deps import AppSettings, CurrentUser, DbSession
+from zankup.auth.deps import CurrentUser, DbSession, OwnSettings
 from zankup.db.models import Job, SyncRun
 from zankup.jobs.queue import enqueue
 
@@ -91,7 +91,7 @@ def _status(run: SyncRun, pending: int) -> SyncStatus:
 def start_sync(
     db: DbSession,
     user: CurrentUser,
-    settings: AppSettings,
+    settings: OwnSettings,
     response: Response,
     body: SyncRequest | None = None,
 ) -> SyncStatus:

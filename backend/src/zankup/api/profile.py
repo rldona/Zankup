@@ -12,7 +12,7 @@ from sqlalchemy import extract, func, select
 
 from zankup import weight
 from zankup.api.routing import protected_router
-from zankup.auth.deps import AppSettings, CurrentUser, DbSession
+from zankup.auth.deps import CurrentUser, DbSession, OwnSettings
 from zankup.db.models import Activity, BestEffort, Source, SyncRun, WeightEntry
 
 router = protected_router(prefix="/api", tags=["profile"])
@@ -139,7 +139,7 @@ class SourceStatus(BaseModel):
 
 
 @router.get("/sources", operation_id="listSources")
-def list_sources(db: DbSession, user: CurrentUser, settings: AppSettings) -> list[SourceStatus]:
+def list_sources(db: DbSession, user: CurrentUser, settings: OwnSettings) -> list[SourceStatus]:
     """Data sources and their state, for Settings and the profile's Account tab."""
     source = db.scalar(select(Source).where(Source.user_id == user.id, Source.kind == "garmin"))
     last = db.scalar(

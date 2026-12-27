@@ -54,6 +54,7 @@ class Me(BaseModel):
     id: int
     email: str
     display_name: str | None
+    is_admin: bool = Field(default=False, description="Owns the instance: its settings and keys are theirs")
     totp_enabled: bool
     google_linked: bool = False
     avatar_url: str | None = Field(default=None, description="The linked Google account's photo")
@@ -128,6 +129,7 @@ def _me(user: User) -> Me:
         id=user.id,
         email=user.email,
         display_name=user.display_name,
+        is_admin=user.is_admin,
         totp_enabled=user.totp_enabled_at is not None,
         google_linked=user.google_sub is not None,
         avatar_url=user.avatar_url,

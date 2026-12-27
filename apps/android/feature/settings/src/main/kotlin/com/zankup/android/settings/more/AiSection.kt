@@ -69,12 +69,14 @@ fun AiSection(onAssistants: () -> Unit, model: AiModel = hiltViewModel()) {
     val anthropic = keys.data?.firstOrNull { it.name == KeyStatus.Name.ANTHROPIC }
     // The same gap between cards as every screen's.
     Column(verticalArrangement = Arrangement.spacedBy(ZankupTheme.spacing.s)) {
-        MoreCard(stringResource(R.string.setm_keys_anthropic)) {
-            Note(stringResource(R.string.setm_keys_anthropicHelp))
-            when {
-                anthropic != null -> KeyEditor(anthropic, model::saveKey) { model.deleteKey() }
-                keys.failure != null -> Note(failureText(keys.failure))
-                else -> Skeleton(Modifier.fillMaxWidth(), height = 56.dp)
+        if (!MoreLogic.adminOnly(keys.failure)) {
+            MoreCard(stringResource(R.string.setm_keys_anthropic)) {
+                Note(stringResource(R.string.setm_keys_anthropicHelp))
+                when {
+                    anthropic != null -> KeyEditor(anthropic, model::saveKey) { model.deleteKey() }
+                    keys.failure != null -> Note(failureText(keys.failure))
+                    else -> Skeleton(Modifier.fillMaxWidth(), height = 56.dp)
+                }
             }
         }
         // The model and budget only with a key: without one the Coach is off.

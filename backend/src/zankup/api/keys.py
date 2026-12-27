@@ -4,6 +4,8 @@ Personal API key, Anthropic's, Resend's, the backups' S3 secret) and settings (/
 GET says, for each, whether it is set, where from (`app` or `env`), its last four characters and, for
 Garmin, when it expires. PUT tries the key against its service and saves it encrypted; DELETE removes
 the saved one (the environment's, if any, takes over again). A key is never sent back.
+
+All of it is the admin's alone (OS-802): anyone else gets a 403.
 """
 
 from __future__ import annotations
@@ -16,12 +18,12 @@ from fastapi import Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from zankup import instance_keys
-from zankup.api.routing import protected_router
+from zankup.api.routing import admin_router
 from zankup.auth.deps import CurrentUser, DbSession
 from zankup.core.config import Settings, get_settings
 
-router = protected_router(prefix="/api/keys", tags=["keys"])
-instance_router = protected_router(prefix="/api/instance", tags=["keys"])
+router = admin_router(prefix="/api/keys", tags=["keys"])
+instance_router = admin_router(prefix="/api/instance", tags=["keys"])
 
 KeyName = Literal["garmin", "anthropic", "resend", "backup_s3"]
 # The environment's settings, not the effective ones: this is where the two are told apart.

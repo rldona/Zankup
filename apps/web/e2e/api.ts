@@ -105,6 +105,7 @@ const ME = {
   id: 1,
   email: 'runner@example.com',
   display_name: 'Runner',
+  is_admin: true,
   totp_enabled: true,
   google_linked: false,
 };

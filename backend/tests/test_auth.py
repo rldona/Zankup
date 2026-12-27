@@ -44,7 +44,7 @@ def ctx(
     app.dependency_overrides[get_engine] = lambda: engine
     secret = pyotp.random_base32()
     with sessions.begin() as db:
-        user = User(email="runner@example.com")
+        user = User(email="runner@example.com", is_admin=True)
         db.add(user)
         db.flush()
         set_password(db, user, PASSWORD)
