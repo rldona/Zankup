@@ -23,7 +23,7 @@ from zankup import instance_keys, objects, usage
 from zankup.api.routing import admin_router, protected_router
 from zankup.auth.deps import CurrentUser, DbSession
 from zankup.core.config import Settings, get_settings
-from zankup.db.models import USER_KEYS, User
+from zankup.db.models import USER_KEYS, User, UserSettings
 
 router = protected_router(prefix="/api/keys", tags=["keys"])
 instance_router = admin_router(prefix="/api/instance", tags=["keys"])
@@ -132,9 +132,30 @@ class InstanceOut(BaseModel):
     models: list[ModelOut] = Field(description="The AI models the budget knows the price of")
 
 
-def _instance(db: DbSession, base: Settings) -> InstanceOut:
+def _models() -> list[ModelOut]:
     from zankup.ai.client import PRICES
 
+    return [ModelOut(id=m, input_usd=i, output_usd=o) for m, (i, o) in PRICES.items()]
+
+
+def coach_out(db: DbSession, base: Settings, user: User) -> InstanceOut:
+    """The Coach's settings this person can change (OS-805): the instance's for the admin."""
+    if user.is_admin:
+        everything = _instance(db, base)
+        own = [s for s in everything.settings if s.name in instance_keys.COACH_SETTINGS]
+        return InstanceOut(settings=own, models=everything.models)
+    row = db.get(UserSettings, user.id)
+    saved = (row.coach if row else None) or {}
+    return InstanceOut(
+        settings=[
+            SettingOut(name=name, value=value, source="app" if name in saved else "default")
+            for name, value in instance_keys.coach_settings(db, user.id).items()
+        ],
+        models=_models(),
+    )
+
+
+def _instance(db: DbSession, base: Settings) -> InstanceOut:
     saved = instance_keys.saved_settings(db)
     current = instance_keys.effective(base, db)
     out = []
@@ -146,8 +167,7 @@ def _instance(db: DbSession, base: Settings) -> InstanceOut:
         out.append(
             SettingOut(name=name, value=str(value) if isinstance(value, Path) else value, source=source)
         )
-    models = [ModelOut(id=m, input_usd=i, output_usd=o) for m, (i, o) in PRICES.items()]
-    return InstanceOut(settings=out, models=models)
+    return InstanceOut(settings=out, models=_models())
 
 
 @instance_router.get("", operation_id="getInstance")

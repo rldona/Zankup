@@ -683,6 +683,15 @@ export function aiStatusQuery(api: ApiClient) {
   };
 }
 
+/** The Coach's model, monthly budget and Monday's hour: each person's own (OS-805). */
+export function coachSettingsQuery(api: ApiClient) {
+  return {
+    queryKey: ['ai', 'settings'] as const,
+    queryFn: async ({ signal }: { signal?: AbortSignal }) =>
+      unwrap(await api.GET('/api/ai/settings', { signal })),
+  };
+}
+
 /** The model's summary of an activity (OS-703), or null while there is none. */
 export function activitySummaryQuery(api: ApiClient, activityId: number) {
   return {

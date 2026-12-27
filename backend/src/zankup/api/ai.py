@@ -2,8 +2,8 @@
 OS-708), the summary of an activity (OS-703), the weekly reports (OS-704), the Coach (OS-705) and
 the personal tokens of the MCP server (OS-709).
 
-Everything here answers 409 when this instance has no Anthropic key or the user turned the
-assistant off, so clients hide the features by `GET /api/ai/status` first.
+Everything here answers 409 when the user has no Anthropic key of their own or turned the assistant
+off, so clients hide the features by `GET /api/ai/status` first.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from zankup import instance_keys
 from zankup.ai import ai_preferences
 from zankup.ai.client import BUDGET_WARNING, Llm, LlmBudgetExceeded, LlmError, build_llm
 from zankup.ai.coach import CoachRequest, answer, ndjson
@@ -25,6 +26,7 @@ from zankup.ai.report import FIELDS as REPORT_FIELDS
 from zankup.ai.report import REPORT_VERSION, generate_report
 from zankup.ai.summary import generate_summary, settings_of
 from zankup.ai.weekly import generate_weekly_now, last_week_start
+from zankup.api.keys import BaseSettings, InstanceOut, coach_out
 from zankup.api.routing import protected_router
 from zankup.auth.deps import AppSettings, CurrentUser, DbSession, OwnSettings
 from zankup.auth.security import new_token, token_hash
@@ -37,7 +39,7 @@ router = protected_router(prefix="/api", tags=["ai"])
 TOKEN_PREFIX = "zk_"
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=64)  # one per person using it
 def _llm(key: str, model: str, budget: float) -> Llm | None:
     settings = Settings(_env_file=None, anthropic_api_key=key, ai_model=model, ai_monthly_budget_usd=budget)
     return build_llm(settings)
@@ -57,7 +59,7 @@ MaybeLlm = Annotated[Llm | None, Depends(get_llm)]
 
 def _require(llm: Llm | None, db: Session, user: User, feature: str | None = None) -> Llm:
     if llm is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "AI is not set up on this server")
+        raise HTTPException(status.HTTP_409_CONFLICT, "There is no Anthropic key for this account")
     prefs = ai_preferences(db, user.id)
     if not prefs["enabled"] or (feature is not None and not prefs.get(feature, False)):
         raise HTTPException(status.HTTP_409_CONFLICT, "AI is turned off in Settings")
@@ -121,6 +123,26 @@ def ai_status(db: DbSession, user: CurrentUser, llm: MaybeLlm) -> AiStatus:
         sends=SENDS,
         never_sends=NEVER_SENDS,
     )
+
+
+@router.get("/ai/settings", operation_id="getCoachSettings")
+def get_coach_settings(db: DbSession, user: CurrentUser, base: BaseSettings) -> InstanceOut:
+    """Your Coach's model, monthly budget and the hour of Monday's report (OS-805). The admin's are the
+    instance's."""
+    return coach_out(db, base, user)
+
+
+@router.patch("/ai/settings", operation_id="updateCoachSettings")
+def update_coach_settings(
+    changes: dict[str, Any], db: DbSession, user: CurrentUser, base: BaseSettings
+) -> InstanceOut:
+    """Change some of them; null goes back to the default. A wrong value answers 422."""
+    try:
+        instance_keys.save_coach_settings(db, user, changes)
+    except ValueError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
+    db.commit()
+    return coach_out(db, base, user)
 
 
 # --- activity summary (OS-703) ------------------------------------------------------------------------

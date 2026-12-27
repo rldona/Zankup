@@ -1,5 +1,6 @@
 package com.zankup.android.settings.more
 
+import com.zankup.android.api.endpoints.AiApi
 import com.zankup.android.api.endpoints.KeysApi
 import com.zankup.android.api.endpoints.SettingsApi
 import com.zankup.android.api.model.InstanceOut
@@ -46,12 +47,17 @@ constructor(
     val keys: StateFlow<Loadable<List<KeyStatus>>> = keysState.asStateFlow()
     val instance: StateFlow<Loadable<InstanceOut>> = instanceState.asStateFlow()
 
+    /** The Coach's model, budget and hour: each person's own (OS-805); the admin's are the instance's. */
+    private val coachState = MutableStateFlow(Loadable<InstanceOut>())
+    val coach: StateFlow<Loadable<InstanceOut>> = coachState.asStateFlow()
+
     init {
         scope.launch {
             source.signedOut.collect { out ->
                 if (out) {
                     keysState.value = Loadable()
                     instanceState.value = Loadable()
+                    coachState.value = Loadable()
                 }
             }
         }
@@ -77,6 +83,25 @@ constructor(
             is ApiResult.Ok -> Loadable(result.value)
             is ApiResult.Failure -> instanceState.value.copy(refreshing = false, failure = result)
         }
+    }
+
+    suspend fun refreshCoach() {
+        val api = source.api ?: return
+        coachState.update { it.copy(refreshing = true) }
+        val result = call { api.service<AiApi>().getCoachSettings() }
+        reachability.note(result)
+        coachState.value = when (result) {
+            is ApiResult.Ok -> Loadable(result.value)
+            is ApiResult.Failure -> coachState.value.copy(refreshing = false, failure = result)
+        }
+    }
+
+    /** `PATCH /api/ai/settings` with only the fields changed; the answer replaces what was shown. */
+    suspend fun patchCoach(changes: Map<String, JsonElement>): ApiResult<InstanceOut> {
+        val api = source.api ?: return ApiResult.SignedOut
+        val result = call { api.service<AiApi>().updateCoachSettings(changes) }
+        if (result is ApiResult.Ok) coachState.value = Loadable(result.value)
+        return result
     }
 
     fun setting(name: String): SettingOut? = instanceState.value.data?.settings?.firstOrNull { it.name == name }

@@ -255,6 +255,6 @@ so the limit is that many times looser.
 | `FCM_SERVICE_ACCOUNT` | Notifications in the Android app: the Firebase service account key (the whole JSON). |
 | `VAPID_PRIVATE_KEY` | Push notifications. Optional: without it a key is generated once and kept in `DATA_DIR` (or the bucket). |
 | `ANTHROPIC_API_KEY` | AI features (phase 7): the summary of each activity, Monday's report and the Coach. Without it they stay hidden. |
-| `AI_MODEL`, `AI_MONTHLY_BUDGET_USD`, `WEEKLY_REPORT_HOUR_UTC` | The model (default `claude-haiku-5-5`), the monthly spending cap (default 5 USD; AI features pause when it is reached) and the hour (UTC) Monday's report is queued. |
+| `AI_MODEL`, `AI_MONTHLY_BUDGET_USD`, `WEEKLY_REPORT_HOUR_UTC` | The model (default `claude-haiku-5-5`), the monthly spending cap (default 5 USD; AI features pause when it is reached) and the hour (UTC) Monday's report is queued. These are the admin's: anyone else sets their own in Settings, starting from the defaults. |
 | `POSTGRES_PASSWORD`, `ZANKUP_SITE` | Only for `deploy/compose.yaml`. |
 | `RAILWAY_API_TOKEN`, `VERCEL_TOKEN` | Only for scripting the cloud setup; never needed by the app. |

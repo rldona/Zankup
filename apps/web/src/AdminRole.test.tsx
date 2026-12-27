@@ -103,11 +103,26 @@ describe("a new user's own keys (OS-803)", () => {
     expect(paths).not.toContain('/api/instance');
   });
 
-  it('offers their own Anthropic key, without the instance model and budget', async () => {
+  it('offers their own Anthropic key, and their own model and budget with it (OS-805)', async () => {
     db.user.is_admin = false;
     const paths = record();
+    const user = userEvent.setup();
     renderAt('/settings/ai');
-    expect(await screen.findByLabelText('Paste the key')).toBeInTheDocument();
+    const key = within((await screen.findByLabelText('Paste the key')).closest('form') as HTMLElement);
+    if (key.queryByRole('button', { name: 'Remove' }))
+      await user.click(key.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(screen.queryByLabelText('Monthly budget (USD)')).not.toBeInTheDocument());
+
+    await user.type(await screen.findByLabelText('Paste the key'), 'sk-ant-my-own-5432');
+    await user.click(key.getByRole('button', { name: 'Save' }));
+    const budget = await screen.findByLabelText('Monthly budget (USD)');
+    await user.clear(budget);
+    await user.type(budget, '12');
+    const form = within(budget.closest('form') as HTMLElement);
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(form.getByRole('button', { name: 'Save' })).toBeDisabled());
+    expect(budget).toHaveValue(12);
+    expect(paths).toContain('/api/ai/settings');
     expect(paths).not.toContain('/api/instance');
   });
 });
