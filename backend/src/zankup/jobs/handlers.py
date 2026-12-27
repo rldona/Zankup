@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy.orm import Session, sessionmaker
 
 from zankup import objects
-from zankup.alerts import Sender, lazy_email_sender
+from zankup.alerts import Sender, email_handler, lazy_email_sender
 from zankup.core.config import Settings
 from zankup.db.models import ImportRow, Job
 from zankup.ingest import ingest_file
@@ -232,6 +232,7 @@ def default_handlers(
         from zankup.notify import push_handler
 
         handlers["push"] = push_handler(settings)
+        handlers["email"] = email_handler(settings)
     if settings is not None and sessions is not None:
         handlers["import_upload"] = import_upload(sessions, store, settings)
         handlers["export"] = export(sessions, store, settings)

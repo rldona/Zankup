@@ -104,12 +104,16 @@ class Scheduler:
         )
 
     def warn_garmin_key(self, session: Session, user_id: int, when: datetime, expires: date | None) -> None:
-        """A notification 14 days before the Garmin Personal API key expires (OS-403), once per key."""
+        """A notification and an e-mail 14 days before the Garmin Personal API key expires (OS-403,
+        OS-806), once per key."""
         if expires is None or not timedelta(0) <= expires - when.date() <= GARMIN_KEY_WARNING:
             return
+        from zankup.alerts import queue_email
         from zankup.notify import notify
 
-        notify(session, user_id, "garmin_key", {"date": expires.isoformat()}, key=f"garmin_key:{expires}")
+        data, key = {"date": expires.isoformat()}, f"garmin_key:{expires}"
+        notify(session, user_id, "garmin_key", data, key=key)
+        queue_email(session, user_id, "garmin_key", data, key=key)
 
     def queue_health(self, session: Session, user_id: int, when: datetime, plan: Plan) -> list[str]:
         """This hour's health syncs, for the sources that are connected and due."""

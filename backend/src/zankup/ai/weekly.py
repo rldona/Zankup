@@ -1,7 +1,7 @@
 """Monday's report on the week that ended (OS-704): volume, load, fitness and form, sleep and one
 recommendation, in the user's language. It is not urgent, so it goes through the Batch API at half
 price: the `ai_weekly` job submits the request and `ai_weekly_poll` collects the answer, stores it and
-sends the notification. The report can also be generated on demand from the Coach page.
+sends the notification and the e-mail. The report can also be generated on demand from the Coach page.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from zankup.ai import ai_wants
 from zankup.ai.client import Llm, LlmError, Usage, text_of
 from zankup.ai.context import weekly_context
 from zankup.ai.summary import LANGUAGES, settings_of
+from zankup.alerts import queue_email
 from zankup.db.models import Job, WeeklyReport
 from zankup.jobs.queue import enqueue
 
@@ -215,6 +216,14 @@ def weekly_poll_handler(llm: Llm):  # type: ignore[no-untyped-def]
                     report.finished_at = datetime.now(UTC)
                     return
                 _store(session, report, data)
+                # Only Monday's: whoever asks for it from the Coach page is already reading it.
+                queue_email(
+                    session,
+                    job.user_id,
+                    "weekly",
+                    {"report_id": report.id},
+                    key=f"weekly:{report.week_start}",
+                )
             else:
                 report.status, report.error = "failed", f"batch result {result.result.type}"
                 report.finished_at = datetime.now(UTC)

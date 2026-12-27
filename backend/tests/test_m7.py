@@ -624,6 +624,9 @@ def test_the_weekly_report_goes_through_the_batch_api(
             and push.payload["kind"] == "weekly"
             and push.payload["data"]["headline"] == "Semana sólida"
         )
+        email = db.scalar(select(Job).where(Job.kind == "email"))
+        assert email is not None
+        assert email.payload == {"kind": "weekly", "data": {"report_id": report_id}}
     assert message("weekly", {"headline": "Semana sólida"}, "es") == {
         "title": "Tu informe semanal",
         "body": "Semana sólida",
