@@ -1,9 +1,11 @@
 package com.zankup.android.you
 
+import com.zankup.android.domain.Sport
 import com.zankup.android.domain.Units
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -92,7 +94,9 @@ data class ProfileForm(
     /** "", "female", "male" or "other". */
     val sex: String = "",
     val weight: String = "",
-    val height: String = ""
+    val height: String = "",
+    /** The sports they do, by key; null while untouched, and then not sent. */
+    val sports: Set<String>? = null
 )
 
 /** What the form gives: the body of `PATCH /api/auth/me`, or what is wrong with it. */
@@ -131,6 +135,9 @@ fun checkProfile(form: ProfileForm, units: Units): ProfileCheck {
     fields["sex"] = form.sex.takeIf { it in SEXES }?.let(::JsonPrimitive) ?: JsonNull
     fields["weight_kg"] = weight?.let { JsonPrimitive((weightToKg(it, units) * 100).roundToInt() / 100.0) } ?: JsonNull
     fields["height_cm"] = height?.let { JsonPrimitive(heightToCm(it, units)) } ?: JsonNull
+    form.sports?.let { picked ->
+        fields["sports"] = JsonArray(Sport.entries.filter { it.key in picked }.map { JsonPrimitive(it.key) })
+    }
     return ProfileCheck.Ok(JsonObject(fields))
 }
 

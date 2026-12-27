@@ -11,16 +11,12 @@ import { useLocation, useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
+import { GOOGLE_RESULTS } from '../health/google';
 import { sourceName } from '../health/names';
 import { Select } from '../Select';
 import { CardTitle } from '../ui';
 
 const METRICS: HealthMetric[] = ['sleep', 'hrv', 'resting_hr', 'spo2', 'respiration', 'steps'];
-const RESULTS: Record<string, { text: MessageKey; ok: boolean }> = {
-  connected: { text: 'health.google.connected', ok: true },
-  cancelled: { text: 'health.google.cancelled', ok: false },
-  error: { text: 'health.google.error', ok: false },
-};
 
 /** What to say about a source that has sent nothing yet. */
 function hint(s: HealthSettings['sources'][number]) {
@@ -70,7 +66,7 @@ export function HealthSources() {
     if (loaded && hash === '#health') document.getElementById('health')?.scrollIntoView();
   }, [loaded, hash]);
   if (!settings.data) return null;
-  const result = RESULTS[params.get('health') ?? ''];
+  const result = GOOGLE_RESULTS[params.get('health') ?? ''];
   // Sources worth preferring: those that sent something, or are connected now.
   const usable = settings.data.sources.filter((s) => s.connected || s.nights + s.days > 0);
 

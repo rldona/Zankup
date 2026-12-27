@@ -92,4 +92,12 @@ class YouLogicTest {
         assertEquals("bad", errorDetail("""{"detail":[{"msg":"bad"}]}"""))
         assertNull(errorDetail("oops"))
     }
+
+    @Test
+    fun `the sports go only when touched`() {
+        val untouched = checkProfile(ProfileForm(name = "Ana"), Units.METRIC) as ProfileCheck.Ok
+        assertEquals(false, "sports" in untouched.body)
+        val picked = checkProfile(ProfileForm(sports = setOf("swim", "run")), Units.METRIC) as ProfileCheck.Ok
+        assertEquals("[\"run\",\"swim\"]", picked.body["sports"].toString())
+    }
 }

@@ -27,7 +27,7 @@ const POLICY: Record<Locale, Policy> = {
       {
         title: 'What it keeps',
         items: [
-          'Your account: e-mail, name, sign-in details and the profile you fill in (such as birth date, weight and height).',
+          'Your account: e-mail, name, sign-in details and the profile you fill in (such as birth date, weight, height and the sports you do).',
           'Your activities, from Garmin, Google Health, a Strava export or the files you import: times, distance, heart rate, power, GPS route, photos and notes.',
           'Your health data, from Garmin, Google Health or Health Connect: sleep and its stages, resting heart rate, heart rate variability, blood oxygen, breathing rate and steps.',
           'The service keys you save (Garmin, Anthropic and Resend), used only for your own data.',
@@ -97,7 +97,7 @@ const POLICY: Record<Locale, Policy> = {
       {
         title: 'Qué guarda',
         items: [
-          'Tu cuenta: correo, nombre, datos de acceso y el perfil que rellenes (como fecha de nacimiento, peso y altura).',
+          'Tu cuenta: correo, nombre, datos de acceso y el perfil que rellenes (como fecha de nacimiento, peso, altura y los deportes que practicas).',
           'Tus actividades, de Garmin, Google Health, una exportación de Strava o los archivos que importes: tiempos, distancia, frecuencia cardiaca, potencia, ruta GPS, fotos y notas.',
           'Tus datos de salud, de Garmin, Google Health o Health Connect: sueño y sus fases, frecuencia cardiaca en reposo, variabilidad de la frecuencia cardiaca, oxígeno en sangre, frecuencia respiratoria y pasos.',
           'Las claves de servicios que guardes (Garmin, Anthropic y Resend), que solo se usan con tus propios datos.',

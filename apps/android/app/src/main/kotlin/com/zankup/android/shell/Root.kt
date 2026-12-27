@@ -44,7 +44,7 @@ import com.zankup.android.session.SessionState
 import com.zankup.android.signin.SignInScreen
 import kotlinx.coroutines.launch
 
-/** The gate: sign-in, the lock, or the app, as the session says. */
+/** The gate: sign-in, the lock, or the app (after the Welcome, for a new account), as the session says. */
 @Composable
 fun Root(
     session: Session,
@@ -78,7 +78,9 @@ fun Root(
             }
             SessionState.SignedOut -> SignInScreen()
             SessionState.Locked -> LockScreen(session)
-            is SessionState.SignedIn -> AppShell(current.api, session, reachability, settings, link, onLinkHandled)
+            is SessionState.SignedIn -> WelcomeGate {
+                AppShell(current.api, session, reachability, settings, link, onLinkHandled)
+            }
         }
     }
 }

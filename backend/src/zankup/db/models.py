@@ -84,6 +84,10 @@ class User(Timestamps, Base):
     sex: Mapped[str | None] = mapped_column(String(10))
     weight_kg: Mapped[float | None] = mapped_column(Float)
     height_cm: Mapped[int | None] = mapped_column(SmallInteger)
+    sports: Mapped[list[str] | None] = mapped_column(JSONB, comment="The sports they do, from the Welcome")
+    welcomed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), comment="When they finished the Welcome (OS-808); null shows it"
+    )
 
 
 class UserSettings(Timestamps, Base):

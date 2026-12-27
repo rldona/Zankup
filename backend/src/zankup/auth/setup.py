@@ -33,7 +33,7 @@ from zankup.admin import MIN_PASSWORD, AdminError, set_password
 from zankup.auth.deps import AppSettings, DbSession
 from zankup.auth.rate_limit import limiter
 from zankup.auth.recovery import new_recovery_codes
-from zankup.auth.routes import AppTokens, Me, _me, start_session
+from zankup.auth.routes import AppTokens, Me, me_of, start_session
 from zankup.auth.security import (
     create_setup_token,
     decrypt_secret,
@@ -267,4 +267,4 @@ def setup_totp(
     )
     if isinstance(session, Me):
         return SetupDone(me=session, recovery_codes=codes)
-    return SetupDone(me=_me(user), recovery_codes=codes, tokens=session)
+    return SetupDone(me=me_of(user), recovery_codes=codes, tokens=session)

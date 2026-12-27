@@ -1,4 +1,5 @@
 import {
+  ageOn,
   aiStatusQuery,
   formatHoursMinutes,
   formatters,
@@ -27,6 +28,7 @@ import { usePrefs } from '../prefs';
 import { deviceName } from '../signin/device';
 import { attestationJson, creationOptions, passkeysSupported } from '../signin/webauthn';
 import { SportIcon } from '../SportIcon';
+import { SportPicker } from '../SportPicker';
 import { CardTitle, Menu } from '../ui';
 import { MaterialIcon } from '../MaterialIcon';
 import { DESKTOP } from '../media';
@@ -348,13 +350,6 @@ function Summary({ me, summary }: { me: Me; summary?: ProfileSummary }) {
   );
 }
 
-/** Whole years from a date of birth ("YYYY-MM-DD") to a day. */
-function ageOn(birth: string, today: Date): number {
-  const [y = 0, m = 1, d = 1] = birth.split('-').map(Number);
-  const before = today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d);
-  return today.getFullYear() - y - (before ? 1 : 0);
-}
-
 function formatHoursMinutesOrClock(seconds: number): string {
   const s = Math.round(seconds);
   const h = Math.floor(s / 3600);
@@ -373,6 +368,7 @@ function EditProfile({ me, onDone }: { me: Me; onDone: () => void }) {
     weight_kg: me.weight_kg?.toString() ?? '',
     height_cm: me.height_cm?.toString() ?? '',
   });
+  const [sports, setSports] = useState<Sport[]>(me.sports ?? []);
   const save = useMutation({
     mutationFn: async () => {
       const { data, error } = await api.PATCH('/api/auth/me', {
@@ -383,6 +379,7 @@ function EditProfile({ me, onDone }: { me: Me; onDone: () => void }) {
           sex: (form.sex || null) as Me['sex'],
           weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
           height_cm: form.height_cm ? Number(form.height_cm) : null,
+          sports,
         },
       });
       if (!data) throw new Error(String((error as { detail?: unknown } | undefined)?.detail ?? ''));
@@ -437,6 +434,8 @@ function EditProfile({ me, onDone }: { me: Me; onDone: () => void }) {
           <input type="number" min={100} max={250} inputMode="numeric" {...field('height_cm')} />
         </label>
       </div>
+      <h3 id="profile-sports">{t('welcome.you.sports')}</h3>
+      <SportPicker labelledBy="profile-sports" value={sports} onChange={setSports} />
       {save.isError && (
         <p className="note" role="alert">
           {save.error.message || t('common.error')}

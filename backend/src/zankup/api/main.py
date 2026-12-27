@@ -33,6 +33,7 @@ from zankup.api.training import router as training_router
 from zankup.api.transfers import direct as transfers_direct
 from zankup.api.transfers import router as transfers_router
 from zankup.api.week import router as week_router
+from zankup.api.welcome import router as welcome_router
 from zankup.api.wellness import oauth as wellness_oauth
 from zankup.api.wellness import router as wellness_router
 from zankup.auth.dev import router as dev_router
@@ -119,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(signup_router)
     app.include_router(invitations_router)
     app.include_router(account_router)
+    app.include_router(welcome_router)
     app.include_router(library_router)  # before activities: PATCH /api/activities/{id}
     app.include_router(activities_router)
     app.include_router(sharing_router)

@@ -27,6 +27,7 @@ export function ServiceKeyForm({ name }: { name: ServiceKey['name'] }) {
     );
     void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
     void queryClient.invalidateQueries({ queryKey: ['ai'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.welcome });
   };
   const save = useMutation({
     mutationFn: async () => {

@@ -661,6 +661,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/welcome': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Welcome
+     * @description What the Welcome still needs.
+     */
+    get: operations['getWelcome'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/welcome/finish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Finish Welcome
+     * @description The Welcome is over. Answers 409 while something about the person is missing.
+     */
+    post: operations['finishWelcome'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/activities/{activity_id}': {
     parameters: {
       query?: never;
@@ -3891,6 +3931,17 @@ export interface components {
       weight_kg?: number | null;
       /** Height Cm */
       height_cm?: number | null;
+      /**
+       * Sports
+       * @description The sports they do
+       */
+      sports?: ('run' | 'ride' | 'strength' | 'walk' | 'row' | 'swim' | 'other')[];
+      /**
+       * Welcomed
+       * @description False until they finish the Welcome (OS-808)
+       * @default true
+       */
+      welcomed: boolean;
     };
     /** MetricComparison */
     MetricComparison: {
@@ -4442,6 +4493,8 @@ export interface components {
       weight_kg?: number | null;
       /** Height Cm */
       height_cm?: number | null;
+      /** Sports */
+      sports?: ('run' | 'ride' | 'strength' | 'walk' | 'row' | 'swim' | 'other')[] | null;
     };
     /** Providers */
     Providers: {
@@ -5698,6 +5751,34 @@ export interface components {
       /** Weight Kg */
       weight_kg: number;
     };
+    /** Welcome */
+    Welcome: {
+      /**
+       * Done
+       * @description They finished it: the app opens as usual
+       */
+      done: boolean;
+      /**
+       * Missing
+       * @description What is still needed about the person
+       */
+      missing: ('display_name' | 'birth_date' | 'weight_kg' | 'hr_max' | 'sports')[];
+      /**
+       * Activities
+       * @description At least one activity is here
+       */
+      activities: boolean;
+      /**
+       * Importing
+       * @description An import is waiting or running
+       */
+      importing: boolean;
+      /**
+       * Garmin
+       * @description Their Garmin key is set
+       */
+      garmin: boolean;
+    };
     /** YearLine */
     YearLine: {
       /** Year */
@@ -6838,6 +6919,46 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  getWelcome: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Welcome'];
+        };
+      };
+    };
+  };
+  finishWelcome: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Me'];
         };
       };
     };

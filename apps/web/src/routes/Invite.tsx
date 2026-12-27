@@ -103,15 +103,8 @@ export function Invite() {
         <h1>{t('setup.doneTitle')}</h1>
         <div className="sub">{t('setup.doneSub')}</div>
         <p>{t('invite.doneNext')}</p>
-        <button
-          type="button"
-          className="primary block"
-          onClick={() => void navigate('/settings/account', { replace: true })}
-        >
-          {t('invite.connect')}
-        </button>
-        <button type="button" className="block" onClick={() => void navigate('/', { replace: true })}>
-          {t('setup.goToApp')}
+        <button type="button" className="primary block" onClick={() => void navigate('/', { replace: true })}>
+          {t('setup.continue')}
         </button>
       </>
     );

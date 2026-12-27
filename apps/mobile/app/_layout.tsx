@@ -26,6 +26,7 @@ import { SignIn } from '../src/SignIn';
 import { keys, storage } from '../src/storage';
 import { palette, savedTheme, ThemeContext } from '../src/theme';
 import { Button, Muted } from '../src/ui';
+import { WelcomeGate } from '../src/WelcomeGate';
 import { refreshWidget } from '../src/widget/handler';
 
 void SplashScreen.preventAutoHideAsync();
@@ -126,51 +127,53 @@ export default function Root() {
               </View>
             ) : (
               <AuthContext.Provider value={auth}>
-                <Stack
-                  screenOptions={{
-                    headerStyle: { backgroundColor: c.page },
-                    headerTintColor: c.fg,
-                    contentStyle: { backgroundColor: c.page },
-                    headerShadowVisible: false,
-                  }}
-                >
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="activity/[id]" options={{ title: '' }} />
-                  <Stack.Screen name="settings/index" options={{ title: t('nav.settings') }} />
-                  <Stack.Screen name="settings/[section]" options={{ title: '' }} />
-                  <Stack.Screen name="stats" options={{ title: t('nav.stats') }} />
-                  <Stack.Screen name="estimates" options={{ title: t('stats.estimates') }} />
-                  <Stack.Screen name="fitness" options={{ title: t('progress.training') }} />
-                  <Stack.Screen name="training-log" options={{ title: t('progress.log') }} />
-                  <Stack.Screen name="progress-detail" options={{ title: t('nav.progress') }} />
-                  <Stack.Screen name="effort" options={{ title: t('progress.effort') }} />
-                  <Stack.Screen name="predictions" options={{ title: t('progress.predictions') }} />
-                  <Stack.Screen name="objectives" options={{ title: t('progress.goals') }} />
-                  <Stack.Screen name="objective-new" options={{ title: t('progress.newGoal') }} />
-                  <Stack.Screen name="zones" options={{ title: t('progress.zones') }} />
-                  <Stack.Screen name="skills" options={{ title: t('progress.skills') }} />
-                  <Stack.Screen name="bests" options={{ title: t('progress.bests') }} />
-                  <Stack.Screen name="assistants" options={{ title: t('assistants.title') }} />
-                  <Stack.Screen name="matches" options={{ title: t('detail.matching') }} />
-                  <Stack.Screen name="monthly" options={{ title: t('monthly.title') }} />
-                  <Stack.Screen name="years" options={{ title: t('stats.progress') }} />
-                  <Stack.Screen name="sources" options={{ title: t('sources.manageTitle') }} />
-                  <Stack.Screen name="app-icon" options={{ title: t('appIcon.title') }} />
-                  <Stack.Screen name="weight" options={{ title: t('weight.title') }} />
-                  <Stack.Screen name="analysis/[id]" options={{ title: t('detail.analysis') }} />
-                  <Stack.Screen name="sync" options={{ title: t('sync.title') }} />
-                  <Stack.Screen name="notifications" options={{ title: t('notifications.title') }} />
-                  <Stack.Screen name="coach" options={{ title: t('coach.title') }} />
-                  <Stack.Screen name="gear" options={{ title: t('gear.title') }} />
-                  <Stack.Screen name="import" options={{ title: t('import.title') }} />
-                  <Stack.Screen name="calendar" options={{ title: t('calendar.title') }} />
-                  <Stack.Screen name="heatmap" options={{ title: t('heatmap.title') }} />
-                  <Stack.Screen name="routes/index" options={{ title: t('routes.title') }} />
-                  <Stack.Screen name="routes/[id]" options={{ title: '' }} />
-                  <Stack.Screen name="segments/index" options={{ title: t('segments.title') }} />
-                  <Stack.Screen name="segments/[id]" options={{ title: '' }} />
-                  <Stack.Screen name="review/[period]" options={{ title: '' }} />
-                </Stack>
+                <WelcomeGate>
+                  <Stack
+                    screenOptions={{
+                      headerStyle: { backgroundColor: c.page },
+                      headerTintColor: c.fg,
+                      contentStyle: { backgroundColor: c.page },
+                      headerShadowVisible: false,
+                    }}
+                  >
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="activity/[id]" options={{ title: '' }} />
+                    <Stack.Screen name="settings/index" options={{ title: t('nav.settings') }} />
+                    <Stack.Screen name="settings/[section]" options={{ title: '' }} />
+                    <Stack.Screen name="stats" options={{ title: t('nav.stats') }} />
+                    <Stack.Screen name="estimates" options={{ title: t('stats.estimates') }} />
+                    <Stack.Screen name="fitness" options={{ title: t('progress.training') }} />
+                    <Stack.Screen name="training-log" options={{ title: t('progress.log') }} />
+                    <Stack.Screen name="progress-detail" options={{ title: t('nav.progress') }} />
+                    <Stack.Screen name="effort" options={{ title: t('progress.effort') }} />
+                    <Stack.Screen name="predictions" options={{ title: t('progress.predictions') }} />
+                    <Stack.Screen name="objectives" options={{ title: t('progress.goals') }} />
+                    <Stack.Screen name="objective-new" options={{ title: t('progress.newGoal') }} />
+                    <Stack.Screen name="zones" options={{ title: t('progress.zones') }} />
+                    <Stack.Screen name="skills" options={{ title: t('progress.skills') }} />
+                    <Stack.Screen name="bests" options={{ title: t('progress.bests') }} />
+                    <Stack.Screen name="assistants" options={{ title: t('assistants.title') }} />
+                    <Stack.Screen name="matches" options={{ title: t('detail.matching') }} />
+                    <Stack.Screen name="monthly" options={{ title: t('monthly.title') }} />
+                    <Stack.Screen name="years" options={{ title: t('stats.progress') }} />
+                    <Stack.Screen name="sources" options={{ title: t('sources.manageTitle') }} />
+                    <Stack.Screen name="app-icon" options={{ title: t('appIcon.title') }} />
+                    <Stack.Screen name="weight" options={{ title: t('weight.title') }} />
+                    <Stack.Screen name="analysis/[id]" options={{ title: t('detail.analysis') }} />
+                    <Stack.Screen name="sync" options={{ title: t('sync.title') }} />
+                    <Stack.Screen name="notifications" options={{ title: t('notifications.title') }} />
+                    <Stack.Screen name="coach" options={{ title: t('coach.title') }} />
+                    <Stack.Screen name="gear" options={{ title: t('gear.title') }} />
+                    <Stack.Screen name="import" options={{ title: t('import.title') }} />
+                    <Stack.Screen name="calendar" options={{ title: t('calendar.title') }} />
+                    <Stack.Screen name="heatmap" options={{ title: t('heatmap.title') }} />
+                    <Stack.Screen name="routes/index" options={{ title: t('routes.title') }} />
+                    <Stack.Screen name="routes/[id]" options={{ title: '' }} />
+                    <Stack.Screen name="segments/index" options={{ title: t('segments.title') }} />
+                    <Stack.Screen name="segments/[id]" options={{ title: '' }} />
+                    <Stack.Screen name="review/[period]" options={{ title: '' }} />
+                  </Stack>
+                </WelcomeGate>
                 <OfflineNotice />
               </AuthContext.Provider>
             )}

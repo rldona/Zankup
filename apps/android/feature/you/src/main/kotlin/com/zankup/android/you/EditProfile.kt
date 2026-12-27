@@ -2,6 +2,8 @@ package com.zankup.android.you
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -31,17 +33,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zankup.android.api.model.Me
 import com.zankup.android.designsystem.components.ChipPicker
+import com.zankup.android.designsystem.components.ZankupChip
 import com.zankup.android.designsystem.components.ZankupSheet
 import com.zankup.android.designsystem.theme.ZankupTheme
+import com.zankup.android.domain.Sport
 import com.zankup.android.domain.Units
 import com.zankup.android.network.ApiResult
 import com.zankup.android.ui.LocalFormats
+import com.zankup.android.ui.sportName
 import kotlinx.coroutines.launch
 
 /**
  * Editing who you are (OS-1160): name, location, date of birth (typed DD/MM/YYYY, sent YYYY-MM-DD),
- * sex, weight and height in the person's units. Save sends `PATCH /api/auth/me`; an empty field clears it.
+ * sex, weight and height in the person's units, and their sports. Save sends `PATCH /api/auth/me`; an empty field clears it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EditProfileSheet(me: Me, model: YouViewModel, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -139,6 +145,19 @@ internal fun EditProfileSheet(me: Me, model: YouViewModel, onDone: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
+            Text(stringResource(R.string.you_sports), style = MaterialTheme.typography.titleSmall)
+            val sports = form.sports ?: me.sports.orEmpty().map { it.value }.toSet()
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Sport.entries.forEach { sport ->
+                    val on = sport.key in sports
+                    ZankupChip(label = stringResource(sportName(sport)), selected = on, onClick = {
+                        form = form.copy(sports = if (on) sports - sport.key else sports + sport.key)
+                    })
+                }
+            }
             error?.let {
                 Text(
                     it,
