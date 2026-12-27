@@ -9836,7 +9836,8 @@
               "$ref": "#/components/schemas/HealthSourceStatus"
             },
             "type": "array",
-            "title": "Sources"
+            "title": "Sources",
+            "description": "Those this person can use or has data from (OS-807), Health Connect first"
           },
           "priority": {
             "additionalProperties": {

@@ -3679,7 +3679,10 @@ export interface components {
     };
     /** HealthSettings */
     HealthSettings: {
-      /** Sources */
+      /**
+       * Sources
+       * @description Those this person can use or has data from (OS-807), Health Connect first
+       */
       sources: components['schemas']['HealthSourceStatus'][];
       /**
        * Priority

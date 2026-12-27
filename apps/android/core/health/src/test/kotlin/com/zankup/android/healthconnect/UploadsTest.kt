@@ -12,6 +12,15 @@ class UploadsTest {
     private val madrid = ZoneId.of("Europe/Madrid")
     private fun at(s: String) = Instant.parse(s)
 
+    /** Android allows the app, not the person: an account that never asked is never sent this phone's health. */
+    @Test
+    fun readsByItselfOnlyAfterThisAccountAsked() {
+        val now = at("2026-12-27T10:00:00Z")
+        assertEquals(false, HealthConnect.dueByItself(null, now))
+        assertEquals(false, HealthConnect.dueByItself(at("2026-12-27T09:30:00Z"), now))
+        assertEquals(true, HealthConnect.dueByItself(at("2026-12-27T09:00:00Z"), now))
+    }
+
     @Test
     fun nightKeepsKnownStagesOnly() {
         val night =

@@ -7,7 +7,7 @@
     <string name="health_period_90">90 días</string>
     <string name="health_period_365">1 año</string>
     <string name="health_error">Algo ha fallado. Inténtalo de nuevo.</string>
-    <string name="health_none">Aún no hay datos de salud. Conecta Google Health, usa un Garmin que registre el sueño o lee Health Connect desde la app de Android.</string>
+    <string name="health_none">Aún no hay datos de salud. Lee Health Connect desde la app de Android o usa un Garmin que registre el sueño, con tu propia clave. En Ajustes › Salud están todas las fuentes que puedes usar.</string>
     <string name="health_connect">Conectar una fuente</string>
     <string name="health_night_of">Sueño del %1$s</string>
     <string name="health_today">Hoy, %1$s</string>

@@ -315,14 +315,17 @@ fun SourcesScreen(
                     )
                 ),
             stringResource(R.string.more_sources_services) to
-                listOf(
+                listOfNotNull(
+                    // Only for who can use it (OS-807).
                     SourceItem(
                         ZIcon.Health,
                         "Google Health",
                         stringResource(R.string.more_sources_google_note),
                         on(HealthSourceStatus.Source.GOOGLE_HEALTH),
                         onHealthSettings
-                    ),
+                    ).takeIf {
+                        health?.data?.sources.orEmpty().any { it.source == HealthSourceStatus.Source.GOOGLE_HEALTH }
+                    },
                     SourceItem(
                         ZIcon.HealthConnect,
                         "Health Connect",

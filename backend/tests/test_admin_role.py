@@ -19,7 +19,7 @@ from zankup import instance_keys
 from zankup.auth.deps import SESSION_COOKIE
 from zankup.auth.security import new_token
 from zankup.core.config import get_settings
-from zankup.db.models import Device, Job, Source, User
+from zankup.db.models import DailyHealth, Device, Job, Source, User
 from zankup.jobs import handlers
 from zankup.jobs.queue import enqueue
 from zankup.jobs.scheduler import Scheduler
@@ -119,6 +119,42 @@ def test_a_second_user_cannot_use_the_admins_keys_from_the_api(
     assert ctx.http.post("/api/sync").status_code == 202
     assert ctx.http.get("/api/ai/status").json()["available"] is True
     assert ctx.http.get("/api/wellness/google/start", follow_redirects=False).status_code == 303
+
+
+def test_each_person_sees_only_the_health_sources_they_can_use(
+    ctx: Ctx,  # noqa: F811
+    second: TestClient,
+) -> None:
+    def shown(client: TestClient) -> list[str]:
+        return [s["source"] for s in client.get("/api/wellness/settings").json()["sources"]]
+
+    everything = ["health_connect", "garmin", "google_health"]
+    assert shown(second) == everything  # the admin offers Google Health
+    ctx.http.patch("/api/instance", json={"google_health_enabled": False})
+    assert shown(second) == ["health_connect", "garmin"]
+    assert second.get("/api/wellness/google/start", follow_redirects=False).status_code == 404
+    assert shown(ctx.http) == everything  # they have the switch
+
+    # What it sent before can still be seen and deleted.
+    _, other = ids(ctx.sessions)
+    with ctx.sessions.begin() as db:
+        db.add(
+            DailyHealth(
+                user_id=other, day=date(2026, 11, 8), source="google_health", external_id="d1", steps=9000
+            )
+        )
+    assert shown(second) == everything
+    assert second.delete("/api/wellness/sources/google_health/data").status_code == 204
+    assert shown(second) == ["health_connect", "garmin"]
+
+    # Health Connect works for anyone, into their own account.
+    body = {"sleep": [], "days": [{"day": "2026-11-08", "steps": 7000}]}
+    assert second.post("/api/wellness/health-connect", json=body).status_code == 200
+    with ctx.sessions() as db:
+        rows = db.execute(
+            select(DailyHealth.user_id, DailyHealth.steps).where(DailyHealth.source == "health_connect")
+        )
+        assert [tuple(r) for r in rows] == [(other, 7000)]
 
 
 def test_jobs_never_run_for_someone_else_with_the_admins_keys(

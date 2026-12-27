@@ -88,13 +88,17 @@ export function SourcesPage() {
     [
       t('sources.services'),
       [
-        {
-          icon: 'favorite',
-          label: 'Google Health',
-          note: t('sources.googleNote'),
-          to: '/settings/health',
-          connected: on('google_health'),
-        },
+        ...(health.data?.sources.some((s) => s.source === 'google_health')
+          ? [
+              {
+                icon: 'favorite' as const,
+                label: 'Google Health',
+                note: t('sources.googleNote'),
+                to: '/settings/health',
+                connected: on('google_health'),
+              },
+            ]
+          : []),
         {
           icon: 'ecg_heart',
           label: 'Health Connect',

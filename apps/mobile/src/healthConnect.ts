@@ -6,6 +6,9 @@
  *
  * It runs when the person taps the button and, once permitted, each time the app opens (at most once
  * an hour). Nothing is written to Health Connect.
+ *
+ * Android gives the permission to the app, not to whoever is signed in: reading by itself needs that this
+ * account pressed the button first, and signing out forgets it (OS-807).
  */
 import type { ApiClient } from '@zankup/core';
 import {
@@ -77,6 +80,14 @@ async function all<T extends RecordType>(type: T, startTime: string, endTime: st
   return out;
 }
 
+let signedIn = 0;
+
+/** On signing out: the next account on this phone never gets this one's health by itself. */
+export async function forgetHealthConnect(): Promise<void> {
+  signedIn++;
+  await storage.removeItem(LAST);
+}
+
 export type ReadResult = { nights: number; days: number };
 
 /**
@@ -88,7 +99,8 @@ export async function readAndSend(api: ApiClient, force = false, since?: Date): 
   const allowed = await granted();
   if (allowed.size === 0) return null;
   const last = lastRead();
-  if (!force && last && Date.now() - new Date(last).getTime() < EVERY_MS) return null;
+  if (!force && (!last || Date.now() - new Date(last).getTime() < EVERY_MS)) return null;
+  const account = signedIn;
   const now = new Date();
   const start =
     since ?? new Date(last ? new Date(last).getTime() - OVERLAP_MS : now.getTime() - FIRST_DAYS * 86_400_000);
@@ -140,7 +152,8 @@ export async function readAndSend(api: ApiClient, force = false, since?: Date): 
     });
     if (error) throw new Error('upload');
   }
-  await storage.setItem(LAST, now.toISOString());
+  // Signed out meanwhile: the next person must not inherit that this one reads Health Connect.
+  if (account === signedIn) await storage.setItem(LAST, now.toISOString());
   return { nights: sleep.length, days: days.length };
 }
 

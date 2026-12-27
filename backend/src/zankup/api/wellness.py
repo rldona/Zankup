@@ -21,7 +21,7 @@ from sqlalchemy import delete, func, select
 from zankup.api.routing import protected_router
 from zankup.auth.deps import AppSettings, CurrentUser, DbSession, OwnSettings
 from zankup.auth.google import AUTHORIZE_URL, _b64, _signed_in, public_origin
-from zankup.db.models import HEALTH_SOURCES, DailyHealth, SleepSession, Source, SourcePriority
+from zankup.db.models import DailyHealth, SleepSession, Source, SourcePriority
 from zankup.health import google as google_health
 from zankup.health import resolve
 from zankup.health.store import STAGES, DayIn, SleepIn, Stage, save_day, save_sleep
@@ -185,8 +185,14 @@ class HealthSourceStatus(BaseModel):
 
 
 class HealthSettings(BaseModel):
-    sources: list[HealthSourceStatus]
+    sources: list[HealthSourceStatus] = Field(
+        description="Those this person can use or has data from (OS-807), Health Connect first"
+    )
     priority: dict[Metric, list[HealthSource]] = Field(description="Empty list: the automatic rules")
+
+
+# Health Connect first: anyone with an Android phone can use it, with no key and no verification.
+SHOWN = ("health_connect", "garmin", "google_health")
 
 
 def _counts(db: DbSession, user_id: int, model: type[SleepSession] | type[DailyHealth]) -> dict[str, int]:
@@ -202,7 +208,7 @@ def health_settings(db: DbSession, user: CurrentUser, settings: OwnSettings) -> 
     rows = {s.kind: s for s in db.scalars(select(Source).where(Source.user_id == user.id))}
     integrations = settings.integrations()
     out = []
-    for kind in HEALTH_SOURCES:
+    for kind in SHOWN:
         row = rows.get(kind)
         cursor = (row.sync_cursor or {}) if row else {}
         if kind == "garmin":
@@ -216,6 +222,11 @@ def health_settings(db: DbSession, user: CurrentUser, settings: OwnSettings) -> 
         else:
             available, connected = True, row is not None
             last = row.last_sync_at if row else None
+        # Google Health is the admin's to offer: for anyone else, while it is off it does not exist.
+        # Garmin always shows, since anyone can add their own key.
+        used = connected or nights.get(kind, 0) + days.get(kind, 0) > 0
+        if kind == "google_health" and not (available or used or user.is_admin):
+            continue
         out.append(
             HealthSourceStatus(
                 source=kind,
