@@ -1,11 +1,11 @@
-"""Activity photos on the volume (OS-412).
+"""Activity photos (OS-412).
 
 Every photo is re-encoded when it arrives: turned upright, at most `FULL_PX` on its longest side, as
 JPEG and **without any metadata** (EXIF, GPS position, camera). So nothing that is later shared can
 reveal where a photo was taken. A thumbnail of `THUMB_PX` is kept next to it for the feed.
 
-Files live under DATA_DIR/photos/{user_id}/{uuid}.jpg (and .thumb.jpg). Unlike original activity
-files, photos can be removed.
+They are kept as photos/{user_id}/{uuid}.jpg (and .thumb.jpg), on the disk or in object storage
+(zankup.objects). Unlike original activity files, photos can be removed.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from zankup.core.config import Settings
+from zankup.objects import LocalObjectStore, ObjectStore, files
 
 if TYPE_CHECKING:
     from PIL import Image
@@ -49,13 +50,14 @@ def _encode(image: Image.Image, size: int) -> bytes:
 
 
 class PhotoStore:
-    def __init__(self, root: Path) -> None:
-        self.root = root
+    def __init__(self, objects: ObjectStore | Path, prefix: str = "") -> None:
+        self.objects = LocalObjectStore(objects) if isinstance(objects, Path) else objects
+        self.prefix = prefix
 
-    def path(self, key: str, thumb: bool = False) -> Path:
+    def name(self, key: str, thumb: bool = False) -> str:
         if "/" not in key or ".." in key or not key.endswith(".jpg"):
             raise PhotoError("Invalid photo key")
-        return self.root / (key.removesuffix(".jpg") + ".thumb.jpg" if thumb else key)
+        return self.prefix + (key.removesuffix(".jpg") + ".thumb.jpg" if thumb else key)
 
     def save(self, user_id: int, data: bytes) -> SavedPhoto:
         from PIL import Image, ImageOps, UnidentifiedImageError
@@ -71,20 +73,17 @@ class PhotoStore:
         key = f"{user_id}/{uuid.uuid4().hex}.jpg"
         full = _encode(image, FULL_PX)
         thumb = _encode(image, THUMB_PX)
-        path = self.path(key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(full)
-        self.path(key, thumb=True).write_bytes(thumb)
+        self.objects.put_bytes(self.name(key), full)
+        self.objects.put_bytes(self.name(key, thumb=True), thumb)
         with Image.open(io.BytesIO(full)) as saved:
             return SavedPhoto(key, saved.width, saved.height)
 
     def read(self, key: str, thumb: bool = False) -> bytes:
-        return self.path(key, thumb).read_bytes()
+        return self.objects.get_bytes(self.name(key, thumb))
 
     def delete(self, key: str) -> None:
-        for thumb in (False, True):
-            self.path(key, thumb).unlink(missing_ok=True)
+        self.objects.delete([self.name(key), self.name(key, thumb=True)])
 
 
 def get_photo_store(settings: Settings) -> PhotoStore:
-    return PhotoStore(settings.data_dir / "photos")
+    return PhotoStore(files(settings), "photos/")

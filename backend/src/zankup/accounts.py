@@ -18,13 +18,14 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from zankup import instance_keys
+from zankup import instance_keys, objects
 from zankup.core.config import Settings
 from zankup.db.models import DeletedUser, ImportRow, Invitation, User
 
 log = logging.getLogger("zankup.accounts")
 
 LOCK_TIMEOUT_MS = 10_000
+FOLDERS = ("raw", "photos", "exports")
 
 
 class AccountError(RuntimeError):
@@ -42,13 +43,17 @@ class AccountBusyError(AccountError):
 def purge_files(settings: Settings, user_id: int) -> bool:
     """Remove a deleted person's folders. Returns whether there was anything left."""
     found = False
-    for name in ("raw", "photos", "exports"):
+    for name in FOLDERS:
         folder = settings.data_dir / name / str(user_id)
         if folder.is_dir():
             found = True
             shutil.rmtree(folder, ignore_errors=True)
             if folder.exists():
                 log.warning("Could not remove all files", extra={"user_id": user_id, "folder": name})
+    if remote := objects.bucket(settings):
+        left = [key for name in FOLDERS for key in remote.sizes(f"{name}/{user_id}/")]
+        found = found or bool(left)
+        remote.delete(left)
     return found
 
 
@@ -65,7 +70,7 @@ def purge_deleted(session: Session, settings: Settings) -> None:
 
 def delete_account(session: Session, settings: Settings, user_id: int) -> None:
     """Delete a person's account and data, and commit. Raises AccountError if it cannot be done."""
-    from zankup.api.transfers import upload_path
+    from zankup.api.transfers import remove_upload
     from zankup.health import google
 
     try:
@@ -90,7 +95,10 @@ def delete_account(session: Session, settings: Settings, user_id: int) -> None:
     instance_keys.forget()
     if google_token:
         google.revoke(google_token)
-    for import_id in uploads:
-        upload_path(settings, import_id).unlink(missing_ok=True)
-    purge_files(settings, user_id)
+    try:
+        purge_files(settings, user_id)
+        for import_id in uploads:
+            remove_upload(settings, import_id)
+    except OSError:  # the account is gone already: the scheduler tries again
+        log.exception("Files of a deleted account not removed yet", extra={"user_id": user_id})
     log.info("Account deleted", extra={"user_id": user_id})

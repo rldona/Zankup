@@ -19,7 +19,7 @@ from typing import Annotated, Any, Literal
 from fastapi import Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from zankup import instance_keys, usage
+from zankup import instance_keys, objects, usage
 from zankup.api.routing import admin_router, protected_router
 from zankup.auth.deps import CurrentUser, DbSession
 from zankup.core.config import Settings, get_settings
@@ -190,14 +190,18 @@ class PersonStorage(BaseModel):
 class StorageOut(BaseModel):
     people: list[PersonStorage] = Field(description="The largest first")
     database: Bytes = Field(description="Bytes of the whole database")
-    disk_free: Bytes
-    disk_total: Bytes
+    disk_free: Bytes | None = Field(description="Null when the files are in object storage")
+    disk_total: Bytes | None
+    to_move: int | None = Field(
+        description="Files still only on the disk; null when there is no object storage"
+    )
 
 
 @instance_router.get("/storage", operation_id="getInstanceStorage")
 def get_storage(db: DbSession, base: BaseSettings) -> StorageOut:
     """How much room each person's data takes (OS-811): sizes only, never what the data is."""
-    free, total = usage.disk(base)
+    remote = objects.bucket(base) is not None
+    free, total = (None, None) if remote else usage.disk(base)
     return StorageOut(
         people=[
             PersonStorage(
@@ -217,4 +221,5 @@ def get_storage(db: DbSession, base: BaseSettings) -> StorageOut:
         database=usage.database_size(db),
         disk_free=free,
         disk_total=total,
+        to_move=objects.left_to_move(base) if remote else None,
     )

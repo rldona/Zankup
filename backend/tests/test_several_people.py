@@ -211,11 +211,12 @@ def test_the_admin_sees_how_much_room_each_person_takes(
     assert theirs["series"] >= 900
     assert people[admin]["temporary"] == 70
     assert out["database"] > 0 and 0 < out["disk_free"] <= out["disk_total"]
+    assert out["to_move"] is None  # no object storage
     assert second.get("/api/instance/storage").status_code == 403
 
 
 def test_sizes_of_what_is_not_there(tmp_path: Path) -> None:
-    assert usage.folder_size(tmp_path / "nobody") == 0
+    assert usage.folder_sizes(FULL.model_copy(update={"data_dir": tmp_path / "nothing"}), "raw") == {}
 
 
 def test_expired_exports_and_abandoned_uploads_leave_the_disk(ctx: Ctx, tmp_path: Path) -> None:  # noqa: F811

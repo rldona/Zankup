@@ -312,6 +312,13 @@ export function Storage() {
   const { data } = useQuery({ ...storageQuery(useApi()), enabled: useIsAdmin() });
   if (!data) return null;
   const size = (bytes: number) => formatBytes(bytes, locale);
+  // The room left on the server's disk or, with object storage (OS-813), whether anything is still on it.
+  const where =
+    data.disk_free !== null && data.disk_total !== null
+      ? t('storage.disk', { free: size(data.disk_free), total: size(data.disk_total) })
+      : data.to_move
+        ? t('storage.moving', { count: data.to_move })
+        : t('storage.moved');
   return (
     <Section>
       <Muted>{t('storage.help')}</Muted>
@@ -334,7 +341,7 @@ export function Storage() {
         </ListRow>
       ))}
       <Muted>{t('storage.database', { size: size(data.database) })}</Muted>
-      <Muted>{t('storage.disk', { free: size(data.disk_free), total: size(data.disk_total) })}</Muted>
+      <Muted>{where}</Muted>
     </Section>
   );
 }

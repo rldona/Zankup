@@ -4,8 +4,8 @@ The original file is the source of truth: everything else can be recomputed from
 once and never changed. Files are addressed by a key such as `1/garmin/24966749792.fit` (user, source,
 external ID) and verified by their SHA-256, which the `activities` row keeps.
 
-`RawStore` is the interface the rest of the code uses; `LocalRawStore` keeps files under DATA_DIR/raw
-(Railway's volume). An object-storage implementation can replace it without touching callers.
+`RawStore` is the interface the rest of the code uses; `LocalRawStore` keeps files under DATA_DIR/raw and
+`ObjectRawStore` in object storage (OS-813, zankup.objects).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Protocol
 
 from zankup.core.config import Settings
+from zankup.objects import ObjectStore, bucket, files
 
 _KEY = re.compile(r"^[A-Za-z0-9_-]+(/[A-Za-z0-9_.-]+)*$")
 
@@ -116,5 +117,42 @@ class LocalRawStore:
         return self._path(key).is_file()
 
 
+class ObjectRawStore:
+    """Files in object storage, under `raw/`. An object appears whole or not at all."""
+
+    def __init__(self, objects: ObjectStore) -> None:
+        self.objects = objects
+
+    def _object(self, key: str) -> str:
+        _check_key(key)
+        return f"raw/{key}"
+
+    def put(self, key: str, data: bytes) -> StoredFile:
+        name = self._object(key)
+        digest = sha256(data)
+        try:
+            stored = self.objects.get_bytes(name)
+        except FileNotFoundError:
+            self.objects.put_bytes(name, data)
+        else:
+            if sha256(stored) != digest:
+                raise ImmutableFileError(f"{key} already exists with different content")
+        return StoredFile(key, digest, len(data))
+
+    def get(self, key: str, expected_sha256: str | None = None) -> bytes:
+        try:
+            data = self.objects.get_bytes(self._object(key))
+        except FileNotFoundError:
+            raise StorageError(f"{key} is not in the store") from None
+        if expected_sha256 is not None and sha256(data) != expected_sha256:
+            raise IntegrityError(f"{key} does not match its recorded SHA-256")
+        return data
+
+    def exists(self, key: str) -> bool:
+        return self.objects.exists(self._object(key))
+
+
 def get_raw_store(settings: Settings) -> RawStore:
+    if bucket(settings) is not None:
+        return ObjectRawStore(files(settings))
     return LocalRawStore(settings.raw_dir)

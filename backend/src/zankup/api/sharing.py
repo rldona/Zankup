@@ -256,6 +256,6 @@ def shared_photo(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Photo not found")
     try:
         data = get_photo_store(settings).read(photo.key, thumb)
-    except (OSError, PhotoError):
+    except (FileNotFoundError, PhotoError):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Photo not found") from None
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})

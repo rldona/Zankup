@@ -3,7 +3,7 @@ BACKUP_HOUR_UTC (OS-114), hourly health syncs from Garmin and Google Health (OS-
 webhooks bring data sooner when set up, OS-604), Monday's AI report at WEEKLY_REPORT_HOUR_UTC (OS-704)
 and pruning of old jobs.
 
-Not a Railway cron service: it would not see the volume with the original FIT files, so the schedule
+Not a Railway cron service: the files may be on the API's volume, which it would not see, so the schedule
 lives next to the worker. Time is cut into slots of the interval, and each slot's sync job has the slot
 in its dedupe key: however many times the API restarts, or however many instances run, there is at
 most one sync per slot. The first tick happens at startup, so a deploy also syncs.
@@ -19,6 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from zankup import objects
 from zankup.core.config import Settings
 from zankup.db.models import Job, User
 from zankup.jobs.queue import enqueue
@@ -78,6 +79,7 @@ class Scheduler:
         self.sessions, self.owner_email, self.tick_s = sessions, owner_email, tick_s
         self.backup_hour = backup_hour
         self.backup_weekday = backup_weekday
+        self.purged_hour: int | None = None
         self.stop_event = threading.Event()
 
     @staticmethod
@@ -180,6 +182,27 @@ class Scheduler:
             log.info("Weekly report queued", extra={**who, "job_id": weekly_id})
         return job_id
 
+    def queue_move(self, session: Session, user_id: int, when: datetime) -> None:
+        """While there are files on the disk and a bucket for them, look once a day for any to copy
+        (OS-813). At the first start with the bucket, that is at once."""
+        assert self.settings is not None
+        if objects.bucket(self.settings) is not None and objects.anything_on_disk(self.settings):
+            day = when.astimezone(UTC).date().isoformat()
+            enqueue(session, "move_files", user_id=user_id, dedupe_key=f"move_files:{day}")
+
+    def clean_up(self, session: Session, settings: Settings, when: datetime) -> None:
+        """Files nobody needs: they take room on everyone's disk (OS-811)."""
+        from zankup.accounts import purge_deleted
+        from zankup.api.transfers import remove_abandoned, remove_expired
+
+        # Every request to a bucket is billed: there, once an hour is enough to catch a late file.
+        hour = self.slot(when, timedelta(hours=1))
+        if objects.bucket(settings) is None or hour != self.purged_hour:
+            purge_deleted(session, settings)
+            self.purged_hour = hour
+        remove_expired(session, settings)
+        remove_abandoned(session, settings, when)
+
     def tick(self, when: datetime | None = None) -> int | None:
         """Queue each user's work and today's backup if they are not queued yet, and prune old finished
         jobs. Returns the id of the admin's sync job queued, if any."""
@@ -202,12 +225,12 @@ class Scheduler:
                 if user.is_admin:
                     job_id = queued
             if self.settings is not None:
-                from zankup.accounts import purge_deleted
-                from zankup.api.transfers import remove_abandoned, remove_expired
-
-                purge_deleted(session, self.settings)
-                remove_expired(session, self.settings)  # they take room on everyone's disk (OS-811)
-                remove_abandoned(session, self.settings, when)
+                self.queue_move(session, admin.id, when)
+                try:
+                    with session.begin_nested():
+                        self.clean_up(session, self.settings, when)
+                except OSError:  # the storage does not answer: everything else goes on
+                    log.exception("Could not remove old files")
             pruned = session.execute(
                 delete(Job).where(Job.status.in_(("done", "failed")), Job.finished_at < when - KEEP_FINISHED)
             ).rowcount  # type: ignore[attr-defined]

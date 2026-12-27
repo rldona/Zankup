@@ -20,7 +20,8 @@ account in FCM_SERVICE_ACCOUNT. A token FCM no longer knows is forgotten.
 
 Web Push is implemented here with `cryptography` and `pyjwt` (both already needed): payloads are
 encrypted with `aes128gcm` (RFC 8291) and requests signed with VAPID (RFC 8292). The VAPID key comes
-from VAPID_PRIVATE_KEY or, when that is not set, is generated once and kept on the data volume.
+from VAPID_PRIVATE_KEY or, when that is not set, is generated once and kept with the files (DATA_DIR, or
+the bucket: OS-813).
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from zankup import objects
 from zankup.core.config import Settings
 from zankup.db.models import Device, Job, PushSubscription, UserSettings
 from zankup.jobs.queue import enqueue
@@ -213,8 +215,34 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+def _load_vapid(pem: bytes) -> ec.EllipticCurvePrivateKey:
+    key = serialization.load_pem_private_key(pem, password=None)
+    assert isinstance(key, ec.EllipticCurvePrivateKey)
+    return key
+
+
+def _dump_vapid(key: ec.EllipticCurvePrivateKey) -> bytes:
+    return key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    )
+
+
+_shared_vapid: dict[str, ec.EllipticCurvePrivateKey] = {}
+
+
+def _shared_vapid_key(settings: Settings, bucket: str) -> ec.EllipticCurvePrivateKey:
+    """The key kept in object storage, the same for every replica (read once by each)."""
+    if bucket not in _shared_vapid:
+        store = objects.files(settings)
+        if not store.exists(objects.VAPID_KEY):
+            store.put_bytes(objects.VAPID_KEY, _dump_vapid(ec.generate_private_key(ec.SECP256R1())))
+            log.info("VAPID key generated")
+        _shared_vapid[bucket] = _load_vapid(store.get_bytes(objects.VAPID_KEY))
+    return _shared_vapid[bucket]
+
+
 def vapid_key(settings: Settings) -> ec.EllipticCurvePrivateKey:
-    """The server's VAPID key: VAPID_PRIVATE_KEY (PEM or raw base64url), or one kept on the volume."""
+    """The server's VAPID key: VAPID_PRIVATE_KEY (PEM or raw base64url), or one kept with the files."""
     if settings.vapid_private_key is not None:
         value = settings.vapid_private_key.get_secret_value().strip()
         if value.startswith("-----BEGIN"):
@@ -222,16 +250,14 @@ def vapid_key(settings: Settings) -> ec.EllipticCurvePrivateKey:
             assert isinstance(key, ec.EllipticCurvePrivateKey)
             return key
         return ec.derive_private_key(int.from_bytes(_unb64(value), "big"), ec.SECP256R1())
-    path: Path = settings.data_dir / "vapid_private.pem"
+    if remote := objects.bucket(settings):
+        return _shared_vapid_key(settings, remote.bucket)
+    path: Path = settings.data_dir / objects.VAPID_KEY
     if path.exists():
-        key = serialization.load_pem_private_key(path.read_bytes(), password=None)
-        assert isinstance(key, ec.EllipticCurvePrivateKey)
-        return key
+        return _load_vapid(path.read_bytes())
     key = ec.generate_private_key(ec.SECP256R1())
     path.parent.mkdir(parents=True, exist_ok=True)
-    pem = key.private_bytes(
-        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
-    )
+    pem = _dump_vapid(key)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "wb") as file:
         file.write(pem)

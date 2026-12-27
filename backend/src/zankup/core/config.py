@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://zankup:zankup@127.0.0.1:5432/zankup"
     data_dir: Path = Path("data")
 
+    # Object storage for the files (OS-813): any S3-compatible bucket. Without one they are in DATA_DIR.
+    # Never the backups' bucket: a copy has to be somewhere else.
+    storage_s3_endpoint: str | None = None
+    storage_s3_bucket: str | None = None
+    storage_s3_region: str = "auto"
+    storage_s3_access_key_id: str | None = None
+    storage_s3_secret_access_key: SecretStr | None = None
+
     garmin_personal_api_key: SecretStr | None = None
     garmin_key_expires_on: date | None = Field(
         None, description="When the Personal API key expires (shown in Settings, warned two weeks before)"

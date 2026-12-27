@@ -131,4 +131,6 @@
     <string name="set_storage_temporary">Exports and uploads, removed on their own: %1$s</string>
     <string name="set_storage_database">Whole database: %1$s</string>
     <string name="set_storage_disk">Disk: %1$s free of %2$s</string>
+    <string name="set_storage_moved">Files are in object storage: nothing is only on the server\'s disk.</string>
+    <string name="set_storage_moving">Object storage: %1$d files still only on the server\'s disk. Don\'t remove it yet.</string>
 </resources>

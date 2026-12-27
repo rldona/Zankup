@@ -2875,6 +2875,7 @@
           "transfers"
         ],
         "summary": "Download Export",
+        "description": "The ZIP itself, or a redirect to it in object storage.",
         "operationId": "downloadExport",
         "parameters": [
           {
@@ -14214,14 +14215,41 @@
             "description": "Bytes of the whole database"
           },
           "disk_free": {
-            "type": "integer",
-            "format": "int64",
-            "title": "Disk Free"
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Free",
+            "description": "Null when the files are in object storage"
           },
           "disk_total": {
-            "type": "integer",
-            "format": "int64",
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Disk Total"
+          },
+          "to_move": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Move",
+            "description": "Files still only on the disk; null when there is no object storage"
           }
         },
         "type": "object",
@@ -14229,7 +14257,8 @@
           "people",
           "database",
           "disk_free",
-          "disk_total"
+          "disk_total",
+          "to_move"
         ],
         "title": "StorageOut"
       },

@@ -1112,7 +1112,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Download Export */
+    /**
+     * Download Export
+     * @description The ZIP itself, or a redirect to it in object storage.
+     */
     get: operations['downloadExport'];
     put?: never;
     post?: never;
@@ -5410,14 +5413,16 @@ export interface components {
       database: number;
       /**
        * Disk Free
-       * Format: int64
+       * @description Null when the files are in object storage
        */
-      disk_free: number;
+      disk_free: number | null;
+      /** Disk Total */
+      disk_total: number | null;
       /**
-       * Disk Total
-       * Format: int64
+       * To Move
+       * @description Files still only on the disk; null when there is no object storage
        */
-      disk_total: number;
+      to_move: number | null;
     };
     /** Streak */
     Streak: {

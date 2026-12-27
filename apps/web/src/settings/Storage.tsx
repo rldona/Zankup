@@ -12,6 +12,13 @@ const size = (bytes: number) => formatBytes(bytes, locale);
 export function Storage() {
   const { data } = useQuery({ ...storageQuery(api), enabled: useIsAdmin() });
   if (!data) return null;
+  // The room left on the server's disk or, with object storage (OS-813), whether anything is still on it.
+  const where =
+    data.disk_free !== null && data.disk_total !== null
+      ? t('storage.disk', { free: size(data.disk_free), total: size(data.disk_total) })
+      : data.to_move
+        ? t('storage.moving', { count: data.to_move })
+        : t('storage.moved');
   return (
     <section className="panel" aria-labelledby="storage">
       <CardTitle id="storage">{t('storage.title')}</CardTitle>
@@ -39,7 +46,7 @@ export function Storage() {
       <p className="note">
         {t('storage.database', { size: size(data.database) })}
         <br />
-        {t('storage.disk', { free: size(data.disk_free), total: size(data.disk_total) })}
+        {where}
       </p>
     </section>
   );

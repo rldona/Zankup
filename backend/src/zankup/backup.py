@@ -1,4 +1,5 @@
-"""Scheduled backups and restore (OS-114): the database and the original FIT files, off the volume.
+"""Scheduled backups and restore (OS-114): the database and the original FIT files, away from where they are
+kept (the volume, or a bucket: zankup.objects).
 
 A backup is:
 - `db/zankup-YYYY-MM-DD.dump`: `pg_dump --format=custom` of the whole database. The last
@@ -27,16 +28,21 @@ import shlex
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol
 
 from zankup.core.config import Settings
-
-if TYPE_CHECKING:
-    from mypy_boto3_s3 import S3Client
+from zankup.objects import (
+    LocalObjectStore,
+    ObjectStore,
+    ObjectStoreError,
+    S3ObjectStore,
+    files,
+    s3_client,
+    scratch,
+)
 
 log = logging.getLogger("zankup.backup")
 
@@ -50,105 +56,18 @@ class BackupError(RuntimeError):
     pass
 
 
-# --- destinations ----------------------------------------------------------------------------------
-
-
-class ObjectStore(Protocol):
-    def upload(self, key: str, path: Path) -> None: ...
-    def download(self, key: str, path: Path) -> None: ...
-    def put_bytes(self, key: str, data: bytes) -> None: ...
-    def get_bytes(self, key: str) -> bytes: ...
-    def sizes(self, prefix: str) -> dict[str, int]: ...
-    def delete(self, keys: list[str]) -> None: ...
-
-
-class LocalObjectStore:
-    """A directory, for self-hosting with a second disk (and for the tests)."""
-
-    def __init__(self, root: Path) -> None:
-        self.root = root
-
-    def _path(self, key: str) -> Path:
-        path = (self.root / key).resolve()
-        if not path.is_relative_to(self.root.resolve()):
-            raise BackupError(f"Invalid key: {key}")
-        return path
-
-    def upload(self, key: str, path: Path) -> None:
-        target = self._path(key)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(path.read_bytes())
-
-    def download(self, key: str, path: Path) -> None:
-        path.write_bytes(self._path(key).read_bytes())
-
-    def put_bytes(self, key: str, data: bytes) -> None:
-        target = self._path(key)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-
-    def get_bytes(self, key: str) -> bytes:
-        return self._path(key).read_bytes()
-
-    def sizes(self, prefix: str) -> dict[str, int]:
-        base = self._path(prefix) if prefix else self.root
-        if not base.exists():
-            return {}
-        return {
-            path.relative_to(self.root).as_posix(): path.stat().st_size
-            for path in base.rglob("*")
-            if path.is_file()
-        }
-
-    def delete(self, keys: list[str]) -> None:
-        for key in keys:
-            self._path(key).unlink(missing_ok=True)
-
-
-class S3ObjectStore:
-    def __init__(self, client: S3Client, bucket: str) -> None:
-        self.client, self.bucket = client, bucket
-
-    def upload(self, key: str, path: Path) -> None:
-        self.client.upload_file(str(path), self.bucket, key)
-
-    def download(self, key: str, path: Path) -> None:
-        self.client.download_file(self.bucket, key, str(path))
-
-    def put_bytes(self, key: str, data: bytes) -> None:
-        self.client.put_object(Bucket=self.bucket, Key=key, Body=data)
-
-    def get_bytes(self, key: str) -> bytes:
-        return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
-
-    def sizes(self, prefix: str) -> dict[str, int]:
-        found: dict[str, int] = {}
-        for page in self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefix):
-            for item in page.get("Contents", []):
-                found[item["Key"]] = item["Size"]
-        return found
-
-    def delete(self, keys: list[str]) -> None:
-        for start in range(0, len(keys), 1000):
-            chunk = [{"Key": key} for key in keys[start : start + 1000]]
-            self.client.delete_objects(Bucket=self.bucket, Delete={"Objects": chunk})  # type: ignore[typeddict-item]
+# --- destination -----------------------------------------------------------------------------------
 
 
 def backup_store(settings: Settings) -> ObjectStore | None:
     """Where backups go, or None when backups are not configured."""
     if settings.backup_s3_bucket:
-        import boto3
-        from botocore.config import Config
-
-        client = boto3.client(
-            "s3",
-            endpoint_url=settings.backup_s3_endpoint,
-            region_name=settings.backup_s3_region,
-            aws_access_key_id=settings.backup_s3_access_key_id,
-            aws_secret_access_key=settings.backup_s3_secret_access_key.get_secret_value()
-            if settings.backup_s3_secret_access_key
-            else None,
-            config=Config(s3={"addressing_style": "virtual"}, retries={"mode": "standard"}),
+        secret = settings.backup_s3_secret_access_key
+        client = s3_client(
+            settings.backup_s3_endpoint,
+            settings.backup_s3_region,
+            settings.backup_s3_access_key_id,
+            secret.get_secret_value() if secret else None,
         )
         return S3ObjectStore(client, settings.backup_s3_bucket)
     if settings.backup_dir:
@@ -207,13 +126,6 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _raw_files(raw_dir: Path) -> Iterator[tuple[str, Path]]:
-    if raw_dir.exists():
-        for path in sorted(raw_dir.rglob("*")):
-            if path.is_file() and not path.name.startswith("."):
-                yield RAW_PREFIX + path.relative_to(raw_dir).as_posix(), path
-
-
 def dump_date(key: str) -> date | None:
     """The day in a dump's name, whatever its prefix (dumps made under the earlier working name too)."""
     match = DUMP_DATE.search(key)
@@ -234,6 +146,11 @@ def run_backup(
 ) -> BackupResult:
     """Dump the database, copy the new original files and remove what has expired, along with the files
     of the accounts that were deleted (OS-812)."""
+    if settings.storage_s3_bucket and (settings.storage_s3_bucket, settings.storage_s3_endpoint or None) == (
+        settings.backup_s3_bucket,
+        settings.backup_s3_endpoint or None,
+    ):
+        raise BackupError("Backups need a bucket of their own, not the one the files are in")
     today = today or datetime.now(UTC).date()
     with tempfile.TemporaryDirectory() as tmp:
         dump = Path(tmp) / "zankup.dump"
@@ -243,11 +160,21 @@ def run_backup(
         dump_bytes, dump_sha = dump.stat().st_size, _sha256(dump)
 
     stored = store.sizes(RAW_PREFIX)
+    originals = files(settings)
     uploaded = total = 0
-    for raw_key, path in _raw_files(settings.raw_dir):
-        total += 1
-        if stored.get(raw_key) != path.stat().st_size:
-            store.upload(raw_key, path)
+    with scratch() as folder:
+        copy = folder / "original"
+        for raw_key, size in sorted(originals.sizes(RAW_PREFIX).items()):
+            if raw_key.rsplit("/", 1)[-1].startswith("."):  # still being written
+                continue
+            total += 1
+            if stored.get(raw_key) == size:
+                continue
+            try:
+                originals.download(raw_key, copy)
+            except FileNotFoundError:  # its account was deleted meanwhile
+                continue
+            store.upload(raw_key, copy)
             uploaded += 1
 
     owners = {str(user_id) for user_id in deleted_users}
@@ -339,11 +266,11 @@ def main(argv: list[str] | None = None) -> int:
             for key, size in sorted(store.sizes(DUMP_PREFIX).items()):
                 print(f"{key}  {size // 1024} KB")
         else:
-            key, files = restore(
+            key, restored = restore(
                 settings, store, database_url=args.database_url, data_dir=args.data_dir, day=args.date
             )
-            print(f"Restored {key} and {files} FIT files into {args.data_dir / 'raw'}")
-    except BackupError as error:
+            print(f"Restored {key} and {restored} FIT files into {args.data_dir / 'raw'}")
+    except (BackupError, ObjectStoreError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
