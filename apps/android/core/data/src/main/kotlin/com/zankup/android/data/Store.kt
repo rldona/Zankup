@@ -123,6 +123,7 @@ constructor(
 
     private fun dependsOnActivities(key: String) = key == CacheKeys.FEED_FIRST ||
         key == "auth/me" ||
+        key == "welcome" ||
         key.startsWith("week/") ||
         key.startsWith("progress/") ||
         key.startsWith("more/") ||

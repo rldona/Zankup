@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import exists, select
+from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.orm import Session
 
 from zankup.api.keys import key_configured
@@ -21,7 +21,7 @@ from zankup.api.routing import protected_router
 from zankup.auth.deps import CurrentUser, DbSession
 from zankup.auth.routes import Me, me_of
 from zankup.core.config import Settings, get_settings
-from zankup.db.models import Activity, ImportRow, User, UserSettings
+from zankup.db.models import Activity, DailyHealth, Goal, ImportRow, SleepSession, User, UserSettings
 
 router = protected_router(prefix="/api/welcome", tags=["welcome"])
 BaseSettings = Annotated[Settings, Depends(get_settings)]
@@ -35,6 +35,8 @@ class Welcome(BaseModel):
     activities: bool = Field(description="At least one activity is here")
     importing: bool = Field(description="An import is waiting or running")
     garmin: bool = Field(description="Their Garmin key is set")
+    health: bool = Field(False, description="Some night or day of health data is here")
+    goal: bool = Field(False, description="They have set a goal")
 
 
 def missing(db: Session, user: User) -> list[Missing]:
@@ -51,14 +53,19 @@ def missing(db: Session, user: User) -> list[Missing]:
 
 @router.get("", operation_id="getWelcome")
 def get_welcome(db: DbSession, user: CurrentUser, base: BaseSettings) -> Welcome:
-    """What the Welcome still needs."""
-    importing = exists().where(ImportRow.user_id == user.id, ImportRow.status.in_(("queued", "running")))
+    """What the Welcome still needs, and what Home's first steps (OS-810) tick off."""
+
+    def has(*conditions: ColumnElement[bool]) -> bool:
+        return bool(db.scalar(select(exists().where(*conditions))))
+
     return Welcome(
         done=user.welcomed_at is not None,
         missing=missing(db, user),
-        activities=bool(db.scalar(select(exists().where(Activity.user_id == user.id)))),
-        importing=bool(db.scalar(select(importing))),
+        activities=has(Activity.user_id == user.id),
+        importing=has(ImportRow.user_id == user.id, ImportRow.status.in_(("queued", "running"))),
         garmin=key_configured(db, base, user, "garmin"),
+        health=has(SleepSession.user_id == user.id) or has(DailyHealth.user_id == user.id),
+        goal=has(Goal.user_id == user.id),
     )
 
 

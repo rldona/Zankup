@@ -65,7 +65,9 @@ export function Welcome() {
     heading.current?.focus();
   }, [picked]);
 
-  if (me.data?.welcomed) return <Navigate to="/" replace />;
+  // Home's first steps (OS-810) come back for the second one, on its own.
+  const later = !!me.data?.welcomed && params.get('step') === 'activities';
+  if (me.data?.welcomed && !later) return <Navigate to="/" replace />;
   const failed = [me, settings, state].find((q) => q.isError && !q.data);
   if (failed)
     return (
@@ -77,6 +79,23 @@ export function Welcome() {
       </p>
     );
   if (!me.data || !settings.data || !state.data) return <PageSkeleton />;
+
+  if (later)
+    return (
+      <main className="welcome">
+        <header>
+          <Wordmark height="1.4rem" />
+          <Link to="/">{t('first.home')}</Link>
+        </header>
+        <h1>{t('welcome.step.activities')}</h1>
+        <Ways garmin={state.data.garmin} admin={me.data.is_admin} />
+        {activitiesReady(state.data) && (
+          <p className="ok" role="status">
+            {t('welcome.activities.ready')}
+          </p>
+        )}
+      </main>
+    );
 
   // Back from Google Health, which is in the last step.
   const start = params.has('health') && !state.data.missing.length ? 3 : welcomeStep(state.data);
@@ -270,20 +289,8 @@ function Choice({
   );
 }
 
-/** Step 2: at least one way in. Whoever waits for Strava's e-mail can go on without one. */
-function Activities({
-  ready,
-  garmin,
-  admin,
-  onBack,
-  onNext,
-}: {
-  ready: boolean;
-  garmin: boolean;
-  admin: boolean;
-  onBack: () => void;
-  onNext: () => void;
-}) {
+/** The ways for activities to arrive, each with its instructions and links. */
+function Ways({ garmin, admin }: { garmin: boolean; admin: boolean }) {
   return (
     <>
       <p className="note">{t('welcome.activities.help')}</p>
@@ -323,6 +330,27 @@ function Activities({
         <ImportFiles />
       </Choice>
       <ImportList quiet />
+    </>
+  );
+}
+
+/** Step 2: at least one way in. Whoever waits for Strava's e-mail can go on without one. */
+function Activities({
+  ready,
+  garmin,
+  admin,
+  onBack,
+  onNext,
+}: {
+  ready: boolean;
+  garmin: boolean;
+  admin: boolean;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <>
+      <Ways garmin={garmin} admin={admin} />
       <p className={ready ? 'ok' : 'note'} role="status">
         {t(ready ? 'welcome.activities.ready' : 'welcome.activities.laterHelp')}
       </p>

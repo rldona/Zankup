@@ -88,4 +88,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ImportRoute
 
+/** The ways for activities to arrive, from Home's first steps (OS-810). */
+@Serializable data object ActivityWaysRoute
+
 @Serializable data object NotificationsRoute

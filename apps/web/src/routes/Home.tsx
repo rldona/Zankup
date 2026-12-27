@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
 import { api } from '../api';
+import { FirstSteps } from '../home/FirstSteps';
 import { LastDay, LastSevenDays, Metrics, UsualWeek } from '../home/Widgets';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
@@ -41,6 +42,7 @@ export function Home() {
       </div>
       {/* One column at every size: the week across the full width, then the last day, the metrics in
           one row where there is room, and the last seven days in one card at the end. */}
+      <FirstSteps />
       <div className="homegrid">
         <div className="h-week">
           <WeekHeader footer={<UsualWeek />} />

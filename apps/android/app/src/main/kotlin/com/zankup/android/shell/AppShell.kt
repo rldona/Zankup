@@ -71,8 +71,10 @@ import com.zankup.android.designsystem.components.OfflineNotice
 import com.zankup.android.designsystem.components.ZIcon
 import com.zankup.android.designsystem.components.ZankupIcon
 import com.zankup.android.designsystem.theme.ZankupTheme
+import com.zankup.android.home.FirstStepPlace
 import com.zankup.android.navigation.ActivitiesRoute
 import com.zankup.android.navigation.ActivityRoute
+import com.zankup.android.navigation.ActivityWaysRoute
 import com.zankup.android.navigation.AnalysisRoute
 import com.zankup.android.navigation.AppIconRoute
 import com.zankup.android.navigation.AssistantsRoute
@@ -305,6 +307,15 @@ fun AppShell(
                             onCoach = { go(CoachRoute) },
                             syncAction = { com.zankup.android.tools.SyncAction(sync) },
                             onNotifications = { go(NotificationsRoute) },
+                            onFirstStep = { place ->
+                                when (place) {
+                                    FirstStepPlace.PROFILE -> selectTab(Tab.YOU)
+                                    FirstStepPlace.HEART -> go(SettingsSectionRoute("heart"))
+                                    FirstStepPlace.ACTIVITIES -> go(ActivityWaysRoute)
+                                    FirstStepPlace.HEALTH -> go(SettingsSectionRoute("health"))
+                                    FirstStepPlace.GOALS -> go(ObjectivesRoute)
+                                }
+                            },
                             unreadNotifications = unreadNotifications,
                             modifier = fill,
                             listState = homeList
@@ -580,6 +591,9 @@ fun AppShell(
                     com.zankup.android.coach.AssistantsScreen(back, onTokens = { go(SettingsSectionRoute("ai")) })
                 }
                 composable<GearRoute> { com.zankup.android.tools.GearScreen(back) }
+                composable<ActivityWaysRoute> {
+                    com.zankup.android.settings.welcome.ActivityWaysScreen(back, onImport = { go(ImportRoute) })
+                }
                 composable<ImportRoute> {
                     com.zankup.android.tools.ImportScreen(
                         back,

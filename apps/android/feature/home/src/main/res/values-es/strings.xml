@@ -45,4 +45,18 @@
     <string name="home_form_overreaching">Riesgo alto</string>
     <string name="home_last7">Últimos 7 días</string>
     <string name="home_sport_count">%1$s · %2$d</string>
+    <string name="home_first_title">Primeros pasos</string>
+    <string name="home_first_count">%1$d de %2$d</string>
+    <string name="home_first_help">La tarjeta desaparece cuando estén tus datos y tu primera actividad.</string>
+    <string name="home_first_you">Tus datos</string>
+    <string name="home_first_you_note">Fecha de nacimiento, peso y FC máxima.</string>
+    <string name="home_first_activity">Tu primera actividad</string>
+    <string name="home_first_activity_note">Conecta Garmin o importa tus archivos.</string>
+    <string name="home_first_health">Tu salud</string>
+    <string name="home_first_health_note">Sueño, frecuencia cardiaca y pasos.</string>
+    <string name="home_first_goal">Tu primer objetivo</string>
+    <string name="home_first_goal_note">Cuánta distancia o tiempo a la semana, al mes o al año.</string>
+    <string name="home_first_coming">En camino.</string>
+    <string name="home_first_done">Hecho</string>
+    <string name="home_first_optional">Opcional</string>
 </resources>

@@ -44,4 +44,18 @@
     <string name="home_form_overreaching">High risk</string>
     <string name="home_last7">Last 7 days</string>
     <string name="home_sport_count">%1$s · %2$d</string>
+    <string name="home_first_title">First steps</string>
+    <string name="home_first_count">%1$d of %2$d</string>
+    <string name="home_first_help">The card goes once your details and your first activity are here.</string>
+    <string name="home_first_you">Your details</string>
+    <string name="home_first_you_note">Birth date, weight and max HR.</string>
+    <string name="home_first_activity">Your first activity</string>
+    <string name="home_first_activity_note">Connect Garmin or import your files.</string>
+    <string name="home_first_health">Your health</string>
+    <string name="home_first_health_note">Sleep, heart rate and steps.</string>
+    <string name="home_first_goal">Your first goal</string>
+    <string name="home_first_goal_note">So much distance or time a week, month or year.</string>
+    <string name="home_first_coming">On its way.</string>
+    <string name="home_first_done">Done</string>
+    <string name="home_first_optional">Optional</string>
 </resources>

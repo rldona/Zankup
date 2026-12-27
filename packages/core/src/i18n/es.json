@@ -1564,5 +1564,20 @@
   "welcome.app.help": "Antes de empezar, Zankup necesita unos datos sobre ti y una forma de traer tus actividades. Son unos minutos, en la web.",
   "welcome.app.open": "Continuar en la web",
   "welcome.app.done": "Ya he terminado",
-  "welcome.app.notYet": "Todavía quedan pasos en la web."
+  "welcome.app.notYet": "Todavía quedan pasos en la web.",
+  "first.title": "Primeros pasos",
+  "first.count": "{done} de {total}",
+  "first.help": "La tarjeta desaparece cuando estén tus datos y tu primera actividad.",
+  "first.you": "Tus datos",
+  "first.you.note": "Fecha de nacimiento, peso y FC máxima.",
+  "first.activity": "Tu primera actividad",
+  "first.activity.note": "Conecta Garmin o importa tus archivos.",
+  "first.health": "Tu salud",
+  "first.health.note": "Sueño, frecuencia cardiaca y pasos.",
+  "first.goal": "Tu primer objetivo",
+  "first.goal.note": "Cuánta distancia o tiempo a la semana, al mes o al año.",
+  "first.coming": "En camino.",
+  "first.done": "Hecho",
+  "first.optional": "Opcional",
+  "first.home": "Volver a Inicio"
 }
