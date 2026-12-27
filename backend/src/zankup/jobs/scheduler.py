@@ -203,8 +203,11 @@ class Scheduler:
                     job_id = queued
             if self.settings is not None:
                 from zankup.accounts import purge_deleted
+                from zankup.api.transfers import remove_abandoned, remove_expired
 
                 purge_deleted(session, self.settings)
+                remove_expired(session, self.settings)  # they take room on everyone's disk (OS-811)
+                remove_abandoned(session, self.settings, when)
             pruned = session.execute(
                 delete(Job).where(Job.status.in_(("done", "failed")), Job.finished_at < when - KEEP_FINISHED)
             ).rowcount  # type: ignore[attr-defined]

@@ -6148,6 +6148,28 @@
         }
       }
     },
+    "/api/instance/storage": {
+      "get": {
+        "tags": [
+          "keys"
+        ],
+        "summary": "Get Storage",
+        "description": "How much room each person's data takes (OS-811): sizes only, never what the data is.",
+        "operationId": "getInstanceStorage",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/oauth/client": {
       "get": {
         "tags": [
@@ -11219,6 +11241,80 @@
         ],
         "title": "PersonIn"
       },
+      "PersonStorage": {
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin"
+          },
+          "activities": {
+            "type": "integer",
+            "title": "Activities"
+          },
+          "originals": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Originals",
+            "description": "Bytes of original activity files"
+          },
+          "photos": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Photos",
+            "description": "Bytes of photos"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Series",
+            "description": "Bytes of the activities' series, in the database"
+          },
+          "temporary": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Temporary",
+            "description": "Bytes of exports and unfinished uploads, removed by themselves"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "is_admin",
+          "activities",
+          "originals",
+          "photos",
+          "series",
+          "temporary",
+          "total"
+        ],
+        "title": "PersonStorage"
+      },
       "PhotoOut": {
         "properties": {
           "id": {
@@ -14100,6 +14196,42 @@
           "stage"
         ],
         "title": "Stage_"
+      },
+      "StorageOut": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonStorage"
+            },
+            "type": "array",
+            "title": "People",
+            "description": "The largest first"
+          },
+          "database": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Database",
+            "description": "Bytes of the whole database"
+          },
+          "disk_free": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Disk Free"
+          },
+          "disk_total": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Disk Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people",
+          "database",
+          "disk_free",
+          "disk_total"
+        ],
+        "title": "StorageOut"
       },
       "Streak": {
         "properties": {

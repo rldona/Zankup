@@ -27,5 +27,6 @@ export * from './domain/efforts';
 export * from './domain/emphasis';
 export * from './domain/compare';
 export * from './domain/weight';
+export * from './domain/bytes';
 export * from './domain/welcome';
 export * from './progress';

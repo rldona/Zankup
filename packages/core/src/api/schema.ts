@@ -2342,6 +2342,26 @@ export interface paths {
     patch: operations['updateInstance'];
     trace?: never;
   };
+  '/api/instance/storage': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Storage
+     * @description How much room each person's data takes (OS-811): sizes only, never what the data is.
+     */
+    get: operations['getInstanceStorage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/oauth/client': {
     parameters: {
       query?: never;
@@ -4264,6 +4284,48 @@ export interface components {
        */
       language: 'en' | 'es';
     };
+    /** PersonStorage */
+    PersonStorage: {
+      /** User Id */
+      user_id: number;
+      /** Email */
+      email: string;
+      /** Display Name */
+      display_name: string | null;
+      /** Is Admin */
+      is_admin: boolean;
+      /** Activities */
+      activities: number;
+      /**
+       * Originals
+       * Format: int64
+       * @description Bytes of original activity files
+       */
+      originals: number;
+      /**
+       * Photos
+       * Format: int64
+       * @description Bytes of photos
+       */
+      photos: number;
+      /**
+       * Series
+       * Format: int64
+       * @description Bytes of the activities' series, in the database
+       */
+      series: number;
+      /**
+       * Temporary
+       * Format: int64
+       * @description Bytes of exports and unfinished uploads, removed by themselves
+       */
+      temporary: number;
+      /**
+       * Total
+       * Format: int64
+       */
+      total: number;
+    };
     /** PhotoOut */
     PhotoOut: {
       /** Id */
@@ -5332,6 +5394,30 @@ export interface components {
        * @enum {string}
        */
       stage: 'awake' | 'light' | 'deep' | 'rem';
+    };
+    /** StorageOut */
+    StorageOut: {
+      /**
+       * People
+       * @description The largest first
+       */
+      people: components['schemas']['PersonStorage'][];
+      /**
+       * Database
+       * Format: int64
+       * @description Bytes of the whole database
+       */
+      database: number;
+      /**
+       * Disk Free
+       * Format: int64
+       */
+      disk_free: number;
+      /**
+       * Disk Total
+       * Format: int64
+       */
+      disk_total: number;
     };
     /** Streak */
     Streak: {
@@ -10045,6 +10131,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  getInstanceStorage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StorageOut'];
         };
       };
     };

@@ -40,6 +40,17 @@ describe('the admin role (OS-802)', () => {
     expect(await screen.findByRole('heading', { name: 'Backups' })).toBeInTheDocument();
   });
 
+  it('shows the admin how much room each person takes (OS-811)', async () => {
+    renderAt('/settings/data');
+    const storage = await screen.findByRole('region', { name: 'Storage' });
+    const [first, second] = within(storage).getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expect(first).toHaveTextContent('910 MB');
+    expect(second).toHaveTextContent('ana@example.com');
+    expect(second).toHaveTextContent('Files 3 MB · Photos 0 MB · Series 2 MB');
+    expect(second).toHaveTextContent('Exports and uploads, removed on their own: 8 MB');
+    expect(storage).toHaveTextContent('Disk: 4.1 GB free of 5 GB');
+  });
+
   it('lets the admin choose where alerts go', async () => {
     renderAt('/settings/notifications');
     expect(await screen.findByRole('heading', { name: 'E-mail alerts' })).toBeInTheDocument();
@@ -60,7 +71,9 @@ describe('the admin role (OS-802)', () => {
     expect((await screen.findAllByText('Gear')).length).toBeGreaterThan(0);
     await waitFor(() => expect(paths).toContain('/api/auth/me'));
     expect(screen.queryByRole('heading', { name: 'Backups' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Storage' })).not.toBeInTheDocument();
     expect(paths).not.toContain('/api/instance');
+    expect(paths).not.toContain('/api/instance/storage');
   });
 });
 

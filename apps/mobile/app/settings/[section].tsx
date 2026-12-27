@@ -20,6 +20,7 @@ import { ThemePicker } from '../../src/settings/Themes';
 import {
   AlertSettings,
   BackupSettings,
+  Storage,
   CoachSettings,
   useHasAnthropicKey,
   GoogleHealthSwitch,
@@ -104,6 +105,12 @@ export default function SettingsSectionScreen() {
       {section === 'data' && (
         <>
           <YourData />
+          {admin && (
+            <Card>
+              <Heading first>{t('storage.title')}</Heading>
+              <Storage />
+            </Card>
+          )}
           {admin && (
             <Card>
               <Heading first>{t('instance.backupTitle')}</Heading>

@@ -124,4 +124,11 @@
     <string name="set_s3_region">Region</string>
     <string name="set_s3_access_key_id">Access key ID</string>
     <string name="set_s3_secret_help">The storage\'s secret access key, kept encrypted:</string>
+    <string name="set_storage_title">Storage</string>
+    <string name="set_storage_help">How much room each person\'s data takes on this server. Only sizes, never what is in it.</string>
+    <string name="set_storage_count">Activities: %1$s</string>
+    <string name="set_storage_detail">Files %1$s · Photos %2$s · Series %3$s</string>
+    <string name="set_storage_temporary">Exports and uploads, removed on their own: %1$s</string>
+    <string name="set_storage_database">Whole database: %1$s</string>
+    <string name="set_storage_disk">Disk: %1$s free of %2$s</string>
 </resources>

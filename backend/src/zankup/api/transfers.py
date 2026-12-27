@@ -277,6 +277,16 @@ def remove_expired(db: DbSession, settings: Settings, user_id: int | None = None
         db.delete(row)
 
 
+def remove_abandoned(db: DbSession, settings: Settings, when: datetime) -> None:
+    """Uploads that never finished: their link has expired, so nothing more can arrive."""
+    query = select(ImportRow).where(
+        ImportRow.status == "uploading", ImportRow.created_at < when - UPLOAD_TTL - timedelta(hours=1)
+    )
+    for row in db.scalars(query):
+        upload_path(settings, row.id).unlink(missing_ok=True)
+        db.delete(row)
+
+
 @router.post("/api/exports", operation_id="createExport", status_code=201)
 def create_export(db: DbSession, user: CurrentUser, settings: AppSettings) -> ExportOut:
     """Prepare a ZIP with all your data: the original files, photos and everything else as JSON."""

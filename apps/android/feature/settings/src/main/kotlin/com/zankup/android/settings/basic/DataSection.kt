@@ -101,6 +101,7 @@ internal fun DataSection(
             )
         )
         ExportCard(model)
+        StorageCard()
         BackupCard()
     }
 }

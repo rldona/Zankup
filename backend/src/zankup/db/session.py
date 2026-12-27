@@ -13,8 +13,14 @@ from zankup.core.config import get_settings
 @lru_cache
 def get_engine() -> Engine:
     # Short connect timeout: the health check must answer quickly even when Postgres is down.
+    # Room for the workers, which hold up to three connections each while a job runs (its session, its
+    # writes and a sync's lock), without taking the requests' own.
     return create_engine(
-        get_settings().sqlalchemy_url, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+        get_settings().sqlalchemy_url,
+        pool_size=10,
+        max_overflow=15,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 3},
     )
 
 

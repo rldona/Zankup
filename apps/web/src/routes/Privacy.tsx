@@ -49,7 +49,7 @@ const POLICY: Record<Locale, Policy> = {
       },
       {
         title: 'Who can see it',
-        text: 'Each person only sees their own data, in the app and in what they export. The administrator does not see other people’s data in the app either, only the address of whoever used an invitation. But they manage the server, its database and its backups, so they could technically reach what is stored there: use this instance only if you trust them.',
+        text: 'Each person only sees their own data, in the app and in what they export. The administrator does not see other people’s data in the app either, only each person’s name and address, how many activities they have and how much space they take. But they manage the server, its database and its backups, so they could technically reach what is stored there: use this instance only if you trust them.',
       },
       {
         title: 'Who else receives data',
@@ -119,7 +119,7 @@ const POLICY: Record<Locale, Policy> = {
       },
       {
         title: 'Quién puede verlos',
-        text: 'Cada persona ve solo sus datos, en la app y en lo que exporta. El administrador tampoco ve en la app los datos de los demás, solo el correo de quien usó una invitación. Pero gestiona el servidor, su base de datos y sus copias de seguridad, así que técnicamente podría llegar a lo que hay guardado ahí: usa esta instancia solo si confías en esa persona.',
+        text: 'Cada persona ve solo sus datos, en la app y en lo que exporta. El administrador tampoco ve en la app los datos de los demás, solo el nombre y el correo de cada persona, cuántas actividades tiene y cuánto espacio ocupa. Pero gestiona el servidor, su base de datos y sus copias de seguridad, así que técnicamente podría llegar a lo que hay guardado ahí: usa esta instancia solo si confías en esa persona.',
       },
       {
         title: 'Quién más recibe datos',
