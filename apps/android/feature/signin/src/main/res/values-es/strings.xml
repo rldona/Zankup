@@ -41,7 +41,7 @@
     <string name="signin_error_passkey">No se ha podido usar esa llave de acceso.</string>
     <string name="signin_error_network">No se ha podido llegar al servidor. Revisa tu conexión.</string>
     <string name="signin_google_failed">El acceso con Google no ha podido empezar en este móvil.</string>
-    <string name="signin_google_rejected">Esta cuenta de Google no está vinculada a este Zankup. Entra de otra forma y vincúlala en Tú → Ajustes → Cuenta.</string>
+    <string name="signin_google_rejected">Esta cuenta de Google no tiene acceso a este Zankup. Si ya tienes cuenta aquí, entra de otra forma y vincúlala en Tú → Ajustes → Cuenta. Si no, necesitas una invitación de quien lo gestiona.</string>
 
     <string name="setup_title">Crea tu cuenta</string>
     <string name="setup_sub">Esta instancia aún no tiene cuenta. Será solo tuya.</string>

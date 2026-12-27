@@ -15,6 +15,12 @@ PUBLIC_PATHS = {
     "/api/setup",
     "/api/setup/account",
     "/api/setup/totp",
+    # Sign-up with an invitation, whose token goes in the body (OS-804).
+    "/api/signup/check",
+    "/api/signup/password",
+    "/api/signup/passkey",
+    "/api/signup/google",
+    "/api/signup/confirm",
     "/api/auth/password/forgot",
     "/api/auth/password/reset",
     "/api/auth/google/providers",

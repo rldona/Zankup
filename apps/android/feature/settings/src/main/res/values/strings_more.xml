@@ -80,6 +80,7 @@
     <string name="setm_profile_addPasskey">Add a passkey</string>
     <string name="setm_profile_passkeyAdded">Passkey added.</string>
     <string name="setm_profile_passkeyFailed">The passkey was not added.</string>
+    <string name="setm_profile_passkeyNeedsOther">This is your only way in. Add another passkey or link Google before removing it.</string>
     <string name="setm_profile_passkeyExists">This phone already has a Zankup passkey for your account: you can sign in with it.</string>
     <string name="setm_mobile_security">Security</string>
     <string name="setm_mobile_biometricsStrong">Your session is stored in Android\'s keystore and released only by your fingerprint. If your fingerprints change, you will sign in again.</string>

@@ -52,6 +52,8 @@ const state = () =>
     const hrMax = Math.max(0, ...db.activities.map((a) => a.max_hr ?? 0));
     return {
       setup: { open: false, pending: null as null | { name: string; email: string } },
+      invitations: [] as (Invitation & { token: string })[],
+      invited: null as null | { name: string; email: string; passkey: boolean },
       settings: {
         theme: 'system',
         language: null,
@@ -125,6 +127,53 @@ const state = () =>
       exportStarted: new Map<number, number>(),
     };
   });
+
+/** The key for the authenticator app, as the API answers it. */
+const demoTotp = (email: string) => ({
+  secret: 'JBSWY3DPEHPK3PXP',
+  uri: `otpauth://totp/Zankup:${encodeURIComponent(email)}?secret=JBSWY3DPEHPK3PXP&issuer=Zankup`,
+  qr_svg:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" width="145" height="145"><rect width="29" height="29" fill="#fff"/><path d="M2 2h7v7H2zM20 2h7v7h-7zM2 20h7v7H2zM12 12h5v5h-5z" fill="#000"/></svg>',
+});
+
+type Invitation = Res<'/api/invitations', 'get'>[number];
+
+/** The demo's code by e-mail and from the authenticator app. */
+const CODE = '123456';
+const GONE = 'This invitation is not valid: it expired, was used or was withdrawn. Ask for a new one';
+
+function invite(note: string | null) {
+  const s = state();
+  const invitation: Invitation & { token: string } = {
+    id: s.invitations.length + 1,
+    note,
+    created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    status: 'pending',
+    account: null,
+    token: `demo-invitation-${s.invitations.length + 1}`,
+  };
+  s.invitations.unshift(invitation);
+  return invitation;
+}
+
+/** Someone who was just sent an invitation and has no account: its token (for tests). */
+export function invited(): string {
+  db.signedIn = false;
+  return invite(null).token;
+}
+
+const open = (token: string) => state().invitations.find((i) => i.token === token && i.status === 'pending');
+
+/** An invitation as the API lists it, without its token. */
+const publicInvitation = (row: Invitation): Invitation => ({
+  id: row.id,
+  note: row.note,
+  created_at: row.created_at,
+  expires_at: row.expires_at,
+  status: row.status,
+  account: row.account,
+});
 
 /** A brand-new instance: sign-up is open until the account is made (for tests and demos of it). */
 export function openSignUp() {
@@ -268,15 +317,7 @@ export const accountHandlers = [
     if (!/^[^@]+@[^@]+\.[^@]+$/.test(email)) return fail(422, 'Enter a valid e-mail');
     if (body.password.length < 12) return fail(422, 'The password must have at least 12 characters');
     s.pending = { name: body.display_name.trim(), email };
-    const secret = 'JBSWY3DPEHPK3PXP';
-    const uri = `otpauth://totp/Zankup:${encodeURIComponent(email)}?secret=${secret}&issuer=Zankup`;
-    return json('/api/setup/account', 'post', {
-      setup_token: 'demo-setup-token',
-      secret,
-      uri,
-      qr_svg:
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" width="145" height="145"><rect width="29" height="29" fill="#fff"/><path d="M2 2h7v7H2zM20 2h7v7h-7zM2 20h7v7H2zM12 12h5v5h-5z" fill="#000"/></svg>',
-    });
+    return json('/api/setup/account', 'post', { setup_token: 'demo-setup-token', ...demoTotp(email) });
   }),
   route('post', '/api/setup/totp', async ({ request }) => {
     const s = state().setup;
@@ -302,6 +343,84 @@ export const accountHandlers = [
               expires_in: 900,
             }
           : null,
+    });
+  }),
+
+  // --- invitations (OS-804) ------------------------------------------------------------------------
+  route(
+    'get',
+    '/api/invitations',
+    () => notAdmin() ?? json('/api/invitations', 'get', state().invitations.map(publicInvitation)),
+  ),
+  route('post', '/api/invitations', async ({ request }) => {
+    const denied = notAdmin();
+    if (denied) return denied;
+    const body = await request.json();
+    const row = invite(body.note?.trim() || null);
+    return json(
+      '/api/invitations',
+      'post',
+      { invitation: publicInvitation(row), url: `${location.origin}/invite#${row.token}` },
+      { status: 201 },
+    );
+  }),
+  route('delete', '/api/invitations/{invitation_id}', ({ params }) => {
+    const denied = notAdmin();
+    if (denied) return denied;
+    const s = state();
+    s.invitations = s.invitations.filter((i) => i.id !== Number(params.invitation_id));
+    return new Response(null, { status: 204 });
+  }),
+  route('post', '/api/signup/check', async ({ request }) => {
+    const row = open((await request.json()).token);
+    if (!row) return fail(410, GONE);
+    return json('/api/signup/check', 'post', { expires_at: row.expires_at, google: true });
+  }),
+  route('post', '/api/signup/password', async ({ request }) => {
+    const body = await request.json();
+    if (!open(body.token)) return fail(410, GONE);
+    if (body.email === db.user.email) return fail(409, 'There is already an account with this e-mail');
+    state().invited = { name: body.display_name, email: body.email, passkey: false };
+    return json('/api/signup/password', 'post', { email_code: true, ...demoTotp(body.email) });
+  }),
+  route('post', '/api/signup/passkey', async ({ request }) => {
+    const body = await request.json();
+    if (!open(body.token)) return fail(410, GONE);
+    if (body.email === db.user.email) return fail(409, 'There is already an account with this e-mail');
+    state().invited = { name: body.display_name, email: body.email, passkey: true };
+    return json('/api/signup/passkey', 'post', {
+      email_code: true,
+      options: {
+        challenge: 'AAAA',
+        rp: { id: location.hostname, name: 'Zankup' },
+        user: { id: 'AAAA', name: body.email, displayName: body.display_name },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      },
+    });
+  }),
+  route('post', '/api/signup/google', async ({ request }) => {
+    if (!open((await request.json()).token)) return fail(410, GONE);
+    return json('/api/signup/google', 'post', { url: '/invite?error=google' });
+  }),
+  route('post', '/api/signup/confirm', async ({ request }) => {
+    const body = await request.json();
+    const row = open(body.token);
+    const s = state();
+    if (!row) return fail(410, GONE);
+    if (!s.invited) return fail(409, 'That took too long: fill in your details again');
+    if (body.email_code !== CODE) return fail(401, 'The code from the e-mail does not match');
+    if (!s.invited.passkey && body.totp_code !== CODE) return fail(401, 'That code does not match');
+    Object.assign(row, { status: 'used', account: s.invited.email });
+    Object.assign(db.user, {
+      email: s.invited.email,
+      display_name: s.invited.name,
+      is_admin: false,
+      totp_enabled: !s.invited.passkey,
+    });
+    db.signedIn = true;
+    return json('/api/signup/confirm', 'post', {
+      me: db.user,
+      recovery_codes: s.invited.passkey ? [] : Array.from({ length: 8 }, (_, i) => `demo${i + 1}-codes`),
     });
   }),
 

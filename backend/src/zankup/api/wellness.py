@@ -20,7 +20,7 @@ from sqlalchemy import delete, func, select
 
 from zankup.api.routing import protected_router
 from zankup.auth.deps import AppSettings, CurrentUser, DbSession, OwnSettings
-from zankup.auth.google import AUTHORIZE_URL, _b64, _origin, _signed_in
+from zankup.auth.google import AUTHORIZE_URL, _b64, _signed_in, public_origin
 from zankup.db.models import HEALTH_SOURCES, DailyHealth, SleepSession, Source, SourcePriority
 from zankup.health import google as google_health
 from zankup.health import resolve
@@ -392,12 +392,12 @@ def _key(settings: AppSettings) -> str:
 
 
 def _redirect_uri(settings: AppSettings) -> str:
-    return f"{_origin(settings)}/api/wellness/google/callback"
+    return f"{public_origin(settings)}/api/wellness/google/callback"
 
 
 def _back(settings: AppSettings, result: str) -> RedirectResponse:
     response = RedirectResponse(
-        f"{_origin(settings)}/settings?health={result}#health", status.HTTP_303_SEE_OTHER
+        f"{public_origin(settings)}/settings?health={result}#health", status.HTTP_303_SEE_OTHER
     )
     response.delete_cookie(COOKIE, path=COOKIE_PATH)
     return response

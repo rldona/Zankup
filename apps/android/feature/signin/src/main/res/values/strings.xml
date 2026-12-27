@@ -41,7 +41,7 @@
     <string name="signin_error_passkey">That passkey could not be used.</string>
     <string name="signin_error_network">The server could not be reached. Check your connection.</string>
     <string name="signin_google_failed">Google sign-in could not start on this phone.</string>
-    <string name="signin_google_rejected">This Google account is not linked to this Zankup. Sign in another way and link it in You → Settings → Account.</string>
+    <string name="signin_google_rejected">This Google account has no access to this Zankup. If you already have an account here, sign in another way and link it in You → Settings → Account. If not, you need an invitation from whoever runs it.</string>
 
     <string name="setup_title">Create your account</string>
     <string name="setup_sub">This instance has no account yet. It will be yours alone.</string>

@@ -6,6 +6,7 @@ and `nonce`, asking only for `openid email profile`.
 - `GET /api/auth/google/callback` exchanges the code, validates the ID token (signature with Google's
   keys, issuer, audience, expiry, nonce, `email_verified`) and then:
   - `link` (signed in): links that Google account to the user;
+  - `signup` (OS-804): opens an account with an invitation (zankup.auth.signup);
   - `login`: signs in **only the user linked to that Google `sub`**. Anyone else gets the same generic
     rejection. No TOTP code is asked: Google applies its own two-step verification.
 - `DELETE /api/auth/google` unlinks it, if another strong method remains (password with TOTP, or a
@@ -74,14 +75,14 @@ def _configured(settings: AppSettings) -> tuple[str, str]:
     return settings.google_client_id, settings.google_client_secret.get_secret_value()
 
 
-def _origin(settings: AppSettings) -> str:
+def public_origin(settings: AppSettings) -> str:
     return (settings.webauthn_origins[0] if settings.webauthn_origins else "http://localhost:5173").rstrip(
         "/"
     )
 
 
 def _redirect_uri(settings: AppSettings) -> str:
-    return f"{_origin(settings)}/api/auth/google/callback"
+    return f"{public_origin(settings)}/api/auth/google/callback"
 
 
 def _key(settings: AppSettings) -> str:
@@ -99,7 +100,7 @@ def _signed_in(request: Request, db: DbSession, settings: AppSettings) -> User:
 
 
 def _back(settings: AppSettings, path: str) -> RedirectResponse:
-    response = RedirectResponse(f"{_origin(settings)}{path}", status.HTTP_303_SEE_OTHER)
+    response = RedirectResponse(f"{public_origin(settings)}{path}", status.HTTP_303_SEE_OTHER)
     response.delete_cookie(COOKIE, path=COOKIE_PATH)
     return response
 
@@ -124,9 +125,17 @@ def start(
     next: str = Query("/", max_length=512),
 ) -> RedirectResponse:
     """Off to Google. `link` needs a signed-in session (Profile → Account → Sign-in methods)."""
-    client_id, _ = _configured(settings)
+    _configured(settings)
     if mode == "link":
         _signed_in(request, db, settings)  # raises 401 when signed out
+    response = RedirectResponse("", status.HTTP_303_SEE_OTHER)
+    response.headers["Location"] = begin_flow(response, settings, mode=mode, next=safe_next(next))
+    return response
+
+
+def begin_flow(response: Response, settings: AppSettings, *, mode: str, next: str, **extra: Any) -> str:
+    """Google's address to send the browser to. What the callback needs goes in a signed cookie."""
+    client_id, _ = _configured(settings)
     verifier, state, nonce = secrets.token_urlsafe(48), secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     challenge = _b64(hashlib.sha256(verifier.encode()).digest())
     flow = jwt.encode(
@@ -135,8 +144,9 @@ def start(
             "state": state,
             "nonce": nonce,
             "mode": mode,
-            "next": safe_next(next),
+            "next": next,
             "exp": datetime.now(UTC) + FLOW_TTL,
+            **extra,
         },
         _key(settings),
         algorithm="HS256",
@@ -154,7 +164,6 @@ def start(
             "prompt": "select_account",
         }
     )
-    response = RedirectResponse(f"{AUTHORIZE_URL}?{query}", status.HTTP_303_SEE_OTHER)
     response.set_cookie(
         COOKIE,
         flow,
@@ -164,7 +173,7 @@ def start(
         samesite="lax",  # sent on Google's redirect back (a top-level GET)
         path=COOKIE_PATH,
     )
-    return response
+    return f"{AUTHORIZE_URL}?{query}"
 
 
 def verify_id_token(
@@ -208,7 +217,9 @@ def callback(
         flow = jwt.decode(request.cookies.get(COOKIE, ""), _key(settings), algorithms=["HS256"])
     except jwt.PyJWTError:
         return _back(settings, "/sign-in?error=google")
-    failed = "/profile?tab=account&google=error" if flow["mode"] == "link" else "/sign-in?error=google"
+    failed = {"link": "/profile?tab=account&google=error", "signup": "/invite?error=google"}.get(
+        flow["mode"], "/sign-in?error=google"
+    )
     if error or not code or not state or not secrets.compare_digest(state, flow["state"]):
         return _back(settings, failed)
     try:
@@ -243,6 +254,16 @@ def callback(
         db.commit()
         log.info("Google account linked", extra={"user_id": user.id})
         return _back(settings, "/profile?tab=account&google=linked")
+
+    if flow["mode"] == "signup":
+        from zankup.auth.signup import finish_with_google
+
+        opened = finish_with_google(db, int(flow["invitation"]), claims, str(flow["language"]))
+        if isinstance(opened, str):
+            return _back(settings, f"/invite?error={opened}")
+        response = _back(settings, flow["next"])
+        start_session(db, opened, response, settings, web=True, remember=True, device_name="Browser (Google)")
+        return response
 
     linked = db.scalar(select(User).where(User.google_sub == sub))
     if linked is None:

@@ -31,6 +31,7 @@ const files = {
   volume: () => import('./progress/Volume'),
   authorize: () => import('./routes/Authorize'),
   setup: () => import('./routes/Setup'),
+  invite: () => import('./routes/Invite'),
   catalogue: () => import('./routes/Catalogue'),
   coach: () => import('./routes/Coach'),
   recover: () => import('./routes/Recover'),
@@ -56,7 +57,7 @@ export function prefetchScreens() {
   for (const load of Object.values(files)) void load().catch(() => undefined);
 }
 
-/** Every screen. Public: sign-in, setup, password recovery, the privacy policy and shared activities (/s/…). */
+/** Every screen. Public: sign-in, setup, invitations, password recovery, the privacy policy and shared activities (/s/…). */
 const screens: RouteObject[] = [
   { index: true, element: <Home /> },
   {
@@ -114,6 +115,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/sign-in', element: <SignIn /> },
       { path: '/setup', ...screen(files.setup, 'Setup') },
+      { path: '/invite', ...screen(files.invite, 'Invite') },
       { path: '/forgot', ...screen(files.recover, 'ForgotPassword') },
       { path: '/reset-password', ...screen(files.recover, 'ResetPassword') },
       { path: '/privacy', ...screen(files.privacy, 'Privacy') },

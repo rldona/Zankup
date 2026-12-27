@@ -152,6 +152,8 @@ private fun Passkeys(model: AccountModel) {
             PasskeyOutcome.Added -> Note(stringResource(R.string.setm_profile_passkeyAdded), live = true)
             PasskeyOutcome.Exists -> Note(stringResource(R.string.setm_profile_passkeyExists), live = true)
             PasskeyOutcome.Failed -> Note(stringResource(R.string.setm_profile_passkeyFailed), live = true)
+            PasskeyOutcome.NeedsOther -> Note(stringResource(R.string.setm_profile_passkeyNeedsOther), live = true)
+            PasskeyOutcome.NotRemoved -> Note(stringResource(R.string.setm_common_error), live = true)
             else -> Unit
         }
     }
@@ -163,7 +165,7 @@ private fun Passkeys(model: AccountModel) {
             onConfirm = {
                 busy = true
                 scope.launch {
-                    model.removePasskey(id)
+                    outcome = model.removePasskey(id)
                     busy = false
                 }
             },

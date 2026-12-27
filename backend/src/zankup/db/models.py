@@ -151,6 +151,25 @@ class SetupCode(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Invitation(Base):
+    """A link the admin sends so one person can open an account (OS-804): single use, 7 days. Only the
+    token's SHA-256 is kept. `pending` holds a sign-up under way (address, name, password hash, encrypted
+    TOTP key or passkey challenge); the user is created at its last step."""
+
+    __tablename__ = "invitations"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    note: Mapped[str | None] = mapped_column(String(120), comment="Who it is for")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), comment="The account opened with it"
+    )
+    pending: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
 class RecoveryCode(Base):
     """A single-use code that replaces the TOTP code when the phone is lost (OS-221, OS-222)."""
 

@@ -556,9 +556,17 @@ function Passkeys() {
   });
   const remove = useMutation({
     mutationFn: async (id: number) => {
-      await api.DELETE('/api/auth/passkeys/{passkey_id}', { params: { path: { passkey_id: id } } });
+      const { response } = await api.DELETE('/api/auth/passkeys/{passkey_id}', {
+        params: { path: { passkey_id: id } },
+      });
+      if (!response.ok)
+        throw new Error(response.status === 409 ? t('profile.passkeyNeedsOther') : t('common.error'));
     },
-    onSuccess: () => void refresh(),
+    onSuccess: () => {
+      setMessage('');
+      void refresh();
+    },
+    onError: (error) => setMessage(error.message),
   });
 
   return (
