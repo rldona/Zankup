@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from alembic import command
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text, update
 from tests.conftest import alembic_config
 from tests.test_activities import Ctx, ctx  # noqa: F401
 from tests.test_admin_role import ids, second  # noqa: F401
-from zankup.db.models import Activity, ImportRow, User
+from zankup.db.models import Activity, DailyHealth, Goal, ImportRow, User
 
 YOU = {"display_name": "Someone", "birth_date": "1990-05-01", "weight_kg": 68, "sports": ["ride", "run"]}
 
@@ -59,6 +59,24 @@ def test_it_sees_only_ones_own_activities_and_imports(ctx: Ctx, second: TestClie
         )
     state = second.get("/api/welcome").json()
     assert state["activities"] is True and state["importing"] is True
+
+
+def test_the_first_steps_tick_off_ones_own_health_and_goals(ctx: Ctx, second: TestClient) -> None:  # noqa: F811
+    admin, other = ids(ctx.sessions)
+
+    def add(user_id: int) -> None:
+        with ctx.sessions.begin() as db:
+            db.add(
+                DailyHealth(user_id=user_id, source="garmin", external_id="d", day=date(2026, 12, 1), steps=9)
+            )
+            db.add(Goal(user_id=user_id, period="week", metric="distance", target=20000))
+
+    add(admin)
+    state = second.get("/api/welcome").json()
+    assert state["health"] is False and state["goal"] is False
+    add(other)
+    state = second.get("/api/welcome").json()
+    assert state["health"] is True and state["goal"] is True
 
 
 def test_sports_can_be_cleared_and_unknown_ones_are_refused(second: TestClient) -> None:  # noqa: F811

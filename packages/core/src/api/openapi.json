@@ -1255,7 +1255,7 @@
           "welcome"
         ],
         "summary": "Get Welcome",
-        "description": "What the Welcome still needs.",
+        "description": "What the Welcome still needs, and what Home's first steps (OS-810) tick off.",
         "operationId": "getWelcome",
         "responses": {
           "200": {
@@ -15126,6 +15126,18 @@
             "type": "boolean",
             "title": "Garmin",
             "description": "Their Garmin key is set"
+          },
+          "health": {
+            "type": "boolean",
+            "title": "Health",
+            "description": "Some night or day of health data is here",
+            "default": false
+          },
+          "goal": {
+            "type": "boolean",
+            "title": "Goal",
+            "description": "They have set a goal",
+            "default": false
           }
         },
         "type": "object",

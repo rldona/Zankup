@@ -59,6 +59,7 @@ fun HomeScreen(
     onCoach: () -> Unit,
     syncAction: @Composable () -> Unit,
     onNotifications: () -> Unit,
+    onFirstStep: (FirstStepPlace) -> Unit,
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
@@ -75,6 +76,7 @@ fun HomeScreen(
         onCoach = onCoach,
         syncAction = syncAction,
         onNotifications = onNotifications,
+        onFirstStep = onFirstStep,
         unreadNotifications = unreadNotifications,
         modifier = modifier,
         listState = listState
@@ -93,6 +95,7 @@ internal fun HomeContent(
     onCoach: () -> Unit,
     syncAction: @Composable () -> Unit,
     onNotifications: () -> Unit,
+    onFirstStep: (FirstStepPlace) -> Unit,
     unreadNotifications: Int = 0,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState()
@@ -172,6 +175,9 @@ internal fun HomeContent(
                 contentPadding = PaddingValues(bottom = spacing.l),
                 verticalArrangement = Arrangement.spacedBy(spacing.s)
             ) {
+                ui.firstSteps?.let { steps ->
+                    item("first-steps") { FirstStepsSection(steps, onFirstStep, side) }
+                }
                 item("week") {
                     val week = ui.week
                     when {

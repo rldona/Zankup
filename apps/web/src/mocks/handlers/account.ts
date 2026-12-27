@@ -500,6 +500,8 @@ export const accountHandlers = [
       activities: db.activities.length > 0,
       importing: imports.some((i) => i.status === 'queued' || i.status === 'running'),
       garmin: keyStatus('garmin').configured,
+      health: db.activities.length > 0, // the demo athlete's nights come with their activities
+      goal: db.activities.length > 0,
     });
   }),
   route('post', '/api/welcome/finish', () => {

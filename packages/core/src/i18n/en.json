@@ -1564,5 +1564,20 @@
   "welcome.app.help": "Before you start, Zankup needs a few details about you and a way for your activities to arrive. It takes a few minutes, on the web.",
   "welcome.app.open": "Continue on the web",
   "welcome.app.done": "I've finished",
-  "welcome.app.notYet": "There are still steps left on the web."
+  "welcome.app.notYet": "There are still steps left on the web.",
+  "first.title": "First steps",
+  "first.count": "{done} of {total}",
+  "first.help": "The card goes once your details and your first activity are here.",
+  "first.you": "Your details",
+  "first.you.note": "Birth date, weight and max HR.",
+  "first.activity": "Your first activity",
+  "first.activity.note": "Connect Garmin or import your files.",
+  "first.health": "Your health",
+  "first.health.note": "Sleep, heart rate and steps.",
+  "first.goal": "Your first goal",
+  "first.goal.note": "So much distance or time a week, month or year.",
+  "first.coming": "On its way.",
+  "first.done": "Done",
+  "first.optional": "Optional",
+  "first.home": "Back to Home"
 }

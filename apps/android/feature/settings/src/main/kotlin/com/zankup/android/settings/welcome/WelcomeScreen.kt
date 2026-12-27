@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zankup.android.api.model.KeyStatus
 import com.zankup.android.api.model.Me
@@ -46,6 +50,7 @@ import com.zankup.android.designsystem.brand.Wordmark
 import com.zankup.android.designsystem.components.ErrorState
 import com.zankup.android.designsystem.components.Skeleton
 import com.zankup.android.designsystem.components.ZankupChip
+import com.zankup.android.designsystem.components.ZankupTopBar
 import com.zankup.android.designsystem.theme.ZankupTheme
 import com.zankup.android.domain.Sport
 import com.zankup.android.network.ApiResult
@@ -274,16 +279,9 @@ private fun Key(name: KeyStatus.Name, model: WelcomeModel) {
     KeyEditor(key, { value, expires -> model.saveKey(name, value, expires) }) { model.deleteKey(name) }
 }
 
+/** The ways for activities to arrive, each with its instructions and links. */
 @Composable
-private fun ActivitiesStep(
-    ready: Boolean,
-    garmin: Boolean,
-    admin: Boolean,
-    model: WelcomeModel,
-    onImport: () -> Unit,
-    onBack: () -> Unit,
-    onNext: () -> Unit
-) {
+private fun Ways(garmin: Boolean, admin: Boolean, model: WelcomeModel, onImport: () -> Unit) {
     Note(stringResource(R.string.setw_welcome_activities_help))
     Choice(R.string.setw_welcome_garmin_title, R.string.setw_welcome_garmin_note, on = garmin) {
         Steps(
@@ -312,6 +310,54 @@ private fun ActivitiesStep(
         Link(R.string.setw_welcome_strava_open, STRAVA_ACCOUNT)
         Button(onClick = onImport) { Text(stringResource(R.string.setw_import_choose)) }
     }
+}
+
+/** The same ways on their own, opened from Home's first steps (OS-810) once the Welcome is over. */
+@Composable
+fun ActivityWaysScreen(onBack: () -> Unit, onImport: () -> Unit, model: WelcomeModel = hiltViewModel()) {
+    val scope = rememberCoroutineScope()
+    val welcome by model.welcome.collectAsStateWithLifecycle()
+    val me by model.me.state.collectAsStateWithLifecycle(initialValue = null)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { model.refresh() } }
+    Scaffold(
+        containerColor = ZankupTheme.colors.page,
+        topBar = { ZankupTopBar(stringResource(R.string.setw_welcome_step_activities), onBack = onBack) }
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val state = welcome.data
+            when {
+                state != null -> {
+                    Ways(state.garmin, me?.data?.isAdmin == true, model, onImport)
+                    if (WelcomeLogic.activitiesReady(state)) {
+                        Note(stringResource(R.string.setw_welcome_activities_ready), live = true)
+                    }
+                }
+                welcome.failure != null -> ErrorState(onRetry = { scope.launch { model.refresh() } })
+                else -> Skeleton(Modifier.fillMaxWidth(), height = 240.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivitiesStep(
+    ready: Boolean,
+    garmin: Boolean,
+    admin: Boolean,
+    model: WelcomeModel,
+    onImport: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    Ways(garmin, admin, model, onImport)
     Note(
         stringResource(
             if (ready) R.string.setw_welcome_activities_ready else R.string.setw_welcome_activities_laterHelp

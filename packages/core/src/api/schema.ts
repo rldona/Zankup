@@ -670,7 +670,7 @@ export interface paths {
     };
     /**
      * Get Welcome
-     * @description What the Welcome still needs.
+     * @description What the Welcome still needs, and what Home's first steps (OS-810) tick off.
      */
     get: operations['getWelcome'];
     put?: never;
@@ -5778,6 +5778,18 @@ export interface components {
        * @description Their Garmin key is set
        */
       garmin: boolean;
+      /**
+       * Health
+       * @description Some night or day of health data is here
+       * @default false
+       */
+      health: boolean;
+      /**
+       * Goal
+       * @description They have set a goal
+       * @default false
+       */
+      goal: boolean;
     };
     /** YearLine */
     YearLine: {

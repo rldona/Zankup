@@ -7,12 +7,14 @@ import com.zankup.android.api.endpoints.AuthApi
 import com.zankup.android.api.endpoints.HealthApi
 import com.zankup.android.api.endpoints.ProfileApi
 import com.zankup.android.api.endpoints.StatsApi
+import com.zankup.android.api.endpoints.WelcomeApi
 import com.zankup.android.api.model.ActivityPage
 import com.zankup.android.api.model.EstimateOut
 import com.zankup.android.api.model.FitnessDay
 import com.zankup.android.api.model.HealthDay
 import com.zankup.android.api.model.Me
 import com.zankup.android.api.model.Week
+import com.zankup.android.api.model.Welcome
 import com.zankup.android.data.CacheKeys
 import com.zankup.android.data.Loadable
 import com.zankup.android.data.Prefetch
@@ -66,7 +68,9 @@ data class HomeUi(
     val avgRestingHr: Double? = null,
     val avgHrv: Double? = null,
     /** A pull from the top is on, with every answer on its way. */
-    val refreshing: Boolean = false
+    val refreshing: Boolean = false,
+    /** What a new account still has to do (OS-810); null when nothing required is left. */
+    val firstSteps: List<FirstStep>? = null
 )
 
 fun homeUi(
@@ -144,7 +148,11 @@ private class HomeQueries(store: Store, val today: LocalDate) {
         call { api.service<AuthApi>().getMe() }
     }
 
-    val all get() = listOf(week, feed, health, estimates, fitness, me)
+    val welcome = store.query("welcome", Welcome.serializer()) { api ->
+        call { api.service<WelcomeApi>().getWelcome() }
+    }
+
+    val all get() = listOf(week, feed, health, estimates, fitness, me, welcome)
 }
 
 /**
@@ -169,8 +177,11 @@ constructor(private val store: Store, private val prefetch: Prefetch) : ViewMode
                         homeUi(q.today, ZoneId.systemDefault(), week, feed, health, estimates, fitness, me)
                     }
                 },
+            queries.flatMapLatest { it.welcome.state },
             pulling
-        ) { ui, pulling -> ui.copy(refreshing = pulling) }
+        ) { ui, welcome, pulling ->
+            ui.copy(refreshing = pulling, firstSteps = welcome.data?.let(::firstSteps))
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), HomeUi())
 
@@ -178,6 +189,8 @@ constructor(private val store: Store, private val prefetch: Prefetch) : ViewMode
     fun refresh() {
         today()
         queries.value.all.forEach { query -> viewModelScope.launch { query.refreshIfStale() } }
+        // While the first steps show, always: what was just done elsewhere is ticked on coming back.
+        if (ui.value.firstSteps != null) viewModelScope.launch { queries.value.welcome.refresh() }
     }
 
     /**

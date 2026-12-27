@@ -9,6 +9,7 @@ import { useRef } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { WeekHeader } from '../../src/Feed';
+import { FirstSteps } from '../../src/home/FirstSteps';
 import { LastDay, LastSevenDays, Metrics, UsualWeek } from '../../src/home/Widgets';
 import { useApi } from '../../src/auth';
 import { Icon, type IconName } from '../../src/Icon';
@@ -51,6 +52,7 @@ export default function HomeScreen() {
         ))}
       </View>
       <ScrollView ref={list} contentContainerStyle={[ui.page, { paddingTop: 4 }]}>
+        <FirstSteps />
         <WeekHeader format={format} footer={<UsualWeek />} />
         <LastDay />
         {/* Where things stand now before the week in detail, which repeats This week's ground. */}
