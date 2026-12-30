@@ -22,6 +22,7 @@ import { api } from '../api';
 import { useActivityIntent } from '../detail/prefetch';
 import { TrackMap } from '../detail/TrackMap';
 import { locale, t } from '../i18n';
+import { ViewSwitch } from '../feed/ViewSwitch';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
 import { SportGlyph, SportIcon } from '../SportIcon';
@@ -83,6 +84,7 @@ export function TrainingCalendar() {
     <section className="page calendar">
       <div className="statshead">
         <h1>{t('calendar.title')}</h1>
+        <ViewSwitch />
         <div className="actions">
           <button type="button" onClick={() => shift(-1)} aria-label={t('calendar.prev')}>
             <MaterialIcon name="chevron_left" />

@@ -1,0 +1,498 @@
+/* Activities: the month in a sentence, the sports, and one line per activity with its figures in columns.
+   From 1200 px a preview of the one under the pointer stays beside the list. No cards. */
+.feedcol {
+  background: var(--surface);
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+.feedinner {
+  box-sizing: border-box;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 40px 40px 44px;
+}
+
+.feedhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 32px;
+}
+
+.feedhead h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 52px;
+  line-height: 1.08;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+
+.feedhead p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.feedlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.feedlinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.feedlinks a:hover {
+  text-decoration: underline;
+}
+
+.feedlinks svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.feedtools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewswitch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--surface-2);
+  font-family: var(--font-text);
+}
+
+.viewswitch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.viewswitch a:hover {
+  color: var(--fg);
+}
+
+.viewswitch a[aria-current] {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.viewswitch svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- the search and the sports --- */
+.feedfilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+}
+
+.feedsearch {
+  flex: 1 1 240px;
+  max-width: 360px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 23px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.feedsearch:focus-within {
+  border-color: var(--accent);
+}
+
+.feedsearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+
+.feedfilters .chips {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.feedfilters .chip {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* --- the list --- */
+.feedcols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.feedlist {
+  container-type: inline-size;
+}
+
+/* Held at the top while its month scrolls under it; the next month's takes its place. */
+.mhead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 12px;
+  margin: 0;
+  padding: 24px 12px 10px;
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.mhead b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+}
+
+.mhead b::first-letter {
+  text-transform: uppercase;
+}
+
+.mhead span {
+  color: var(--muted);
+}
+
+.feedrow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)) 120px;
+  gap: 0 16px;
+  align-items: center;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.feedrow:hover,
+.feedrow.on {
+  background: var(--accent-soft);
+  border-radius: 14px;
+}
+
+.feedrow:focus-visible {
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+.fsport {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sport);
+  color: var(--surface);
+}
+
+.fsport svg.i {
+  width: 22px;
+  height: 22px;
+}
+
+.fname {
+  display: grid;
+  min-width: 0;
+}
+
+.fname b {
+  overflow-wrap: anywhere;
+}
+
+.fname small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.feedrow .num {
+  white-space: nowrap;
+}
+
+.fdist {
+  font-weight: 600;
+}
+
+.feffort {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.feedrow:hover .fname small,
+.feedrow.on .fname small,
+.feedrow:hover .feffort,
+.feedrow.on .feffort {
+  color: var(--fg);
+}
+
+.feffort > i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.feffort > i > i {
+  display: block;
+  height: 100%;
+  background: var(--sport);
+}
+
+.fgoal {
+  grid-column: 2 / -1;
+}
+
+/* Too narrow for columns: the two figures that matter at the right, one over the other. */
+@container (max-width: 639px) {
+  .feedrow {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .fsport,
+  .fname {
+    grid-row: 1 / span 2;
+  }
+
+  .fdist,
+  .ftime,
+  .frate {
+    grid-column: 3;
+    text-align: right;
+  }
+
+  .fdist {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .ftime {
+    grid-row: 2;
+    align-self: start;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .feedrow.on .ftime,
+  .feedrow:hover .ftime {
+    color: var(--fg);
+  }
+
+  .frate,
+  .nodist .fdist,
+  .feffort {
+    display: none;
+  }
+
+  .nodist .ftime {
+    grid-row: 1;
+    align-self: end;
+    color: var(--fg);
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  .nodist .frate {
+    display: block;
+    grid-row: 2;
+    align-self: start;
+    color: var(--muted);
+    font-size: 14px;
+  }
+}
+
+/* --- the preview --- */
+@media (min-width: 1200px) {
+  .feedcols.wide {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+
+.feedpreview {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 18px;
+}
+
+.fpicture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 380 / 274;
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--field-accent);
+  overflow: hidden;
+}
+
+.fpicture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fpicture > svg.i {
+  width: 88px;
+  height: 88px;
+}
+
+.fpicture .froute {
+  width: 100%;
+  height: 100%;
+}
+
+.froute polyline {
+  fill: none;
+  stroke: var(--field-accent);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.fpicture .bodythumb {
+  width: 100%;
+  height: 100%;
+  padding: 16px 0;
+  background: none;
+}
+
+.feedpreview h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.feedpreview p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.feedpreview dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.feedpreview dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.feedpreview dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.feedpreview dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.fopen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 899px) {
+  .feedhead h1 {
+    font-size: 34px;
+  }
+
+  .feedhead p {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 599px) {
+  .feedinner {
+    padding: 24px var(--gutter) 28px;
+  }
+
+  .feedtools {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .feedsearch {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  /* One line of sports that scrolls sideways, to the edges of the screen. */
+  .feedfilters .chips {
+    flex-wrap: nowrap;
+    width: 100%;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+
+  .feedrow {
+    padding-inline: 4px;
+    gap: 0 12px;
+  }
+
+  .mhead {
+    padding-inline: 4px;
+  }
+}

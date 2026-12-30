@@ -202,10 +202,11 @@ describe('app skeleton', () => {
     expect(screen.queryByRole('region', { name: 'In 2026' })).not.toBeInTheDocument();
     const months = screen.getAllByRole('heading', { level: 2 }).filter((h) => h.className === 'mhead');
     expect(months.map((h) => h.textContent)).toEqual([
-      'November 20263 activities · 21 km · 2 h 3 min',
+      // November is in the title.
       'October 20269 activities · 98 km · 8 h 20 min',
     ]);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities · 12 since 2026');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^November( 2026)?: 3 activities$/);
+    expect(screen.getByText(/^21 km in 2 h 3 min\..*12 since 2026\.$/)).toBeInTheDocument();
     const run = screen.getByRole('link', { name: /Morning run/ });
     expect(run).toHaveTextContent('6.00 km');
     expect(run).toHaveTextContent('4:52 /km'); // 6 km in 29:10 moving
@@ -217,11 +218,102 @@ describe('app skeleton', () => {
     expect(router.state.location.search).toBe('?sport=ride');
     expect(calls).toContain('GET /api/activities?limit=30&sport=ride');
     expect(calls).toContain('GET /api/activities/months?sport=ride');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities · 12 since 2026');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^October( 2026)?: 1 activity$/);
     expect(screen.getByRole('link', { name: /Long ride/ })).toHaveAttribute(
       'href',
       '/activities/5?sport=ride',
     );
+  });
+
+  it('says where the month before ended while this one is under way', async () => {
+    const now = new Date();
+    const month = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const before = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    server.use(
+      signedInAs(),
+      feed([RUN]),
+      route('get', '/api/activities/months', () =>
+        json('/api/activities/months', 'get', [
+          { month: month(now), count: 1, distance_m: 0, moving_s: 3600, ascent_m: 0 },
+          { month: month(before), count: 5, distance_m: 50000, moving_s: 18000, ascent_m: 0 },
+        ]),
+      ),
+    );
+    renderAt('/activities');
+    // No distance (only strength, say): the time alone.
+    expect(
+      await screen.findByText(/^1 h 0 min in all\. \w+( \d{4})? ended at 5 h 0 min\./),
+    ).toBeInTheDocument();
+  });
+
+  it("shows each activity's effort, and on a desktop a preview of the one pointed at", async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1200px)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const ride: Summary = {
+      ...RUN,
+      id: 5,
+      name: 'Long ride',
+      sport: 'ride',
+      start_utc: '2026-10-12T07:00:00Z',
+    };
+    const asked: string[] = [];
+    server.use(
+      signedInAs(),
+      feed([RUN, ride]),
+      route('get', '/api/stats/calendar', ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        asked.push(`${query.get('from')} ${query.get('to')}`);
+        const october = query.get('from') === '2026-10-01';
+        return json('/api/stats/calendar', 'get', [
+          {
+            day: october ? '2026-10-12' : '2026-11-05',
+            tsb: null,
+            activities: [
+              {
+                id: october ? 5 : 7,
+                sport: 'run',
+                name: null,
+                load: october ? 151.6 : 80,
+                distance_m: null,
+                moving_s: 60,
+                start: '2026-10-12T07:00:00Z',
+              },
+            ],
+          },
+        ]);
+      }),
+    );
+    const router = renderAt('/activities');
+    const preview = within(await screen.findByRole('complementary', { name: 'Preview' }));
+    expect(preview.getByRole('heading', { name: 'Morning run' })).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: /Long ride/ });
+    await waitFor(() => expect(row).toHaveTextContent('Effort 152'));
+    expect(asked.sort()).toEqual(['2026-10-01 2026-11-01', '2026-11-01 2026-12-01']);
+    await userEvent.hover(row);
+    expect(preview.getByRole('heading', { name: 'Long ride' })).toBeInTheDocument();
+    expect(preview.getByText('152')).toBeInTheDocument();
+    await userEvent.click(preview.getByRole('link', { name: 'See the activity' }));
+    expect(router.state.location.pathname).toBe('/activities/5');
+  });
+
+  it('switches between the list and the calendar, both under Activities', async () => {
+    server.use(signedInAs(), feed([RUN]));
+    const router = renderAt('/activities');
+    const view = async () => within(await screen.findByRole('navigation', { name: 'View' }));
+    expect((await view()).getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click((await view()).getByRole('link', { name: 'Calendar' }));
+    expect(await screen.findByRole('heading', { name: 'Training calendar' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/stats/calendar');
+    expect((await view()).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
+    const [sections] = screen.getAllByRole('navigation', { name: 'Main' });
+    expect(sections?.querySelector('a.on')).toHaveTextContent('Feed');
+    expect(document.querySelector('.crumb')).toBeNull();
+    await userEvent.click((await view()).getByRole('link', { name: 'List' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/activities'));
   });
 
   it('opens an activity from the feed', async () => {
@@ -537,7 +629,6 @@ describe('app skeleton', () => {
       ['/settings/account', 'Settings', '/settings', 'compact'],
       ['/search', 'Feed', '/activities', 'always'],
       ['/settings', 'You', '/profile', 'always'],
-      ['/stats/calendar', 'Stats', '/stats', 'always'],
     ];
     for (const [path, name, to, show] of cases) {
       renderAt(path);
@@ -568,12 +659,10 @@ describe('app skeleton', () => {
     );
   });
 
-  it('marks the open activity in the feed and stays in Activities', async () => {
+  it("opens an activity in the list's place and stays in Activities", async () => {
     server.use(signedInAs(), feed([RUN]), details(detailOf(RUN)));
     renderAt('/activities/7');
     expect(await screen.findByRole('heading', { name: 'Morning run' })).toBeInTheDocument();
-    const item = screen.getByRole('link', { name: /Morning run/ });
-    expect(item).toHaveClass('on'); // the open activity is marked in the list
     expect(document.querySelector('.feedwrap')).toHaveClass('detail'); // the detail takes the list's place
     for (const nav of screen.getAllByRole('navigation', { name: 'Main' })) {
       expect(nav.querySelector('a.on')).toHaveAttribute('href', '/activities'); // still in Activities

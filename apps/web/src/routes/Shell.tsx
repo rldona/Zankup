@@ -27,7 +27,7 @@ type Item = { to: string; icon: MaterialIconName; label: MessageKey };
 
 /**
  * The sections, in the header from 600 px and in the tab bar below it. You is the avatar in the header,
- * and the training calendar opens from Activities and from Stats.
+ * and the training calendar is the other view of Activities.
  */
 const SECTIONS: Item[] = [
   { to: '/', icon: 'home', label: 'nav.today' },
@@ -45,12 +45,12 @@ const SHORTCUTS: (Item & { owns: RegExp })[] = [
 /** Where each section's screens live, so it stays marked on them (an activity under Activities…). */
 const OWNS: Record<string, RegExp> = {
   '/': /^\/$/,
-  '/activities': /^\/(activities|search|sync)(\/|$)/,
+  '/activities': /^\/(activities|search|sync|stats\/calendar)(\/|$)/,
   '/health': /^\/health(\/|$)/,
   '/progress': /^\/(progress|goals)(\/|$)/,
 };
 /** What hangs from the avatar: You, and what is opened from it. */
-const ACCOUNT = /^\/(profile|stats|estimates|gear|settings|review|routes|segments)(\/|$)/;
+const ACCOUNT = /^\/(profile|stats(?!\/calendar)|estimates|gear|settings|review|routes|segments)(\/|$)/;
 
 /** Screens pushed over a section, as the app's: on a phone they have neither the header nor the tab bar. */
 const PUSHED = /^\/activities\/\d+/;
@@ -135,7 +135,7 @@ function Avatar({ on }: { on: boolean }) {
 
 /**
  * Where each screen leads back to, above its title, and where that link shows: the screen it was
- * opened from (Stats for its calendar, heatmap, reviews, routes and segments; Settings for its
+ * opened from (Stats for its heatmap, reviews, routes and segments; Settings for its
  * sections; You for Stats, Estimates and Gear). `show` keeps it to the sizes where nothing else on
  * screen leads back: below 1024 px for Settings, whose list sits beside its sections from there. An activity has its own way back, in the feed.
  */
@@ -149,7 +149,7 @@ const PARENTS: {
   { match: /^\/(progress\/.|goals$)/, to: '/progress', label: 'nav.progress' },
   { match: /^\/settings\/import$/, to: '/settings', label: 'nav.settings' },
   { match: /^\/settings\/./, to: '/settings', label: 'nav.settings', show: 'compact' },
-  { match: /^\/(stats\/|review\/|routes$|segments$)/, to: '/stats', label: 'nav.stats' },
+  { match: /^\/(stats\/(?!calendar)|review\/|routes$|segments$)/, to: '/stats', label: 'nav.stats' },
   { match: /^\/routes\/./, to: '/routes', label: 'routes.title' },
   { match: /^\/segments\/./, to: '/segments', label: 'segments.title' },
   { match: /^\/(stats|estimates|gear|settings)$/, to: '/profile', label: 'nav.you' },

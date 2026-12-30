@@ -415,16 +415,8 @@ svg.i.m {
 
 /* The list is the screen, centred at the width of the cards; an activity takes its place when opened. */
 .feedcol {
-  /* Its top padding, which the month headers rise over when they stick (see .mhead). */
-  --feed-top: 20px;
   position: relative;
   overflow: auto;
-  padding: 20px;
-}
-
-.feedinner {
-  max-width: 720px;
-  margin: 0 auto;
 }
 
 .detailcol {
@@ -631,13 +623,8 @@ a.stepbtn:hover {
     height: 24px;
   }
 
-  .feedcol,
   .page {
     padding: 14px var(--gutter);
-  }
-
-  .feedcol {
-    --feed-top: 14px;
   }
 
   .crumbrow + .page {
@@ -650,20 +637,6 @@ a.stepbtn:hover {
   }
 }
 
-/* Feed (OS-204), from the prototype: sport chips, month headers with their totals, and cards with the
-   route drawn in the sport's colour. */
-.feedcol h1 {
-  font-size: 22px;
-  margin: 0 0 12px;
-  letter-spacing: -0.3px;
-}
-
-.since {
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 13px;
-}
-
 .chips {
   display: flex;
   gap: 6px;
@@ -671,15 +644,6 @@ a.stepbtn:hover {
   margin: 0 -20px 10px;
   padding: 0 20px;
   scrollbar-width: none;
-}
-
-/* From 600 px the list is wide enough for every sport: the chips wrap instead of scrolling sideways. */
-@media (min-width: 600px) {
-  .feedcol .chips {
-    flex-wrap: wrap;
-    margin-inline: 0;
-    padding-inline: 0;
-  }
 }
 
 /* Chips that wrap onto more lines instead of scrolling sideways: in a dialog every choice shows. */
@@ -941,59 +905,6 @@ a.stepbtn:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.mhead {
-  /* Held at the top of the list while its month scrolls under it; the next month's takes its place. */
-  position: sticky;
-  /* Up over the list's top padding, so no card shows above it; as tall again, so its words stay put. */
-  top: calc(-1 * var(--feed-top, 0px));
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin: calc(10px - var(--feed-top, 0px)) -2px 0;
-  padding: calc(10px + var(--feed-top, 0px)) 4px 8px;
-  background: var(--bg);
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.mhead b {
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.mhead b::first-letter {
-  text-transform: uppercase;
-}
-
-.mhead span {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.card {
-  display: block;
-  background: var(--surface);
-  border: 1px solid var(--card-line);
-  border-radius: var(--radius);
-  padding: 14px;
-  margin-bottom: 10px;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.card.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.chead {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
 .sp {
   width: 34px;
   height: 34px;
@@ -1005,57 +916,9 @@ a.stepbtn:hover {
   background: color-mix(in srgb, var(--sport) 16%, var(--surface));
 }
 
-.ctext {
-  min-width: 0;
-  flex: 1;
-}
-
-.ctitle {
-  font-weight: 650;
-  font-size: 15px;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .csub {
   font-size: 12px;
   color: var(--muted);
-}
-
-.cbody {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  margin-top: 10px;
-}
-
-.cstats {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 4px 14px;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.cstats dd {
-  margin: 0;
-  white-space: nowrap;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.cstats dt {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.cstats div {
-  display: flex;
-  flex-direction: column-reverse;
 }
 
 .thumb {
@@ -2991,13 +2854,11 @@ button.panel.estimate.on {
 }
 
 /* High contrast: thicker borders where the prototype has them. */
-[data-theme='highContrast'] .card,
 [data-theme='highContrast'] .theme {
   border-width: 2px;
 }
 
 @media (prefers-contrast: more) {
-  :root:not([data-theme]) .card,
   :root:not([data-theme]) .theme {
     border-width: 2px;
   }
@@ -4255,11 +4116,6 @@ textarea {
 .panel.menu svg.i {
   width: 22px;
   height: 22px;
-}
-
-/* Every card the same padding inside, 14 px above and below and 16 px at the sides. */
-.card {
-  padding: 14px 16px;
 }
 
 @keyframes pulse {
@@ -5631,34 +5487,6 @@ h1.greeting {
 /* The profile charts: one under the other, across the full width, at every size. */
 .page.detail .chartgrid {
   grid-template-columns: minmax(0, 1fr);
-}
-
-/* The Activities header's search bar, as the app's. */
-.feedsearch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 0 12px;
-  min-height: 44px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--muted);
-}
-
-.feedsearch:focus-within {
-  border-color: var(--accent);
-}
-
-.feedsearch input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
 }
 
 /* An activity on a phone, as the app's pushed screen: no tab bar, and back, edit, share and photos as

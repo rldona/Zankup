@@ -114,6 +114,32 @@ test('the frame: tab bar on a phone, the sections in the header from 600 px, one
   }
 });
 
+test('Activities: figures in columns where they fit, a preview on a desktop, and the calendar', async ({
+  page,
+}, info) => {
+  const w = (key: string) => word(lang(info.project.name), key);
+  const width = page.viewportSize()?.width ?? 0;
+  await signIn(page, lang(info.project.name));
+  await page.goto('/activities');
+  const row = page.locator('.feedrow', { hasText: 'Morning run' }).first();
+  await expect(row).toBeVisible();
+  // The distance always; the pace only where there is a column for it.
+  await expect(row.locator('.fdist')).toBeVisible();
+  await expect(row.locator('.frate')).toBeVisible({ visible: width >= 834 });
+  const preview = page.getByRole('complementary', { name: w('feed.preview') });
+  await expect(preview).toBeVisible({ visible: width >= 1200 });
+  if (width >= 1200) {
+    await page.locator('.feedrow', { hasText: 'Hill ride' }).first().hover();
+    await expect(preview.getByRole('heading', { name: 'Hill ride' })).toBeVisible();
+  }
+  await page
+    .getByRole('navigation', { name: w('feed.view') })
+    .getByRole('link', { name: w('stats.calendar') })
+    .click();
+  await expect(page).toHaveURL(/\/stats\/calendar$/);
+  await expect(page.getByRole('heading', { name: w('calendar.title') })).toBeVisible();
+});
+
 test('Today: the day in one sentence, the week and the three columns at every size', async ({
   page,
 }, info) => {
