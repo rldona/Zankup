@@ -90,12 +90,12 @@ export function BodyMap({ worked }: { worked: Map<Muscle, number> }) {
 }
 
 /**
- * A strength workout's cover (as the map is a route's): the body map across the top of the detail,
+ * A strength workout's cover (as the map is a route's): the body map in the place of the map,
  * with the muscles worked named under it.
  */
 export function MuscleCover({ worked }: { worked: Map<Muscle, number> }) {
   return (
-    <section className="mapblock musclecover" aria-label={t('strength.muscles')}>
+    <section className="musclecover" aria-label={t('strength.muscles')}>
       <BodyMap worked={worked} />
       <p className="coverlegend">
         <span className="swatch" aria-hidden="true" />

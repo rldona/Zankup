@@ -53,11 +53,8 @@ const point = (coordinates: [number, number] | undefined) => ({
  * (OS-207) and the selected section highlighted (OS-216). Without WebGL, the route's shape in SVG.
  * The cursor is read from its store by the dot alone (OS-1013), so it moves without redrawing the map.
  */
-/**
- * The route clears what floats over the map: the activity's bar (or a phone's floating buttons) over
- * the top 56 px, and the replay bar over the bottom 52 px.
- */
-const ROUTE_PADDING = { top: 32 + 56, bottom: 12 + 52, left: 32, right: 32 };
+/** The route clears the edges of the map, and the zoom buttons on its right. */
+const ROUTE_PADDING = { top: 36, bottom: 36, left: 36, right: 48 };
 
 export function RouteMap({
   series,

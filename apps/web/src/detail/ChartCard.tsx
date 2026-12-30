@@ -36,8 +36,7 @@ const LEFT = 48;
 /**
  * One of the activity's charts on its own card (OS-907), as the app's: its heading, the chart and a
  * footer of centred figures. Hovering shows the value by the cursor (and moves the map's); a click pins
- * it there, and another click hides it. With "Section" on, dragging picks a stretch, shaded on every
- * card and on the map. With `backdrop` (the altitude), the elevation in grey behind the line, as
+ * it there, and another click hides it. The section picked on the profile is shaded here too. With `backdrop` (the altitude), the elevation in grey behind the line, as
  * Strava's (OS-1007).
  */
 export function ChartCard({
@@ -46,9 +45,7 @@ export function ChartCard({
   units,
   theme,
   section,
-  selecting,
   onHover,
-  onSection,
   backdrop,
 }: {
   chart: ActivityChart;
@@ -56,9 +53,7 @@ export function ChartCard({
   units: 'metric' | 'imperial';
   theme: ThemeName;
   section: [number, number] | null;
-  selecting: boolean;
   onHover: (index: number | null) => void;
-  onSection: (range: [number, number] | null) => void;
   /** The altitude, one value per sample, drawn in grey behind the chart's own line. */
   backdrop?: (number | null)[];
 }) {
@@ -101,10 +96,7 @@ export function ChartCard({
     return {
       grid: { left: LEFT, right: 14, top: 10, bottom: 28 },
       toolbox: { show: false },
-      brush: { xAxisIndex: 0, brushType: 'lineX', brushMode: 'single', transformable: false },
       tooltip: {
-        // While picking a section the drag is for the section, not for reading values.
-        show: !selecting,
         trigger: 'axis',
         triggerOn: 'mousemove',
         // Loose again on every new option (a click may have pinned it): the chart merges new options.
@@ -201,25 +193,19 @@ export function ChartCard({
     tokens,
     colour,
     section,
-    selecting,
     backdrop,
     backdropRange,
   ]);
 
-  const handlers = useRef({ onHover, onSection });
+  const handlers = useRef({ onHover });
   useEffect(() => {
-    handlers.current = { onHover, onSection };
+    handlers.current = { onHover };
   });
   // A click pins the tooltip where it is; the next click (on it or anywhere on the chart) hides it.
   const pinned = useRef(false);
 
   const ready = useCallback(
     (instance: EChartsType) => {
-      instance.dispatchAction({
-        type: 'takeGlobalCursor',
-        key: 'brush',
-        brushOption: selecting ? { brushType: 'lineX', brushMode: 'single' } : { brushType: false },
-      });
       const toIndex = (v: number) => nearestIndex(axis.values, v * scale);
       // Every option change draws the chart afresh, with its tooltip loose again.
       pinned.current = false;
@@ -234,7 +220,6 @@ export function ChartCard({
         }
       };
       const click = () => {
-        if (selecting) return;
         if (pinned.current) {
           pinned.current = false;
           instance.setOption({ tooltip: { alwaysShowContent: false, triggerOn: 'mousemove' } });
@@ -247,30 +232,21 @@ export function ChartCard({
           instance.setOption({ tooltip: { alwaysShowContent: true, triggerOn: 'none' } });
         }
       };
-      const brushed = (event: { areas?: { coordRange?: number[] }[] }) => {
-        const range = event.areas?.[0]?.coordRange;
-        if (!range || range.length < 2) return;
-        const [a, b] = [toIndex(range[0] ?? 0), toIndex(range[1] ?? 0)];
-        handlers.current.onSection(b > a ? [a, b] : null);
-        instance.dispatchAction({ type: 'brush', areas: [] }); // the shaded section stays as a markArea
-      };
       const out = () => {
         if (pinned.current) return;
         shown = null;
         handlers.current.onHover(null);
       };
       instance.on('updateAxisPointer', pointer as never);
-      instance.on('brushEnd', brushed as never);
       instance.getZr().on('click', click);
       instance.getZr().on('globalout', out);
       return () => {
         instance.off('updateAxisPointer');
-        instance.off('brushEnd');
         instance.getZr().off('click', click);
         instance.getZr().off('globalout', out);
       };
     },
-    [axis, scale, selecting],
+    [axis, scale],
   );
 
   return (

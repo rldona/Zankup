@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -42,6 +43,7 @@ describe('leaving an activity', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const router = createMemoryRouter(routes, { initialEntries: ['/activities/7'] });
     render(<App queryClient={queryClient} router={router} />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Heart rate' }));
     await waitFor(() => expect(document.querySelector('.chartcard svg')).not.toBeNull());
 
     await act(() => router.navigate('/settings'));

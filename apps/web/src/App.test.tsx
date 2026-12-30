@@ -397,12 +397,13 @@ describe('app skeleton', () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    // A desktop: the heart-rate zones in the main column, the labelled buttons beside the title.
+    // A desktop: the heart-rate zones in their tab, the labelled buttons beside the title.
     media(1440);
     api();
     renderAt('/activities/7');
     const wide = await screen.findByRole('article');
-    expect(await within(wide).findByRole('heading', { name: 'Heart rate zones' })).toBeInTheDocument();
+    await userEvent.click(await within(wide).findByRole('tab', { name: 'Heart rate' }));
+    expect(within(wide).getByRole('heading', { name: 'Heart rate zones' })).toBeInTheDocument();
     expect(within(wide).getByRole('button', { name: 'Edit' })).not.toHaveClass('floatbtn');
   });
 
@@ -468,27 +469,30 @@ describe('app skeleton', () => {
     expect(await kpis.findByRole('heading', { name: 'Morning run' })).toBeInTheDocument();
     expect(detail).toHaveTextContent('fēnix 6X Pro');
     expect(kpis.getByText('6.00 km').previousElementSibling).toHaveTextContent('Distance');
-    expect(kpis.getAllByText('171 bpm')).toHaveLength(2); // the figures, and the heart rate chart's footer
+    const open = async (name: string) => userEvent.click(await kpis.findByRole('tab', { name }));
 
     // One card per chart, each with its own footer (OS-907).
-    const hr = kpis.getByRole('heading', { name: 'Heart rate' }).closest('article');
-    expect(hr).toHaveTextContent('Maximum171 bpm');
+    await open('Pace');
     expect(kpis.getByRole('heading', { name: 'Pace' })).toBeInTheDocument();
     expect(kpis.getByRole('heading', { name: 'Grade-adjusted pace' })).toBeInTheDocument();
     expect(kpis.getByRole('heading', { name: 'Elevation' }).closest('article')).toHaveTextContent('Ascent');
 
     // Without WebGL (jsdom), the route's shape stands in for the map.
     expect(await kpis.findByText(/The map needs WebGL/)).toBeInTheDocument();
-    // What the route is coloured by lives in the map's options, on the map (OS-908).
-    await userEvent.click(kpis.getByRole('button', { name: 'Map options' }));
-    expect(kpis.getByRole('group', { name: 'Colour by' })).toHaveTextContent('PaceHeart rateAltitude');
+    // The metric chosen beside the map colours the route and draws the profile.
+    expect(kpis.getByRole('group', { name: 'Colour by' })).toHaveTextContent('PaceHeart rateElevation');
     expect(kpis.getByRole('group', { name: 'Replay speed' })).toHaveTextContent('10×30×100×');
 
+    await open('Heart rate');
+    const hr = kpis.getByRole('heading', { name: 'Heart rate' }).closest('article');
+    expect(hr).toHaveTextContent('Maximum171 bpm');
     const zones = kpis.getByRole('heading', { name: 'Heart rate zones' }).closest('section');
     // As the app's (#283): a thick bar per zone, the time beside it, the range on the right.
     expect(zones).toHaveTextContent('Z25:00114–132 bpm'); // 120 bpm, 300 s
     expect(zones).toHaveTextContent('Z45:00152–170 bpm'); // 170 bpm, 300 s
+    await open('Compare');
     expect(kpis.getByRole('row', { name: /5 km 24:10 4:50 \/km/ })).toBeInTheDocument();
+    await open('Laps');
     expect(kpis.getByRole('heading', { name: 'Laps' }).closest('section')).toHaveTextContent(
       '3.00 km15:005:00 /km',
     );

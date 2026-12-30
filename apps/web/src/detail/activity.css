@@ -1,17 +1,5 @@
-/* The activity's page in Strava's order (OS-1006 to OS-1008), as the app's: the context blocks beside
-   the charts on a large screen, the training analysis and splits, the zones as thick bars and the goals
+/* The activity's page in Strava's order (OS-1006 to OS-1008), as the app's: the context blocks, the training analysis and splits, the zones as thick bars and the goals
    it reached. The colours are the theme's tokens; the zone scales come from packages/core. */
-
-/* One column at every size: the context blocks, then the charts, each across the full width. */
-.dlayout.withside {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.dmain > .profilehead:first-child {
-  margin-top: 0;
-}
 
 /* A block's heading, its figures and the link to its page at its foot (Strava's orange line). */
 .ctxblock {
@@ -79,48 +67,65 @@
   width: 150px;
 }
 
-.ctxsays {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+/* The effort and each goal: what it is and how much, over its bar. */
+.ctxblock > p,
+.ctxbar > p {
+  margin: 0;
 }
 
-.ctxsays span {
-  flex: 1;
+.ctxbar {
+  display: grid;
+  gap: 6px;
+}
+
+.ctxbar > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.ctxbar > p span,
+.ctxbar small {
+  color: var(--muted);
+}
+
+.ctxbar small {
   font-size: 14px;
 }
 
-.ctxsays b {
-  font-size: 26px;
-  font-weight: 300;
+.ctxbar .ctxtrack {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
-/* Above, in and below the three weeks' average: the band it fell in, in its colour. */
-.ctxbands {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-radius: 10px;
-  overflow: hidden;
+.ctxbar .ctxtrack i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--accent);
 }
 
-.ctxbands li {
-  display: flex;
-  align-items: center;
-  padding: 9px 12px;
-  background: var(--surface-2);
-  font-size: 13px;
-  font-weight: 600;
+.ctxbar .ctxtrack.effort {
+  height: 14px;
+  margin-block: 5px;
+  border-radius: 7px;
 }
 
-.ctxbands li span {
-  flex: 1;
+.ctxbar .ctxtrack.effort i {
+  border-radius: 7px;
+  background: var(--run);
 }
 
-.ctxbands li.on {
-  background: var(--band);
-  color: var(--accent-fg);
-  font-weight: 800;
+/* The three weeks' average. */
+.ctxbar .ctxtrack em {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  background: var(--fg);
 }
 
 .ctxlist {

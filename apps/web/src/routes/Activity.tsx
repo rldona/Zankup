@@ -3,41 +3,34 @@ import {
   activityFigures,
   ApiError,
   activityQuery,
-  availableMetrics,
   elevationProfile,
   formatActivityDate,
   formatDuration,
   formatters,
   localStart,
-  metricValues,
   musclesFor,
   musclesWorked,
-  quantile,
-  RAMP,
   sectionStats,
   splitSpeeds,
   SPORTS,
   streamsQuery,
-  trackPoints,
   usesPace,
   type ActivityChart,
-  type ActivityContext,
   type ActivityDetail,
-  type Metric,
+  type ChartKey,
   type MessageKey,
   type Series,
   type Sport,
-  type ThemeName,
-  themes,
   effortShown,
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 
 import { api } from '../api';
 import { ChartCard } from '../detail/ChartCard';
-import { cursorStore, type CursorStore } from '../detail/cursorStore';
+import { cursorStore } from '../detail/cursorStore';
+import { Explorer } from '../detail/Explorer';
 import {
   EffortBlock,
   ExercisesBlock,
@@ -47,27 +40,25 @@ import {
   PaceZonesBlock,
   ResultsBlock,
 } from '../detail/Context';
-import { contextHasBlocks, powerFigures, useActivityContext } from '../detail/activityContext';
+import { hasMatches, powerFigures, useActivityContext } from '../detail/activityContext';
 import { GoalReachedBanner } from '../detail/GoalReached';
-import { MapControls } from '../detail/MapControls';
-import { useReplay } from '../detail/replay';
 import { HrZones, PowerCurve, PowerZones, RouteAndSegments } from '../detail/Sections';
 import { SplitsTable, TrainingAnalysis } from '../detail/Splits';
 import { ActivityActions, Meta, Photos } from '../detail/Tools';
-import { RouteMap } from '../detail/RouteMap';
 import { MuscleCover } from '../detail/BodyMap';
 import { Strength } from '../detail/Strength';
 import { Summary } from '../detail/Summary';
+import { Tabs, type Tab } from '../detail/Tabs';
 import { workoutTypeSuffix } from '../detail/workoutTypes';
 import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
-import { SportIcon } from '../SportIcon';
 import { useResolvedTheme } from '../theme';
-import { ActivitySkeleton, ChartSkeleton, Pulse } from '../Skeleton';
+import { ActivitySkeleton } from '../Skeleton';
 import { CardTitle } from '../ui';
 import { MaterialIcon } from '../MaterialIcon';
 import { PHONE, useMedia } from '../media';
 import '../detail/activity.css';
+import '../detail/page.css';
 
 type Format = ReturnType<typeof formatters>;
 
@@ -75,10 +66,9 @@ const asSport = (value: string): Sport =>
   (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
 
 /**
- * Activity detail (OS-205 to OS-208, OS-216; laid out as Strava's in OS-1006 to OS-1008, as the app's):
- * header and figures, the route on a map coloured by a metric, the goals it reached and the Coach, then
- * per sport what it did for fitness, the same route, its effort, goals and results beside the charts,
- * zones, splits and the rest, and the original file.
+ * Activity detail (OS-205 to OS-208, OS-216, OS-1006 to OS-1008): a deep band with the name, the figures
+ * and the route beside its profile, then one tab for each part the activity has (the summary, the pace,
+ * the heart, the laps, how it compares…) and the original file.
  */
 export function Activity() {
   const id = Number(useParams().id);
@@ -123,12 +113,10 @@ function Detail({ activity }: { activity: ActivityDetail }) {
   const streams = useQuery({ ...streamsQuery(api, activity.id), enabled: activity.streams != null });
   const series = streams.data as Series | undefined;
   const context = useActivityContext(activity.id);
-  // The cursor and the section, shared by the map and every chart. The cursor is a store, not state:
-  // moving over a chart moves the map's dot without redrawing the page (OS-1013).
+  // The cursor and the section, shared by the map, the profile and every chart. The cursor is a store,
+  // not state: moving over a chart moves the map's dot without redrawing the page (OS-1013).
   const [cursor] = useState(cursorStore);
   const [section, setSection] = useState<[number, number] | null>(null);
-  const [selecting, setSelecting] = useState(false);
-  const hasMap = useMemo(() => (series ? trackPoints(series).length > 1 : false), [series]);
   const charts = useMemo(
     () =>
       series ? activityCharts(series, { sport, pace, units: prefs.units, format, activity, t, locale }) : [],
@@ -139,45 +127,16 @@ function Detail({ activity }: { activity: ActivityDetail }) {
     () => elevationProfile(series?.dist, series?.alt, activity.distance_m ?? 0),
     [series, activity.distance_m],
   );
-
   const phone = useMedia(PHONE);
-  const map = series && hasMap && (
-    <ActivityMap
-      series={series}
-      sport={sport}
-      pace={pace}
-      format={format}
-      cursor={cursor}
-      section={section}
-    />
-  );
   // A strength workout without a route has its body map for a cover, as a route has its map.
   // The watch's exercises, else the workout type chosen for it (OS-1015).
   const muscles = useMemo(
     () => musclesFor(musclesWorked(activity.sets ?? []), activity.workout_type),
     [activity.sets, activity.workout_type],
   );
-  const cover = map || (muscles.size > 0 && !activity.has_gps && <MuscleCover worked={muscles} />);
-  const figures = <Figures {...activityFigures(activity, { pace, format, t, locale })} />;
+  const cover = muscles.size > 0 && !activity.has_gps && <MuscleCover worked={muscles} />;
 
-  // The charts' pieces, laid out per sport below: the heading with the section switch, one card per
-  // chart (its figures under it) and the selected section's figures.
-  const loading = activity.streams && !series && (
-    <Pulse>
-      <ChartSkeleton height={280} />
-    </Pulse>
-  );
-  const heading = charts.length > 0 && (
-    <ProfileHeading
-      selecting={selecting}
-      section={section}
-      onToggle={() => {
-        // Turning "Section" off drops the band, its figures and the map's highlight.
-        if (selecting) setSection(null);
-        setSelecting(!selecting);
-      }}
-    />
-  );
+  const loading = activity.streams != null && streams.isPending;
   const fastestSplit = Math.max(0, ...splitSpeeds(activity.splits));
   const extraFigures = (chart: ActivityChart): [string, string][] => {
     if (sport === 'run' && (chart.key === 'pace' || chart.key === 'speed'))
@@ -204,218 +163,194 @@ function Detail({ activity }: { activity: ActivityDetail }) {
         units={prefs.units}
         theme={theme}
         section={section}
-        selecting={selecting}
         onHover={cursor.set}
-        onSection={setSection}
         backdrop={OVER_ELEVATION.has(chart.key) ? altitude : undefined}
       />
     );
   };
-  const sectionCard = series && section && (
-    <SectionFigures
-      series={series}
-      section={section}
-      format={format}
-      pace={pace}
-      onClear={() => setSection(null)}
-      activityId={activity.id}
-    />
-  );
-  const hrZones = series && (
-    <HrZones series={series} activity={activity} hrMax={prefs.hrMax} estimated={prefs.hrMaxEstimated} />
-  );
-  const photos = <Photos activityId={activity.id} photos={activity.photo_list ?? []} />;
-  const laps = <Laps activity={activity} format={format} pace={pace} />;
-  const sets = (activity.sets ?? []).length > 0 && <Strength sets={activity.sets} cover={!map && !!cover} />;
 
-  // What it did around its own numbers, in the sport's order: beside the charts on a large screen.
-  const ctx = (blocks: (c: ActivityContext) => ReactNode) => context && blocks(context);
-  const rideOrRunBlocks = ctx((c) => (
-    <>
-      <FitnessBlock context={c} />
-      <MatchesBlock context={c} activityId={activity.id} pace={pace} />
-      <EffortBlock context={c} />
-      <GoalsBlock context={c} />
-      <ResultsBlock context={c} ride={sport === 'ride'} />
-    </>
-  ));
-  let blocks: ReactNode = null;
-  let body: ReactNode;
-  if (sport === 'ride') {
-    // A ride as Strava's: each chart with what belongs to it (the power curve and zones round power,
-    // HR zones after HR). No splits on a ride, as Strava's: its laps say it.
-    blocks = rideOrRunBlocks;
-    body = (
-      <>
-        {loading}
-        {heading}
-        <PowerCurve activity={activity} />
-        {chartCard('power')}
-        <PowerZones activity={activity} />
-        {chartCard('hr')}
-        {hrZones}
-        {chartCard('speed')}
-        {chartCard('cad')}
-        {chartCard('alt')}
-        {sectionCard}
-        {photos}
-        <RouteAndSegments activity={activity} />
-        {laps}
-      </>
-    );
-  } else if (sport === 'run') {
-    // A run as Strava's: the training analysis and splits, pace with its zones, heart rate with its
-    // zones, cadence and elevation.
-    blocks = rideOrRunBlocks;
-    body = (
-      <>
-        <TrainingAnalysis
-          activityId={activity.id}
-          splits={activity.splits}
-          pace={pace}
-          elevation={elevation}
-        />
-        <SplitsTable activity={activity} format={format} pace={pace} />
-        {loading}
-        {heading}
-        {chartCard('speed')}
-        {chartCard('gap')}
-        {ctx((c) => (
-          <PaceZonesBlock context={c} series={series ?? null} />
-        ))}
-        {chartCard('hr')}
-        {hrZones}
-        {chartCard('cad')}
-        {chartCard('alt')}
-        {sectionCard}
-        {photos}
-        <RouteAndSegments activity={activity} />
-        {laps}
-      </>
-    );
-  } else if (sport === 'strength') {
-    // A strength workout as Strava's: its exercises at a glance, effort and goals, heart rate and its
-    // zones, then the full sets.
-    blocks = (
-      <>
-        <ExercisesBlock activity={activity} />
-        {ctx((c) => (
-          <>
-            <EffortBlock context={c} />
-            <GoalsBlock context={c} />
-          </>
-        ))}
-      </>
-    );
-    body = (
-      <>
-        {loading}
-        {heading}
-        {chartCard('hr')}
-        {hrZones}
-        {sectionCard}
-        {sets}
-        {photos}
-        {laps}
-      </>
-    );
-  } else {
-    body = (
-      <>
-        {loading}
-        {heading}
-        {charts.length > 0 && <div className="chartgrid">{charts.map((c) => chartCard(c.key))}</div>}
-        {sectionCard}
-        {photos}
-        {hrZones}
-        {sets}
-        <RouteAndSegments activity={activity} />
-        <PowerZones activity={activity} />
-        <PowerCurve activity={activity} />
-        {laps}
-        <SplitsTable activity={activity} format={format} pace={pace} />
-      </>
-    );
-  }
-  const aside =
-    (sport === 'strength' && (activity.sets ?? []).length > 0) || contextHasBlocks(context, sport);
+  // What the activity has, so that no tab opens on nothing.
+  const recorded = new Set(charts.map((c) => c.key));
+  const m = activity.metrics;
+  const parts: (Tab | false)[] = [
+    {
+      key: 'summary',
+      label: t('activity.tab.summary'),
+      left: (
+        <>
+          <Summary activityId={activity.id} name={activity.name} />
+          {activity.description && (
+            <section className="panel">
+              <p className="desc">{activity.description}</p>
+            </section>
+          )}
+          {sport === 'strength' && <ExercisesBlock activity={activity} />}
+          <Photos activityId={activity.id} photos={activity.photo_list ?? []} />
+        </>
+      ),
+      right: context && (
+        <>
+          <EffortBlock context={context} />
+          <GoalsBlock context={context} />
+          <FitnessBlock context={context} />
+        </>
+      ),
+    },
+    (activity.sets ?? []).length > 0 && {
+      key: 'sets',
+      label: t('strength.sets'),
+      left: <Strength sets={activity.sets} cover={!!cover} />,
+    },
+    (recorded.has('power') || !!m?.power_zones?.length || !!m?.power_curve.length) && {
+      key: 'power',
+      label: t('metric.power'),
+      left: (
+        <>
+          {chartCard('power')}
+          <PowerZones activity={activity} />
+        </>
+      ),
+      right: <PowerCurve activity={activity} />,
+    },
+    // A ride has no splits, as Strava's: its laps say it.
+    (['speed', 'pace', 'cad', 'alt'].some((key) => recorded.has(key as ChartKey)) ||
+      (sport !== 'ride' && activity.splits.length > 1)) && {
+      key: 'pace',
+      label: t(pace ? 'metric.pace' : 'metric.speed'),
+      left: (
+        <>
+          {sport === 'run' && (
+            <TrainingAnalysis
+              activityId={activity.id}
+              splits={activity.splits}
+              pace={pace}
+              elevation={elevation}
+            />
+          )}
+          {sport !== 'ride' && <SplitsTable activity={activity} format={format} pace={pace} />}
+          {context && <PaceZonesBlock context={context} series={series ?? null} />}
+        </>
+      ),
+      right: (
+        <>
+          {chartCard('speed')}
+          {chartCard('gap')}
+          {chartCard('cad')}
+          {chartCard('alt')}
+        </>
+      ),
+    },
+    recorded.has('hr') && {
+      key: 'heart',
+      label: t('metric.hr'),
+      left: chartCard('hr'),
+      right: series && (
+        <HrZones series={series} activity={activity} hrMax={prefs.hrMax} estimated={prefs.hrMaxEstimated} />
+      ),
+    },
+    activity.laps.length > 1 && {
+      key: 'laps',
+      label: t('activity.laps'),
+      left: <Laps activity={activity} format={format} pace={pace} />,
+    },
+    (hasMatches(context) ||
+      !!activity.route_group ||
+      !!activity.segments?.length ||
+      activity.best_efforts.length > 0 ||
+      !!context?.medals.length ||
+      !!context?.segments.length) && {
+      key: 'compare',
+      label: t('activity.tab.compare'),
+      left: (
+        <>
+          {context && <MatchesBlock context={context} activityId={activity.id} pace={pace} />}
+          <RouteAndSegments activity={activity} />
+        </>
+      ),
+      right: (
+        <>
+          <BestEfforts activity={activity} format={format} />
+          {context && <ResultsBlock context={context} ride={sport === 'ride'} />}
+        </>
+      ),
+    },
+  ];
 
   return (
-    <article className={`page detail${cover ? ' withmap' : ''}`}>
-      {/* On a phone, as the app's pushed screen: back, edit, share and photos over the map. */}
-      {phone && <ActivityActions activity={activity} floating />}
-      {/* As on the app: the map across the top, then the title, the figures and the Coach's summary. */}
-      {cover}
-      <header className="dhead">
-        <SportIcon sport={sport} />
-        <div>
-          <h1>{activity.name ?? t(`sport.${sport}`)}</h1>
-          <p className="csub">
-            {formatActivityDate(localStart(activity.start_utc, activity.timezone), locale)}
-            {workoutTypeSuffix(activity)}
-            {activity.device ? ` · ${activity.device}` : ''}
-          </p>
-          <Meta activity={activity} />
+    <article className="activitypage">
+      <div className="aband">
+        {/* On a phone, as the app's pushed screen: back, edit, share and photos over the page. */}
+        {phone && <ActivityActions activity={activity} floating />}
+        <div className="awrap">
+          <header className="ahead">
+            <div>
+              <h1>{activity.name ?? t(`sport.${sport}`)}</h1>
+              <p className="csub">
+                {t(`sport.${sport}`)} ·{' '}
+                {formatActivityDate(localStart(activity.start_utc, activity.timezone), locale)}
+                {workoutTypeSuffix(activity)}
+                {activity.device ? ` · ${activity.device}` : ''}
+              </p>
+              <Meta activity={activity} />
+            </div>
+            {!phone && <ActivityActions activity={activity} />}
+          </header>
+          <Figures {...activityFigures(activity, { pace, format, t, locale })} />
+          {series ? (
+            <Explorer
+              series={series}
+              charts={charts}
+              sport={sport}
+              format={format}
+              cursor={cursor}
+              section={section}
+              onSection={setSection}
+              cover={cover}
+            >
+              {section && (
+                <SectionFigures
+                  series={series}
+                  section={section}
+                  format={format}
+                  pace={pace}
+                  onClear={() => setSection(null)}
+                  activityId={activity.id}
+                />
+              )}
+            </Explorer>
+          ) : loading ? (
+            <div className="aexplore" aria-busy="true">
+              <span className="visually-hidden" role="status">
+                {t('common.loading')}
+              </span>
+              {cover || <i className="await" />}
+              <i className="await" />
+            </div>
+          ) : (
+            cover && <div className="aexplore">{cover}</div>
+          )}
         </div>
-        {!phone && <ActivityActions activity={activity} />}
-      </header>
-
-      {/* As on the app: the figures, the goals it reached, the Coach's summary, then the rest. */}
-      {figures}
-      <GoalReachedBanner goals={context?.goals_reached} />
-      <Summary activityId={activity.id} name={activity.name} />
-      <div className={`dlayout${aside ? ' withside' : ''}`}>
-        {aside && (
-          <aside className="dside" aria-label={t('activity.context')}>
-            {blocks}
-          </aside>
-        )}
-        <div className="dmain">{body}</div>
       </div>
-      {activity.description && (
-        <section className="panel">
-          <p className="desc">{activity.description}</p>
-        </section>
-      )}
-      <BestEfforts activity={activity} format={format} />
-      <p className="note origin">
-        {t('activity.origin')}: {sourceLabel(activity.source)}
-        {activity.has_fit && (
-          <>
-            {' · '}
-            <a href={`/api/activities/${activity.id}/fit`} download>
-              {t('activity.download')}
-              {activity.original_format && activity.original_format !== 'fit'
-                ? ` (${activity.original_format.toUpperCase()})`
-                : ''}
-            </a>
-          </>
-        )}
-      </p>
+
+      <div className="awrap abody">
+        <GoalReachedBanner goals={context?.goals_reached} />
+        <Tabs tabs={parts.filter((part) => part !== false)} label={t('activity.tabs')} />
+        <p className="note origin">
+          {t('activity.origin')}: {sourceLabel(activity.source)}
+          {activity.has_fit && (
+            <>
+              {' · '}
+              <a href={`/api/activities/${activity.id}/fit`} download>
+                {t('activity.download')}
+                {activity.original_format && activity.original_format !== 'fit'
+                  ? ` (${activity.original_format.toUpperCase()})`
+                  : ''}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
     </article>
-  );
-}
-
-/** The charts' heading (OS-907), with the switch that turns picking a section on and off. */
-function ProfileHeading({
-  selecting,
-  section,
-  onToggle,
-}: {
-  selecting: boolean;
-  section: [number, number] | null;
-  onToggle: () => void;
-}) {
-  return (
-    <>
-      <div className="titlebar profilehead">
-        <h2>{t('activity.profile')}</h2>
-        <button type="button" className="chip" aria-pressed={selecting} onClick={onToggle}>
-          {t('mobile.selectSection')}
-        </button>
-      </div>
-      {selecting && !section && <p className="note">{t('activity.sectionHint')}</p>}
-    </>
   );
 }
 
@@ -453,85 +388,6 @@ function Figures({ main, more }: { main: [string, string][]; more: [string, stri
       )}
     </section>
   );
-}
-
-/** The map with its controls on it (OS-908): replay, what the route is coloured by and its legend. */
-function ActivityMap({
-  series,
-  sport,
-  pace,
-  format,
-  cursor,
-  section,
-}: {
-  series: Series;
-  sport: Sport;
-  pace: boolean;
-  format: Format;
-  cursor: CursorStore;
-  section: [number, number] | null;
-}) {
-  const theme = useResolvedTheme();
-  const metrics = useMemo(() => availableMetrics(series), [series]);
-  const [chosen, setMetric] = useState<Metric | null>(null);
-  const metric = chosen && metrics.includes(chosen) ? chosen : (metrics[0] ?? null);
-  const replay = useReplay(series, cursor);
-
-  const formatMetric = useCallback(
-    (m: Metric, v: number) => {
-      switch (m) {
-        case 'speed':
-          return format.speedFor(v, pace);
-        case 'hr':
-          return `${Math.round(v)} bpm`;
-        case 'power':
-          return `${Math.round(v)} W`;
-        case 'alt':
-          return format.elevation(v);
-      }
-    },
-    [format, pace],
-  );
-
-  const legend = useMemo(() => {
-    const values = metric ? metricValues(series, metric) : null;
-    const lo = values ? quantile(values, 0.02) : null;
-    const hi = values ? quantile(values, 0.98) : null;
-    if (!metric || lo == null || hi == null || hi <= lo) return null;
-    // A pace reads best first: the fast end of the ramp is the low pace.
-    const inverted = pace && metric === 'speed';
-    return {
-      low: formatMetric(metric, inverted ? hi : lo),
-      high: formatMetric(metric, inverted ? lo : hi),
-      colours: RAMP,
-    };
-  }, [series, metric, formatMetric, pace]);
-
-  const label = (m: Metric) => t(m === 'speed' ? (pace ? 'metric.pace' : 'metric.speed') : `metric.${m}`);
-
-  return (
-    <section className="mapblock" aria-label={t('activity.route')}>
-      <RouteMap
-        series={series}
-        metric={metric}
-        theme={theme}
-        cursor={cursor}
-        section={section}
-        colour={sportColour(theme, sport)}
-      />
-      <MapControls
-        replay={replay}
-        metric={metric}
-        metrics={metrics.map((m) => ({ value: m, label: label(m) }))}
-        onMetric={setMetric}
-        legend={legend}
-      />
-    </section>
-  );
-}
-
-function sportColour(theme: ThemeName, sport: Sport): string {
-  return themes[theme][sport];
 }
 
 /** The selected section's figures, with "save as segment" when it has a track (OS-216, OS-308). */

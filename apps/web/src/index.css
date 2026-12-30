@@ -420,13 +420,10 @@ svg.i.m {
 }
 
 .detailcol {
-  --detailnav-h: 56px;
   position: relative;
   overflow: auto;
   min-width: 0;
   display: none;
-  /* The activity's map spans this column, beyond the page's width (see .page.detail > .mapblock). */
-  container-type: inline-size;
 }
 
 .feedwrap.detail .feedcol {
@@ -435,97 +432,6 @@ svg.i.m {
 
 .feedwrap.detail .detailcol {
   display: block;
-}
-
-/* Above an open activity: back to the list, and the previous and next ones. A phone has its own
-   floating buttons over the map. */
-.detailnav {
-  /* In its place at the top: it scrolls away with the page instead of following it. */
-  position: relative;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  height: var(--detailnav-h);
-  /* The bar spans the column, its links line up with the page's content below (100% is the column). */
-  padding: 0 max(var(--gutter), calc((100% - var(--page-max)) / 2 + var(--gutter)));
-  /* Transparent: only its buttons float over the map and the page; the map takes the rest. */
-  background: transparent;
-  pointer-events: none;
-}
-
-.detailnav > * {
-  pointer-events: auto;
-}
-
-/* With a map, the map starts under the bar, which floats over it; the map grows by the bar's height
-   and its controls move down by it, so what shows below the bar is as before. */
-@media (min-width: 600px) {
-  .detailnav + .page.detail.withmap {
-    margin-top: calc(-1 * var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .map {
-    height: calc(400px + var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .mapopts {
-    top: calc(12px + var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .mappanel {
-    top: calc(60px + var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .maplibregl-ctrl-top-right {
-    top: calc(52px + var(--detailnav-h));
-  }
-}
-
-@media (min-width: 1024px) {
-  .detailnav + .page.detail > .mapblock .map {
-    height: calc(480px + var(--detailnav-h));
-  }
-}
-
-.detailnav .steps {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
-.stepbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 34px;
-  padding: 0 12px 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.steps .stepbtn:last-child {
-  padding: 0 8px 0 12px;
-}
-
-a.stepbtn:hover {
-  border-color: var(--accent);
-}
-
-.stepbtn[aria-disabled='true'] {
-  opacity: 0.4;
-}
-
-@media (max-width: 599px) {
-  .detailnav {
-    display: none;
-  }
 }
 
 .actions {
@@ -2120,93 +2026,6 @@ a.button.block {
 
 .glow-edge {
   stop-color: var(--strength);
-}
-
-/* A strength workout's cover, where a route has its map: the body map across the top of the detail. */
-.musclecover {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-sizing: border-box;
-  height: 480px;
-  padding: 24px 16px 16px;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
-}
-
-.musclecover .bodymap {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  gap: clamp(12px, 6vw, 48px);
-}
-
-.musclecover .bodymap figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
-}
-
-.musclecover .bodymap svg {
-  flex: 1;
-  min-height: 0;
-  width: auto;
-  height: 100%;
-  aspect-ratio: 1 / 2;
-}
-
-.musclecover .bodymap .body {
-  fill: var(--bg);
-}
-
-.coverlegend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
-.coverlegend .swatch {
-  flex: none;
-  width: 24px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--strength) 45%, transparent), var(--strength));
-}
-
-@media (max-width: 1023px) {
-  .musclecover {
-    height: 400px;
-  }
-}
-
-@media (max-width: 599px) {
-  .musclecover {
-    height: 320px;
-  }
-
-  /* Under the floating buttons. */
-  .floatbar + .musclecover {
-    padding-top: 64px;
-  }
-}
-
-@media (min-width: 600px) {
-  .detailnav + .page.detail > .musclecover {
-    height: calc(400px + var(--detailnav-h));
-    padding-top: calc(24px + var(--detailnav-h));
-  }
-}
-
-@media (min-width: 1024px) {
-  .detailnav + .page.detail > .musclecover {
-    height: calc(480px + var(--detailnav-h));
-  }
 }
 
 .bodythumb {
@@ -4286,32 +4105,6 @@ textarea {
   }
 }
 
-/* The activity's charts, one card each (OS-907), as the app's: side by side on a large screen. */
-.profilehead {
-  margin: 20px 0 10px;
-}
-
-.profilehead h2 {
-  flex: 1;
-  margin: 0;
-}
-
-.chartgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.chartgrid .panel {
-  margin: 0;
-}
-
-/* A lone chart (an activity with only heart rate, say) takes the whole row, not half of it. */
-.chartgrid > :only-child {
-  grid-column: 1 / -1;
-}
-
 .chartfoot {
   display: flex;
   flex-wrap: wrap;
@@ -4342,44 +4135,6 @@ textarea {
   margin-top: 12px;
 }
 
-@media (max-width: 600px) {
-  .chartgrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The activity's map with its controls on it (OS-908), as the app's. */
-.mapblock {
-  position: relative;
-  margin: 0 0 16px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--line);
-}
-
-/* The activity's map, taller than the shared preview's 340 px. */
-.page.detail .mapblock .map {
-  height: 480px;
-}
-
-@media (max-width: 1023px) {
-  .page.detail .mapblock .map {
-    height: 400px;
-  }
-}
-
-@media (max-width: 599px) {
-  .page.detail .mapblock .map {
-    height: 320px;
-  }
-}
-
-.mapblock .map {
-  margin: 0;
-  border-radius: 0;
-  border: 0;
-}
-
 .mapbtn {
   width: 40px;
   height: 40px;
@@ -4404,156 +4159,8 @@ textarea {
   height: 22px;
 }
 
-.mapopts {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
-}
-
-.mappanel {
-  position: absolute;
-  top: 60px;
-  right: 12px;
-  z-index: 3;
-  width: min(340px, calc(100% - 24px));
-  box-sizing: border-box;
-  display: grid;
-  gap: 14px;
-  padding: 14px 16px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
-}
-
-.mappanel .ph {
-  margin: 0;
-}
-
-.mappanel .chips {
-  flex-wrap: wrap;
-  margin: 0;
-  padding: 0;
-}
-
-.mappanel .legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.mappanel .legend i {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-}
-
-.mapbar {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.mapbar > * {
-  pointer-events: auto;
-}
-
-.mapbar input[type='range'] {
-  flex: 1;
-  max-width: 320px;
-  padding: 0;
-  accent-color: var(--accent);
-}
-
-.mapbar .num {
-  font-size: 13px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--surface);
-}
-
-/* The figures under the title: label over value, centred, in columns. */
-.figures {
-  display: grid;
-  gap: 12px;
-  margin: 6px 0 16px;
-}
-
-.figs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 8px;
-  margin: 0;
-}
-
-.figs > div {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-}
-
-.figs dt {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.figs dd {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.figmore {
-  justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-}
-
-.figmore svg.i {
-  width: 20px;
-  height: 20px;
-}
-
 .summary .fold {
   margin-left: auto;
-}
-
-/* Desktop: the six figures in one row, in a box, as docs/prototypes/web. */
-@media (min-width: 1200px) {
-  .figures {
-    background: var(--surface);
-    border: 1px solid var(--card-line);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-  }
-
-  .figs {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .figs > div {
-    justify-items: start;
-    text-align: left;
-  }
-
-  .figs dd {
-    font-size: 20px;
-  }
-}
-
-.mapblock .map.fallback {
-  padding-bottom: 64px;
 }
 
 /* A destructive action (deleting an activity, OS-909): red, quiet until hovered. */
@@ -5451,21 +5058,6 @@ h1.greeting {
   width: 12px;
 }
 
-/* The activity (docs/prototypes/web): the map across the top of the detail, edge to edge. */
-.page.detail.withmap {
-  padding-top: 0;
-}
-
-/* Edge to edge of the detail column, not only of the centred page: 100% is the page's content width
-   and 100cqi the column's, so this is minus a gutter until the page stops growing, then all the rest. */
-.page.detail > .mapblock {
-  margin-inline: calc(-1 * var(--gutter));
-  margin-inline: calc((100% - 100cqi) / 2);
-  margin-bottom: 28px;
-  border-radius: 0;
-  border-width: 0;
-}
-
 /* The power and heart-rate zones side by side, each half; the power curve follows at full width. */
 .zonesgrid {
   display: grid;
@@ -5484,11 +5076,6 @@ h1.greeting {
   }
 }
 
-/* The profile charts: one under the other, across the full width, at every size. */
-.page.detail .chartgrid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* An activity on a phone, as the app's pushed screen: no tab bar, and back, edit, share and photos as
    round buttons floating over the map. */
 .floatbar {
@@ -5502,10 +5089,6 @@ h1.greeting {
   height: 56px;
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 12px;
-}
-
-.page.detail.withmap > .floatbar {
-  margin-bottom: -56px;
 }
 
 .floatbtn {
@@ -5534,49 +5117,6 @@ h1.greeting {
   .app.pushed .main {
     padding-top: env(safe-area-inset-top);
   }
-}
-
-/* The activity's map spans the column: what it gains beyond the page (0 until the page stops growing)
-   moves its controls in, so they line up with the content below instead of the column's edges. */
-.page.detail > .mapblock {
-  --map-edge: max(0px, calc((100cqi - var(--page-max)) / 2 + var(--gutter) - 12px));
-}
-
-.page.detail > .mapblock .mapopts,
-.page.detail > .mapblock .mappanel {
-  right: calc(12px + var(--map-edge));
-}
-
-.page.detail > .mapblock .mapbar {
-  left: calc(12px + var(--map-edge));
-  right: calc(12px + var(--map-edge));
-}
-
-.page.detail > .mapblock .maplibregl-ctrl-top-right {
-  right: calc(7.5px + var(--map-edge));
-}
-
-.page.detail > .mapblock .maplibregl-ctrl-bottom-right {
-  right: var(--map-edge);
-}
-
-/* The map's zoom under its options button, centred on it (the 40 px button 12 px in, the 29 px group
-   with its 10 px margin 7.5 px in), and both under the floating buttons on a phone. */
-.mapblock .maplibregl-ctrl-top-right {
-  top: 52px;
-  right: 7.5px;
-}
-
-.floatbar + .mapblock .mapopts {
-  top: 68px;
-}
-
-.floatbar + .mapblock .mappanel {
-  top: 116px;
-}
-
-.floatbar + .mapblock .maplibregl-ctrl-top-right {
-  top: 108px;
 }
 
 /* Health (docs/prototypes/web): the period as a segmented control in the header; last night beside

@@ -37,11 +37,25 @@ test('open an activity: figures, route, zones and laps', async ({ page }, info) 
   await expect(page).toHaveURL(/\/activities\/7/);
   const detail = page.getByRole('article');
   await expect(detail.getByRole('heading', { name: 'Morning run' })).toBeVisible();
-  await expect(detail.getByRole('heading', { name: w('activity.zones') })).toBeVisible();
-  await expect(detail.getByRole('heading', { name: w('activity.laps') })).toBeVisible();
-  // What the route is coloured by lives in the options on the map (OS-908).
-  await detail.getByRole('button', { name: w('activity.mapOptions') }).click();
+  // The metric chosen beside the map colours the route and draws the profile.
   await expect(detail.getByRole('group', { name: w('activity.colourBy') })).toBeVisible();
+  // Dragging over the profile picks a section.
+  await detail.getByRole('button', { name: w('activity.pickSection') }).click();
+  const plot = detail.locator('.aplot');
+  await plot.scrollIntoViewIfNeeded();
+  const box = await plot.boundingBox();
+  if (!box) throw new Error('no profile');
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(detail.getByText(w('activity.section'), { exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: w('segments.save') })).toBeVisible();
+  // Each part in its tab.
+  await detail.getByRole('tab', { name: w('activity.laps') }).click();
+  await expect(detail.getByRole('heading', { name: w('activity.laps') })).toBeVisible();
+  await detail.getByRole('tab', { name: w('metric.hr') }).click();
+  await expect(detail.getByRole('heading', { name: w('activity.zones') })).toBeVisible();
   // Charts load when they come near the screen (OS-215), one card each (OS-907).
   await detail.locator('.chartcard').first().scrollIntoViewIfNeeded();
   await expect(detail.locator('.chartcard svg').first()).toBeVisible();
@@ -51,7 +65,7 @@ test('open an activity: figures, route, zones and laps', async ({ page }, info) 
   await expect(detail.locator('.chartcard svg').first()).toBeVisible();
   await page.emulateMedia({ colorScheme: 'light' });
   // On a phone the activity is pushed over the feed, as on the app: no tab bar, and back, edit, share
-  // and photos float over the map.
+  // and photos float over the page.
   if ((page.viewportSize()?.width ?? 0) < 600) {
     await expect(page.locator('nav.tabbar')).toBeHidden();
     const bar = page.locator('.floatbar');
@@ -383,6 +397,12 @@ test('no serious accessibility problems on the main screens', async ({ page }, i
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await scan(path);
+    // An activity shows one of its parts at a time: the others too.
+    if (path === '/activities/7')
+      for (const tab of await page.getByRole('tab').all()) {
+        await tab.click();
+        await scan(`${path} ${await tab.textContent()}`);
+      }
   }
 });
 

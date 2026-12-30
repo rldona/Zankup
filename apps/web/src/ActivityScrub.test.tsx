@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Profiler } from 'react';
 import { createMemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -90,6 +91,7 @@ describe('scrubbing an activity chart (OS-1013)', () => {
         />
       </Profiler>,
     );
+    await userEvent.click(await screen.findByRole('tab', { name: 'Heart rate' }));
     const hr = await screen.findByRole('article', { name: 'Heart rate' });
     const seek = await screen.findByRole('slider', { name: 'Position in the activity' });
     const before = { ...renders, commits };
@@ -104,7 +106,8 @@ describe('scrubbing an activity chart (OS-1013)', () => {
     expect(seek).toHaveValue('300');
     expect(within(seek.parentElement ?? document.body).getByText('5:00')).toBeInTheDocument();
     // Before the store (OS-1013) each move redrew the page: 30 renders of it here, and 120 of the
-    // charts without the React Compiler. Now only the seek bar commits, once a move.
+    // charts without the React Compiler. Now only what follows the cursor (the seek bar, the
+    // profile's line and its readings) commits, once a move.
     expect(renders.page - before.page).toBe(0);
     expect(renders.charts - before.charts).toBe(0);
     expect(commits - before.commits).toBe(moves);
