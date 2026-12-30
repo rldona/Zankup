@@ -420,7 +420,7 @@ button.fxday:hover:not(:disabled) {
 .fxpredictions {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 140px);
+  min-height: calc(100dvh - var(--header-h) - 140px);
 }
 .fxpredbody {
   flex: 1;

@@ -92,7 +92,7 @@ describe('sample data until there is some (OS-809)', () => {
     await sample('Your week will show here');
     now.activities = true;
     await queryClient.invalidateQueries({ queryKey: ['welcome'] });
-    expect(await screen.findByRole('heading', { name: 'Last 7 days' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'This week' })).toBeInTheDocument();
     expect(screen.queryByText('Example')).not.toBeInTheDocument();
   });
 

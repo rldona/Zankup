@@ -24,6 +24,7 @@ import { api } from '../api';
 import { Modal } from '../detail/Tools';
 import { forgetOfflineData } from '../offline';
 import { locale, t } from '../i18n';
+import { initials } from '../initials';
 import { usePrefs } from '../prefs';
 import { deviceName } from '../signin/device';
 import { attestationJson, creationOptions, passkeysSupported } from '../signin/webauthn';
@@ -94,16 +95,6 @@ export function Profile() {
       </div>
     </section>
   );
-}
-
-function initials(me: Me): string {
-  const name = me.display_name ?? me.email;
-  return name
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
 }
 
 function Header({ me, summary, onEdit }: { me: Me; summary?: ProfileSummary; onEdit: () => void }) {

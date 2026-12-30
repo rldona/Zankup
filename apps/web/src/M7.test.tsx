@@ -117,13 +117,14 @@ describe('phase 7: the AI assistant', () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the Coach in Home's header only when this server has a model and the switch is on", async () => {
+  it('shows the Coach in the header and on Today only when this server has a model and the switch is on', async () => {
     useFixtures();
     renderAt('/');
-    // In Home's header (on a phone) and at the foot of the rail.
-    const header = within(await screen.findByRole('main'));
+    const header = within(await screen.findByRole('banner'));
     expect(await header.findByRole('link', { name: 'Coach' })).toHaveAttribute('href', '/coach');
-    expect(await screen.findAllByRole('link', { name: 'Coach' })).toHaveLength(2);
+    // A question picked on Today arrives at the Coach written, ready to send.
+    await userEvent.click(await screen.findByRole('link', { name: 'Should I rest tomorrow?' }));
+    expect(await screen.findByRole('textbox')).toHaveValue('Should I rest tomorrow?');
     server.use(statusIs({ ...STATUS, available: false, model: null, budget: null }));
     renderAt('/coach');
     expect(

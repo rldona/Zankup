@@ -434,50 +434,73 @@ describe('app skeleton', () => {
     expect(calls).toContain('POST /api/auth/logout');
   });
 
-  it('has every section in the rail and the tab bar', async () => {
+  it('has every section in the header and the tab bar', async () => {
     server.use(signedInAs(), feed([]));
     const router = renderAt('/');
-    const [sidebar, tabbar] = await screen.findAllByRole('navigation', { name: 'Main' });
-    if (!sidebar || !tabbar) throw new Error('missing navigation');
+    const [sections, tabbar] = await screen.findAllByRole('navigation', { name: 'Main' });
+    if (!sections || !tabbar) throw new Error('missing navigation');
     const names = (nav: HTMLElement) => Array.from(nav.querySelectorAll('a')).map((a) => a.textContent);
-    // The app's tabs (OS-903) in the tab bar; the rail adds the training calendar under Activities.
-    expect(names(tabbar)).toEqual(['Home', 'Feed', 'Progress', 'Health', 'You']);
-    expect(names(sidebar)).toEqual(['Home', 'Feed', 'Progress', 'Health', 'Calendar', 'You']);
-    expect(sidebar.querySelector('a.on')?.textContent).toBe('Home');
-    // The rail's foot has the notifications and Settings (and the Coach when there is a model), not
-    // a sync button: that is in the Activities header, as in the app.
-    const rail = sidebar.closest('aside');
-    if (!rail) throw new Error('missing rail');
-    expect(within(rail).getByRole('link', { name: 'Notifications' })).toHaveAttribute(
-      'href',
-      '/notifications',
-    );
-    expect(within(rail).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
-    expect(within(rail).queryByRole('link', { name: 'Coach' })).not.toBeInTheDocument();
-    expect(within(rail).queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
+    expect(names(sections)).toEqual(['Today', 'Feed', 'Fitness', 'Health']);
+    expect(names(tabbar)).toEqual(names(sections));
+    expect(sections.querySelector('a.on')?.textContent).toBe('Today');
+    // Beside them, the notifications and You (and the Coach when there is a model), at every size.
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications');
+    const you = header.getByRole('link', { name: /^You:/ });
+    expect(you).toHaveAttribute('href', '/profile');
+    expect(header.queryByRole('link', { name: 'Coach' })).not.toBeInTheDocument();
 
     await userEvent.click(within(tabbar).getByRole('link', { name: 'Feed' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/activities'));
+    // The training calendar opens from Activities.
+    expect(await screen.findByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/stats/calendar');
     // Search is reached from the search bar under the Activities title, and stays under Activities.
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Search' }), 'hill{Enter}');
     await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
     expect(router.state.location.search).toBe('?q=hill');
-    await waitFor(() => expect(sidebar.querySelector('a.on')?.textContent).toBe('Feed'));
+    await waitFor(() => expect(sections.querySelector('a.on')?.textContent).toBe('Feed'));
 
-    // Settings marks its own icon in the rail; the tab bar keeps You marked, as on the app.
-    await userEvent.click(within(rail).getByRole('link', { name: 'Settings' }));
+    // You and what opens from it mark the avatar, and no section.
+    await userEvent.click(you);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile'));
+    await waitFor(() => expect(you).toHaveAttribute('aria-current', 'page'));
+    expect(sections.querySelector('a.on')).toBeNull();
+    await userEvent.click(await screen.findByRole('link', { name: /^Settings/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
-    await waitFor(() =>
-      expect(within(rail).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page'),
-    );
-    await waitFor(() => expect(sidebar.querySelector('a.on')).toBeNull());
-    expect(tabbar.querySelector('a.on')?.textContent).toBe('You');
+    expect(you).toHaveAttribute('aria-current', 'page');
+  });
 
-    // The calendar is a section of the rail: marked there, while the tab bar keeps You.
-    await userEvent.click(within(sidebar).getByRole('link', { name: 'Calendar' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/stats/calendar'));
-    await waitFor(() => expect(sidebar.querySelector('a.on')?.textContent).toBe('Calendar'));
-    expect(tabbar.querySelector('a.on')?.textContent).toBe('You');
+  it('says in the header when Garmin last synced', async () => {
+    const run = (status: 'success' | 'error', at: string) =>
+      route('get', '/api/sync', () =>
+        json('/api/sync', 'get', [
+          {
+            id: 1,
+            trigger: 'cron',
+            status,
+            started_at: at,
+            finished_at: at,
+            new_count: 0,
+            progress: { listed: 0, downloaded: 0, skipped: 0, window: 1, windows: 1 },
+            pending_imports: 0,
+            error: null,
+          } as Res<'/api/sync', 'get'>[number],
+        ]),
+      );
+    server.use(signedInAs(), run('success', new Date().toISOString()));
+    renderAt('/activities');
+    expect(await screen.findByRole('link', { name: /^Garmin up to date, \d/ })).toHaveAttribute(
+      'href',
+      '/sync',
+    );
+    cleanup();
+    server.use(run('success', '2026-01-05T10:00:00Z'));
+    renderAt('/activities');
+    expect(await screen.findByRole('link', { name: /^Garmin last synced .*5/ })).toBeInTheDocument();
+    cleanup();
+    server.use(run('error', new Date().toISOString()));
+    renderAt('/activities');
+    expect(await screen.findByRole('link', { name: 'Garmin could not sync' })).toBeInTheDocument();
   });
 
   it("says notifications arrive in this browser, and puts Stats' calendar and heatmap in its header", async () => {
@@ -513,7 +536,8 @@ describe('app skeleton', () => {
       ['/settings/import', 'Settings', '/settings', 'always'],
       ['/settings/account', 'Settings', '/settings', 'compact'],
       ['/search', 'Feed', '/activities', 'always'],
-      ['/notifications', 'Home', '/', 'phone'],
+      ['/settings', 'You', '/profile', 'always'],
+      ['/stats/calendar', 'Stats', '/stats', 'always'],
     ];
     for (const [path, name, to, show] of cases) {
       renderAt(path);

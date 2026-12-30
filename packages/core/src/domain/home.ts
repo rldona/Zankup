@@ -114,3 +114,13 @@ export function formLabel(tsb: number): MessageKey {
   if (tsb > -30) return 'stats.form.optimal';
   return 'stats.form.overreaching';
 }
+
+/** What a readiness score (0 to 100, 60 being an ordinary day) means for today's training. */
+export type ReadinessLevel = 'high' | 'good' | 'easy' | 'rest';
+
+export function readinessLevel(score: number): ReadinessLevel {
+  if (score >= 80) return 'high';
+  if (score >= 60) return 'good';
+  if (score >= 45) return 'easy';
+  return 'rest';
+}

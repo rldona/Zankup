@@ -289,10 +289,10 @@ describe('phase 3 screens', () => {
     expect(screen.getByText('0.912')).toBeInTheDocument(); // R²
   });
 
-  it('notifications: the bell on Home opens what the engine noticed (OS-916)', async () => {
+  it('notifications: the bell in the header opens what the engine noticed (OS-916)', async () => {
     mockApi();
     const router = renderAt('/');
-    const header = within(await screen.findByRole('main'));
+    const header = within(await screen.findByRole('banner'));
     await userEvent.click(await header.findByRole('link', { name: 'Notifications' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'));
     expect(await screen.findByText('New 5 km record: 25:00')).toBeInTheDocument();

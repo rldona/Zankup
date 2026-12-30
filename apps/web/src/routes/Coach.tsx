@@ -1,7 +1,7 @@
 import { aiStatusQuery, weeklyReportsQuery, type WeeklyReport } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
@@ -140,7 +140,9 @@ async function* events(response: Response): AsyncGenerator<Event> {
 
 function Chat({ weekly, budgetSpent }: { weekly: boolean; budgetSpent: boolean }) {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [draft, setDraft] = useState('');
+  // A question picked on Today arrives written, ready to send.
+  const asked = (useLocation().state as { ask?: string } | null)?.ask;
+  const [draft, setDraft] = useState(asked ?? '');
   const [busy, setBusy] = useState(false);
   const [working, setWorking] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);

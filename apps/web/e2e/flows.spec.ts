@@ -65,32 +65,33 @@ test('open an activity: figures, route, zones and laps', async ({ page }, info) 
   // Leaving the detail inside the app takes the charts down with them: the app must carry on (this
   // crashed in production on 9 Nov 2026).
   await page
-    .getByRole('link', { name: w('nav.home'), exact: true })
+    .getByRole('link', { name: w('nav.today'), exact: true })
     .filter({ visible: true })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: w('week.title'), exact: true })).toBeVisible();
 });
 
-test('the frame: tab bar on a phone, the rail from 600 px, one header, no sideways scroll', async ({
+test('the frame: tab bar on a phone, the sections in the header from 600 px, one header, no sideways scroll', async ({
   page,
 }, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
   await signIn(page, lang(info.project.name));
   const width = page.viewportSize()?.width ?? 0;
   const tabbar = page.locator('nav.tabbar');
-  const rail = page.locator('aside.rail');
+  const sections = page.locator('header.topbar nav');
+  await expect(page.locator('header.topbar')).toBeVisible();
   for (const path of ['/', '/activities', '/health', '/goals', '/profile', '/stats']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     if (width < 600) {
       await expect(tabbar).toBeVisible();
-      await expect(rail).toBeHidden();
+      await expect(sections).toBeHidden();
     } else {
-      await expect(rail).toBeVisible();
+      await expect(sections).toBeVisible();
       await expect(tabbar).toBeHidden();
     }
-    // One title per screen: no top bar of the frame's own above it.
+    // One title per screen: the frame's header has none.
     await expect(page.locator('h1').filter({ visible: true })).toHaveCount(1);
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main');
@@ -113,28 +114,28 @@ test('the frame: tab bar on a phone, the rail from 600 px, one header, no sidewa
   }
 });
 
-test("Home in the app's order at every size, with This week as the app's", async ({ page }, info) => {
+test('Today: the day in one sentence, the week and the three columns at every size', async ({
+  page,
+}, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
   await signIn(page, lang(info.project.name));
   await page.goto('/');
-  const top = async (key: string) =>
-    (await page.getByRole('heading', { name: w(key), exact: true }).boundingBox())?.y ?? -1;
-  await expect(page.getByRole('heading', { name: w('home.last7'), exact: true })).toBeVisible();
-  const [week, last7, metrics] = [
-    await top('week.title'),
-    await top('home.last7'),
-    await top('home.metrics'),
-  ];
-  // The last seven days close the page, below the metrics.
-  expect(week).toBeLessThan(metrics);
-  expect(metrics).toBeLessThan(last7);
-  // Monday's run with a dot for the ride, Tuesday's ride, then the days' numbers.
-  const days = page.locator('.week .days');
-  await expect(days.getByRole('link', { name: /Morning run, Hill ride/ }).locator('.second')).toBeVisible();
-  // The days still to come without an activity show their number (on a Monday, Tuesday has the ride);
-  // on a Sunday none is left.
-  if (new Date().getDay() !== 0) await expect(days.locator('li.future span.dot').first()).toHaveText(/^\d+$/);
-  await expect(page.getByRole('progressbar', { name: w('home.vsUsual') })).toBeVisible();
+  const readiness = page.getByRole('region', { name: w('health.readiness') });
+  await expect(readiness.locator('.score b')).toHaveText('73');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(w('today.ready.good'));
+  await expect(page.getByRole('heading', { name: w('today.goals') })).toBeVisible();
+  // Monday's run and ride, then the days still to come; on a Sunday none is left.
+  const days = page.locator('.weekwave ol');
+  await expect(days.getByRole('link', { name: /Morning run, Hill ride/ })).toBeVisible();
+  await expect(days.locator('li')).toHaveCount(7);
+  if (new Date().getDay() !== 0) await expect(days.locator('li.future').last()).toContainText(/\d/);
+  // No day's name runs into the next one's, whatever the width.
+  const boxes = await days
+    .locator('.dayname')
+    .evaluateAll((names) =>
+      names.map((n) => n.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+    );
+  boxes.slice(1).forEach((box, i) => expect(box.left).toBeGreaterThan(boxes[i]?.right ?? 0));
 });
 
 test('Health, Goals and You: the period segmented, labelled buttons, open charts, hidden data', async ({
