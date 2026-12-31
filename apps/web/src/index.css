@@ -924,20 +924,6 @@ svg.i.m {
   color: var(--muted);
 }
 
-/* The year's figures in a card of their own (You), headed by the year: four figures in a row, no box
-   around each. */
-.yearcard .kpis {
-  margin: 0;
-}
-
-.yearcard .kpi {
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  gap: 2px;
-}
-
 .panel {
   background: var(--surface);
   border: 1px solid var(--card-line);
@@ -1366,12 +1352,6 @@ input[type='checkbox']:disabled {
   white-space: nowrap;
 }
 
-.badge.streak {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: transparent;
-}
-
 .ok {
   color: var(--accent);
   margin: 0 0 4px;
@@ -1380,23 +1360,6 @@ input[type='checkbox']:disabled {
 .warn {
   color: var(--run);
   margin: 0 0 4px;
-}
-
-.phead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 8px;
-}
-
-.phead h1 {
-  margin: 0;
-  font-size: 22px;
-}
-
-.phead .note {
-  margin: 2px 0 6px;
 }
 
 .avatar {
@@ -1439,51 +1402,6 @@ img.avatar {
   color: var(--fg);
   border-bottom-color: var(--accent);
   font-weight: 600;
-}
-
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 0 14px;
-}
-
-.grid2 .panel th,
-.grid2 .panel td {
-  white-space: normal;
-}
-
-.pairs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.pairs dt {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pairs dd {
-  margin: 0;
-  font-weight: 650;
-}
-
-.cell-sport {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cell-sport .sp {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.cell-sport .sp svg.i {
-  width: 15px;
-  height: 15px;
 }
 
 /* Sync (OS-209, OS-226): a sheet with the run's progress, over the page. */
@@ -2606,70 +2524,32 @@ button.panel.estimate.on {
 }
 
 .tprev {
-  position: relative;
-  display: block;
-  height: 68px;
+  display: flex;
+  height: 60px;
   border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--line);
   overflow: hidden;
 }
 
-.tprev .tbar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 22%;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+/* The theme's band over its page, with a line of its accent on each. */
+.tprev > span {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 36px 1fr;
+  align-items: center;
+  padding-inline: 10px;
+  background: linear-gradient(var(--field) 36px, var(--surface) 36px);
 }
 
-.tprev .tcard {
-  position: absolute;
-  left: 30%;
-  right: 8%;
-  top: 12px;
-  height: 40px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 7px;
+.tprev i {
+  width: 60%;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--field-accent);
 }
 
-.tprev .tcard b {
-  display: block;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--fg);
-  opacity: 0.75;
-  width: 70%;
-}
-
-.tprev .tcard b + b {
-  background: var(--muted);
-  width: 45%;
-  opacity: 0.6;
-}
-
-.tprev .tdot {
-  position: absolute;
-  right: 12%;
-  bottom: 20px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
+.tprev i + i {
+  width: 40%;
   background: var(--accent);
-}
-
-/* "System": half light, half dark, drawn from those two themes. */
-.tprev:not([data-theme]) {
-  background: linear-gradient(135deg, var(--light-bg) 50%, var(--dark-bg) 50%);
-}
-
-.tprev:not([data-theme]) > i {
-  display: none;
 }
 
 /* High contrast: thicker borders where the prototype has them. */
@@ -4628,11 +4508,6 @@ button.danger svg.i {
   font-size: 13px;
 }
 
-.pairs dd.masked {
-  letter-spacing: 2px;
-  color: var(--muted);
-}
-
 @media (max-width: 1023px) {
   .settingswrap {
     grid-template-columns: minmax(0, 1fr);
@@ -5095,54 +4970,6 @@ h1.greeting {
 
 .goalhead.fixed {
   cursor: default;
-}
-
-/* You (docs/prototypes/web): on a desktop the profile and the menu in a fixed column on the left, the
-   year and the tables on the right. Tables scroll sideways instead of wrapping inside their cells. */
-.tablescroll {
-  overflow-x: auto;
-}
-
-.page.profile .tablescroll th,
-.page.profile .tablescroll td {
-  white-space: nowrap;
-}
-
-@media (min-width: 1200px) {
-  .page.profile {
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 0 24px;
-    align-items: start;
-  }
-
-  .youside {
-    position: sticky;
-    top: 20px;
-  }
-
-  .youside .phead {
-    background: var(--surface);
-    border: 1px solid var(--card-line);
-    border-radius: var(--radius);
-    /* The cards' padding, and its top level with the first card beside it. */
-    padding: 14px 16px;
-    margin-top: 0;
-    margin-bottom: 16px;
-  }
-
-  .youside .phead .actions,
-  .youside .phead .actions button {
-    width: 100%;
-  }
-
-  .youmain > h2:first-child {
-    margin-top: 0;
-  }
-
-  .youmain .kpis {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 /* Stats (docs/prototypes/web): on a desktop the cards in rows of two of equal height, so there are no

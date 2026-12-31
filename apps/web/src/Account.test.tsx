@@ -205,23 +205,23 @@ describe('settings and profile', () => {
     );
     const calls = record();
     renderAt('/profile');
-    expect(await screen.findByRole('heading', { name: 'Runner' })).toBeInTheDocument();
-    expect(await screen.findByText('Madrid')).toBeInTheDocument();
+    const title = await screen.findByRole('heading', { level: 1, name: /^\d+ hours of sport in 2026$/ });
+    const head = title.closest('header') as HTMLElement;
+    expect(head).toHaveTextContent(/Runner, Madrid\. 121 activities, .* of ascent\. 12 weeks in a row/);
     expect(screen.queryByText(/fēnix 6X Pro/)).not.toBeInTheDocument();
-    expect(screen.getByText('12 weeks in a row')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '2026' })).toBeInTheDocument();
-    expect(screen.getByText('121')).toBeInTheDocument(); // activities this year
-    expect(screen.getByText('120 activities')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^Run 120 / })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'All time' }));
+    expect(screen.getByText(/^Since .*2012$/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Apr.*2025/ })).toHaveAttribute('href', '/activities/42');
     expect(screen.getByRole('row', { name: /10 km 45:00 4:30 \/km/ })).toBeInTheDocument();
-    expect(screen.getByText('72.5')).toBeInTheDocument();
+    expect(screen.getByText('72.5 kg')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
     const location = screen.getByRole('textbox', { name: 'Location' });
     await userEvent.clear(location);
     await userEvent.type(location, 'Valencia');
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Valencia')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/^Runner, Valencia\./)).toBeInTheDocument();
     const patch = calls.find((c) => c.method === 'PATCH');
     expect(patch?.body).toMatchObject({ location: 'Valencia', sex: 'male', weight_kg: 72.5, height_cm: 178 });
 
@@ -260,6 +260,83 @@ describe('settings and profile', () => {
     expect(panel).toHaveTextContent('72.5');
     expect(localStorage.getItem('zankup-physical-hidden')).toBe('0');
     localStorage.clear();
+  });
+
+  it('sets the maximum heart rate, the units and the theme from You', async () => {
+    let settings = SETTINGS;
+    server.use(
+      route('get', '/api/auth/me', () => json('/api/auth/me', 'get', ME)),
+      route('get', '/api/settings', () => json('/api/settings', 'get', settings)),
+      route('patch', '/api/settings', async ({ request }) => {
+        settings = { ...settings, ...((await request.json()) as Partial<typeof SETTINGS>) };
+        return json('/api/settings', 'patch', settings);
+      }),
+    );
+    const calls = record();
+    renderAt('/profile');
+    const field = await screen.findByRole('spinbutton', { name: 'Max HR' });
+    expect(field).toHaveAccessibleDescription('We use 188 bpm for now, the highest recorded.');
+    await userEvent.type(field, '191');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(field).toHaveAccessibleDescription('Saved. Your zones use 191 bpm.'));
+    expect(field).toHaveValue(191);
+    await userEvent.click(screen.getByRole('button', { name: /^Imperial/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Imperial/ })).toHaveAttribute('aria-pressed', 'true'),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Forest' }));
+    expect(document.documentElement.dataset.theme).toBe('forest');
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([
+        { hr_max: 191 },
+        { units: 'imperial' },
+        { theme: 'forest' },
+      ]),
+    );
+    delete document.documentElement.dataset.theme;
+    localStorage.clear();
+  });
+
+  it('shows the gear in use with what is left of it, without the retired', async () => {
+    const gear = (id: number, name: string, more: Partial<Res<'/api/gear', 'get'>[number]>) => ({
+      id,
+      kind: 'shoe',
+      name,
+      brand: null,
+      model: null,
+      sports: ['run'],
+      initial_m: 0,
+      limit_m: 800_000,
+      retired: false,
+      habitual: false,
+      distance_m: 500_000,
+      activities: 40,
+      moving_s: 1,
+      first_used: null,
+      last_used: '2026-11-01T10:00:00Z',
+      over_limit: false,
+      ...more,
+    });
+    server.use(
+      route('get', '/api/auth/me', () => json('/api/auth/me', 'get', ME)),
+      settingsAre(),
+      route('get', '/api/gear', () =>
+        json('/api/gear', 'get', [
+          gear(1, 'Old', { retired: true }),
+          gear(2, 'Race', { distance_m: 900_000, over_limit: true }),
+          gear(3, 'Bike', { kind: 'bike', limit_m: null, last_used: null }),
+          gear(4, 'Daily', { habitual: true }),
+        ]),
+      ),
+    );
+    renderAt('/profile');
+    const section = (await screen.findByRole('heading', { name: 'Gear in use' })).closest('section');
+    const items = within(section as HTMLElement).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual([
+      'Daily 500 km300 km left to its limit',
+      'Race 900 kmPast its limit of 800 km: it may be time to replace it',
+      'Bike 500 kmNo limit, 40 activities',
+    ]);
   });
 
   it('lists and removes passkeys in the account tab', async () => {

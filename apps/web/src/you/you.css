@@ -1,0 +1,279 @@
+/* You: the year in one sentence, the way to the rest, and its parts in two columns on Today's frame. */
+.youpage .wrap {
+  padding-block: 40px 72px;
+}
+
+.youtop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 56px;
+}
+
+.youtop > div {
+  flex: 1 1 420px;
+  display: grid;
+  gap: 8px;
+}
+
+.youtop h1 {
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.youtop p {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--muted);
+  font-size: 18px;
+  text-wrap: pretty;
+}
+
+.youpage .asks {
+  margin: 28px 0 52px;
+}
+
+.youpage .asks a {
+  gap: 8px;
+}
+
+.youpage .asks svg.i {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+.youpage .questions h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.youhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 44px;
+}
+
+.youpage .col > h2 {
+  line-height: 44px;
+}
+
+.youhead .iconbtn {
+  background: none;
+}
+
+.youpage .fitranges button {
+  color: var(--fg);
+}
+
+.youpage .fitranges button:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.youpage .fitranges button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.youpage button.golink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+}
+
+.tablescroll {
+  overflow-x: auto;
+}
+
+.tablescroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tablescroll :is(th, td) {
+  padding: 11px 0 11px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tablescroll :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.tablescroll thead th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tablescroll tbody th {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.tablescroll tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.yousport {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.yousport .sp {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.yousport .sp svg.i {
+  width: 16px;
+  height: 16px;
+}
+
+.yougear {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yougear li {
+  display: grid;
+  gap: 8px;
+}
+
+.yougear p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.yougear p > b {
+  white-space: nowrap;
+}
+
+.yougear b {
+  font-weight: 600;
+}
+
+.yougear small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.yougear .over .todaybar i {
+  background: var(--run);
+}
+
+.youfigs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 18px 24px;
+  margin: 0;
+}
+
+.youfigs > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.youfigs dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.youfigs dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.youfigs dd.masked {
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+
+.youhr {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.youhr label {
+  font-weight: 600;
+}
+
+.youhr div {
+  display: flex;
+  gap: 10px;
+}
+
+.youhr input {
+  width: 130px;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.youhr button {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+
+.youprefs .fitranges {
+  margin-inline: 0;
+}
+
+.youprefs h3 + .fitranges {
+  margin-top: -6px;
+}
+
+.youpage .themes {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  margin: 0;
+}
+
+@media (max-width: 759px) {
+  .youpage .wrap {
+    padding-block: 28px 48px;
+  }
+
+  .youtop h1 {
+    font-size: 32px;
+  }
+
+  .youtop p {
+    font-size: 16px;
+  }
+
+  .youpage .asks {
+    margin: 20px 0 40px;
+  }
+
+  .youhead .fitranges {
+    margin-inline: 0;
+  }
+
+  .tablescroll :is(th, td) {
+    padding-left: 12px;
+    font-size: 15px;
+  }
+
+  .yousport .sp {
+    display: none;
+  }
+}

@@ -121,10 +121,10 @@ test('the frame: tab bar on a phone, the sections in the header from 600 px, one
   await page.locator('.crumb').click();
   await expect(page).toHaveURL(/\/profile$/);
   if (width >= 1200) {
-    const profile = page.locator('main .page').first();
+    const profile = page.locator('.youpage .wrap').first();
     await expect(profile).toBeVisible();
     const box = await profile.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(1320);
+    expect(box?.width).toBeLessThanOrEqual(1360);
   }
 });
 
@@ -212,7 +212,7 @@ test('Health, Goals and You: the period segmented, labelled buttons, open charts
   });
   await expect(eye).toBeVisible();
   const wraps = await page
-    .locator('.page.profile .tablescroll td')
+    .locator('.youpage .tablescroll td')
     .evaluateAll((cells) => cells.filter((c) => c.getClientRects().length > 1).length);
   expect(wraps).toBe(0);
 });
