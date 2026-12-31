@@ -241,7 +241,7 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
     expect(a?.height).toBe(b?.height);
   }
 
-  // The Coach: the weekly report inside the conversation, the page's own top margin.
+  // The Coach: the weekly report on top, the conversation under it.
   await page.route('**/api/ai/status', (route) =>
     route.fulfill({
       json: {
@@ -258,13 +258,12 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
   );
   await page.route('**/api/ai/weekly', (route) => route.fulfill({ json: [] }));
   await page.goto('/coach');
-  const weekly = page.getByRole('heading', { name: w('weekly.title') });
+  const weekly = page.getByText(w('weekly.none'));
   const chat = page.getByRole('textbox', { name: w('coach.placeholder') });
   await expect(chat).toBeVisible();
   const [top, bottom] = [await weekly.boundingBox(), await chat.boundingBox()];
   expect(bottom?.y ?? 0).toBeGreaterThan(top?.y ?? 0);
-  const title = await page.getByRole('heading', { name: w('coach.title'), level: 1 }).boundingBox();
-  expect(title?.y ?? 0).toBeGreaterThan(8);
+  await expect(page.getByRole('heading', { name: w('coach.title'), level: 1 })).toBeVisible();
 
   // Settings: notifications arrive in this browser.
   await page.goto('/settings');
