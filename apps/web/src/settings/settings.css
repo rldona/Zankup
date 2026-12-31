@@ -1,0 +1,291 @@
+/* Settings in the app's sections (OS-914): the list on the left and the open one on the right on a large
+   screen; on a phone the list is a page and each section another. On Today's frame: its groups are parts
+   of the page with a rule between them, not cards. */
+.settingspage .wrap {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 820px);
+  gap: 36px 72px;
+  align-items: start;
+  padding-block: 40px 72px;
+}
+
+.crumbrow.show-always + .settingspage .wrap {
+  padding-top: 8px;
+}
+
+.settingstitle {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.06;
+}
+
+.settingslist {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 4px;
+  margin-left: -14px;
+}
+
+.settingslist a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.settingslist a:hover {
+  background: var(--surface-2);
+}
+
+.settingslist a > span {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.settingslist b {
+  font-weight: 600;
+}
+
+.settingslist small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.settingslist svg.i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.settingslist svg.i:last-child {
+  display: none;
+  color: var(--muted);
+}
+
+.settingslist a.on {
+  background: var(--accent-soft);
+}
+
+.settingslist a.on :is(b, svg.i) {
+  color: var(--accent);
+}
+
+.settingsmain .sectiontitle {
+  margin: 0 0 24px;
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+/* --- the groups of a section --- */
+.settingsmain > .panel {
+  margin: 0;
+  padding: 32px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.settingsmain > .panel ~ .panel {
+  border-top: 1px solid var(--line);
+}
+
+.settingsmain > .sectiontitle + .panel {
+  padding-top: 0;
+}
+
+.settingsmain .ph {
+  margin-bottom: 10px;
+}
+
+.settingsmain .ph h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.settingsmain .panel.stack > .ph {
+  margin-bottom: 0;
+}
+
+.settingsmain .panel h3 {
+  margin: 24px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settingsmain .panel > h3:first-child {
+  margin-top: 0;
+}
+
+.settingsmain .panel .aiprivacy h3 {
+  margin: 0 0 8px;
+}
+
+.settingsmain :is(.note, .warn) {
+  max-width: 72ch;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.settingsmain :is(.theme, .rows) .note {
+  font-size: 14px;
+}
+
+.settingsmain .panel > .note:not(:last-child) {
+  margin-bottom: 12px;
+}
+
+.settingsmain .panel > .fields,
+.settingsmain .panel > form > .fields {
+  margin: 16px 0;
+}
+
+.settingsmain .actions {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.settingsmain .panel > :is(.actions, .rows, .themes):last-child {
+  margin-bottom: 0;
+}
+
+.settingsmain fieldset.checks {
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.settingsmain .checks legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settingsmain .checks + :is(.note, .warn) {
+  margin-top: 14px;
+}
+
+.settingsmain .panel > form.service-key > * {
+  margin: 0;
+}
+
+.settingsmain .service-key + * {
+  margin-top: 24px;
+}
+
+.settingsmain a.button {
+  border-radius: 999px;
+}
+
+/* --- lists: the text takes the room, a badge or button keeps its size --- */
+.settingsmain .panel > .rows {
+  margin: 4px 0 0;
+}
+
+.settingsmain .rows li {
+  padding-block: 14px;
+}
+
+.settingsmain .rows li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settingsmain .rows li > span,
+.settingsmain .rows li > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.settingsmain .rows li > span:not(.sp) {
+  gap: 3px;
+}
+
+.settingsmain .rows li > span .note {
+  margin: 0;
+}
+
+.settingsmain .rows li > :is(.badge, button, .actions) {
+  flex: none;
+}
+
+.settingsmain .panel > .rows + :is(button, .actions) {
+  margin-top: 16px;
+}
+
+@media (max-width: 1023px) {
+  .settingspage .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .settingslist {
+    position: static;
+  }
+
+  .settingslist svg.i:last-child {
+    display: block;
+  }
+
+  .settingspage.picked :is(.settingslist, .settingstitle),
+  .settingspage:not(.picked) .settingsmain {
+    display: none;
+  }
+
+  .settingspage:not(.picked) .settingslist a.on {
+    background: none;
+  }
+
+  .settingspage:not(.picked) .settingslist a.on :is(b, svg.i:first-child) {
+    color: var(--fg);
+  }
+
+  .settingspage:not(.picked) .settingslist a.on svg.i:last-child {
+    color: var(--muted);
+  }
+
+  .crumbrow + .settingspage .wrap {
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 759px) {
+  .settingspage .wrap {
+    padding-block: 28px 48px;
+  }
+
+  .settingstitle {
+    font-size: 32px;
+  }
+
+  .settingsmain .sectiontitle {
+    font-size: 28px;
+  }
+
+  .settingsmain > .panel {
+    padding-block: 28px;
+  }
+
+  /* Two buttons leave no room for the text beside them: they go under it. */
+  .settingsmain .rows li:has(> .actions) {
+    flex-wrap: wrap;
+  }
+
+  .settingsmain .rows li:has(> .actions) > span {
+    flex-basis: 100%;
+  }
+
+  .settingsmain .rows li > .actions {
+    margin: 0;
+  }
+}

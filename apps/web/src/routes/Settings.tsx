@@ -15,6 +15,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router';
 
 import { api } from '../api';
+import '../home/home.css';
 import { chosenLanguage, locale, switchLanguage, t } from '../i18n';
 import { Ai } from '../settings/Ai';
 import { HealthHistory, HealthSources } from '../settings/Health';
@@ -24,6 +25,7 @@ import { Mcp } from '../settings/Mcp';
 import { Notifications } from '../settings/Notifications';
 import { PrivacyZones } from '../settings/Privacy';
 import { ExportData } from './Library';
+import '../settings/settings.css';
 import { useSaveSettings } from '../settings';
 import { ThemePicker } from '../settings/ThemePicker';
 import { AlertSettings, BackupSettings, GoogleHealthSwitch, SyncInterval } from '../settings/Instance';
@@ -101,10 +103,10 @@ export function Settings() {
   if (param && !section) return <Navigate to="/settings" replace />;
   const shown = section ?? 'general';
   return (
-    <section className={`page settings${section ? ' picked' : ''}`}>
-      <h1 className="settingstitle">{t('nav.settings')}</h1>
-      <div className="settingswrap">
-        <nav className="panel menu settingslist" aria-label={t('nav.settings')}>
+    <div className={`todaypage settingspage${section ? ' picked' : ''}`}>
+      <div className="wrap">
+        <h1 className="settingstitle">{t('nav.settings')}</h1>
+        <nav className="settingslist" aria-label={t('nav.settings')}>
           {SECTIONS.map((s) => (
             <NavLink key={s} to={`/settings/${s}`} className={s === shown ? 'on' : undefined}>
               <MaterialIcon name={ICONS[s]} />
@@ -112,7 +114,7 @@ export function Settings() {
                 <b>{t(TITLES[s])}</b>
                 <small>{t(SECTION_NOTES[s])}</small>
               </span>
-              <i aria-hidden="true">›</i>
+              <MaterialIcon name="chevron_right" />
             </NavLink>
           ))}
         </nav>
@@ -121,7 +123,7 @@ export function Settings() {
           <SectionBody section={shown} />
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 

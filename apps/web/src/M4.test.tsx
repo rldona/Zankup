@@ -87,6 +87,9 @@ function renderAt(path: string) {
 
 describe('phase 4 screens', () => {
   it('gear: mileage against its limit, and a warning past it', async () => {
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
     const posted: unknown[] = [];
     server.use(
       route('get', '/api/gear', () => json('/api/gear', 'get', GEAR)),
@@ -186,10 +189,7 @@ describe('phase 4 screens', () => {
       notifications: { ...NOTIFICATIONS, estimate: true },
     });
     await userEvent.click(screen.getByRole('link', { name: /^Privacy zones/ }));
-    const zones = (await screen.findAllByRole('heading', { name: 'Privacy zones' }))
-      .map((h) => h.closest('section'))
-      .find((section) => section?.textContent?.includes('Home'));
-    if (!zones) throw new Error('no privacy zones section');
+    const zones = await screen.findByRole('region', { name: 'Privacy zones' });
     expect(within(zones).getByText('Home')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(patches.at(-1)).toEqual({ privacy_zones: [] }));

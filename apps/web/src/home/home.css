@@ -17,6 +17,21 @@
   padding-inline: 40px;
 }
 
+/* The way back above a page of this frame lines up with it, on its surface. */
+.main:has(> .todaypage) {
+  background: var(--surface);
+}
+
+.main:has(> .todaypage) > .crumbrow {
+  max-width: 1360px;
+  padding: 16px 40px 0;
+}
+
+.main:has(> .todaypage) .crumb {
+  margin-left: -6px;
+  font-size: 15px;
+}
+
 .todaypage h1,
 .todaypage h2,
 .todaypage .score b,
@@ -562,6 +577,10 @@
 
 @media (max-width: 759px) {
   .todaypage .wrap {
+    padding-inline: 16px;
+  }
+
+  .main:has(> .todaypage) > .crumbrow {
     padding-inline: 16px;
   }
 

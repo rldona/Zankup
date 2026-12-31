@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { More } from '../home/Columns';
 import { t } from '../i18n';
+import { gearLeft, gearModel } from './gear';
 import { useWhole } from './whole';
 
 const SHOWN = 4;
@@ -31,7 +32,7 @@ export function GearInUse() {
             <li key={g.id} className={g.over_limit ? 'over' : undefined}>
               <p>
                 <span>
-                  <b>{g.name}</b> <span className="soft">{[g.brand, g.model].filter(Boolean).join(' ')}</span>
+                  <b>{g.name}</b> <span className="soft">{gearModel(g)}</span>
                 </span>
                 <b>{whole(g.distance_m)}</b>
               </p>
@@ -40,13 +41,7 @@ export function GearInUse() {
                   <i style={{ width: `${Math.min(100, (g.distance_m / g.limit_m) * 100)}%` }} />
                 </div>
               )}
-              <small>
-                {!g.limit_m
-                  ? t('you.gearNoLimit', { count: g.activities })
-                  : g.over_limit
-                    ? t('you.gearOver', { limit: whole(g.limit_m) })
-                    : t('you.gearLeft', { left: whole(Math.max(0, g.limit_m - g.distance_m)) })}
-              </small>
+              <small>{gearLeft(g, whole)}</small>
             </li>
           ))}
         </ul>
