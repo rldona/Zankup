@@ -42,9 +42,15 @@ export function decodePolyline(encoded: string, precision = 5): LatLon[] {
  * (longitude scaled by the cosine of the latitude). Returns the points as "x,y x,y …" for an SVG
  * polyline, or null when there is nothing to draw.
  */
-export function routeThumbnail(encoded: string | null | undefined, width = 88, height = 64, pad = 6) {
+export function routeThumbnail(
+  encoded: string | null | undefined,
+  width = 88,
+  height = 64,
+  pad = 6,
+  precision = 5,
+) {
   if (!encoded) return null;
-  const points = decodePolyline(encoded);
+  const points = decodePolyline(encoded, precision);
   if (points.length < 2) return null;
   const lats = points.map((p) => p[0]);
   const lons = points.map((p) => p[1]);

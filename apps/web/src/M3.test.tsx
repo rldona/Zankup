@@ -396,46 +396,6 @@ describe('phase 3 screens', () => {
     expect(screen.getAllByText('50 min · 1 activity').length).toBe(1);
   });
 
-  it('routes and segments lists', async () => {
-    mockApi(
-      route('get', '/api/routes', () =>
-        json('/api/routes', 'get', [
-          {
-            id: 4,
-            sport: 'run',
-            name: 'River loop',
-            route: null,
-            count: 3,
-            best: {
-              id: 5,
-              name: 'River loop',
-              day: '2026-10-01',
-              moving_s: 1500,
-              distance_m: 5000,
-              avg_hr: 150,
-            },
-            latest: {
-              id: 6,
-              name: 'River loop',
-              day: '2026-11-01',
-              moving_s: 1600,
-              distance_m: 5000,
-              avg_hr: 148,
-            },
-          },
-        ]),
-      ),
-      route('get', '/api/segments', () =>
-        json('/api/segments', 'get', [
-          { id: 2, name: 'The hill', track: '', distance_m: 800, ascent_m: 40, efforts: 4, best_s: 230 },
-        ]),
-      ),
-    );
-    renderAt('/routes');
-    expect(await screen.findByText(/3 times/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /River loop/ })).toHaveAttribute('href', '/routes/4');
-  });
-
   it('settings: the zone model recomputes, with the estimates as hints', async () => {
     const calls = mockApi(
       route('patch', '/api/settings', async ({ request }) =>

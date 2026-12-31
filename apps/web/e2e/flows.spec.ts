@@ -279,7 +279,7 @@ test('the rest of the screens: one way back each, and the heatmap filling the sc
   for (const [path, parent] of [
     ['/review/month/2026-11', 'nav.stats'],
     ['/settings/import', 'nav.settings'],
-    ['/routes', 'nav.stats'],
+    ['/routes', 'nav.feed'],
     ['/estimates', 'nav.you'],
     ['/gear', 'nav.you'],
   ] as const) {

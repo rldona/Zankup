@@ -48,6 +48,7 @@ const files = {
   years: () => import('./routes/Years'),
   sync: () => import('./routes/Sync'),
   training: () => import('./routes/Training'),
+  repeats: () => import('./routes/Repeats'),
 };
 
 /** A screen from one of those files, by the name it is exported with. */
@@ -96,10 +97,10 @@ const screens: RouteObject[] = [
   { path: 'health', ...screen(files.health, 'Health') },
   { path: 'health/weight', ...screen(files.weight, 'WeightPage') },
   { path: 'coach', ...screen(files.coach, 'Coach') },
-  { path: 'routes', ...screen(files.training, 'RoutesList') },
-  { path: 'routes/:id', ...screen(files.training, 'RouteView') },
-  { path: 'segments', ...screen(files.training, 'SegmentsList') },
-  { path: 'segments/:id', ...screen(files.training, 'SegmentView') },
+  { path: 'routes', ...screen(files.repeats, 'Routes') },
+  { path: 'routes/:id', ...screen(files.repeats, 'Routes') },
+  { path: 'segments', ...screen(files.repeats, 'Segments') },
+  { path: 'segments/:id', ...screen(files.repeats, 'Segments') },
   { path: 'sync', ...screen(files.sync, 'Sync') },
   { path: 'settings', ...screen(files.settings, 'Settings') },
   { path: 'settings/:section', ...screen(files.settings, 'Settings') },

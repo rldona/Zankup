@@ -626,8 +626,8 @@ describe('app skeleton', () => {
     const cases: [string, string, string, string][] = [
       ['/review/month/2026-11', 'Stats', '/stats', 'always'],
       ['/stats/heatmap', 'Stats', '/stats', 'always'],
-      ['/routes', 'Stats', '/stats', 'always'],
-      ['/routes/3', 'Your routes', '/routes', 'always'],
+      ['/routes', 'Feed', '/activities', 'always'],
+      ['/segments', 'Feed', '/activities', 'always'],
       ['/estimates', 'You', '/profile', 'always'],
       ['/settings/import', 'Settings', '/settings', 'always'],
       ['/settings/account', 'Settings', '/settings', 'compact'],
