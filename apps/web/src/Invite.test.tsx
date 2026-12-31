@@ -41,11 +41,11 @@ describe('opening an account with an invitation (OS-804)', () => {
 
     // A wrong code from the e-mail is told apart from the app's.
     await userEvent.type(await emailCode(), '000000');
-    await userEvent.type(screen.getByLabelText('Digit 1'), '123456');
+    await userEvent.type(screen.getByLabelText('Code from the app'), '123456');
     expect(await screen.findByText('The code from the e-mail is not right.')).toBeInTheDocument();
     await userEvent.clear(await emailCode());
     await userEvent.type(await emailCode(), '123456');
-    await userEvent.type(screen.getByLabelText('Digit 1'), '123456');
+    await userEvent.type(screen.getByLabelText('Code from the app'), '123456');
 
     expect(await screen.findByRole('heading', { name: 'Recovery codes' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox'));
@@ -54,7 +54,7 @@ describe('opening an account with an invitation (OS-804)', () => {
     expect(sessionStorage).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
-    expect(await screen.findByRole('heading', { name: 'Welcome to Zankup' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tell us who trains' })).toBeInTheDocument();
   });
 
   it('with a passkey, made only once when a code is mistyped', async () => {

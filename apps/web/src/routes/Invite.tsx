@@ -6,9 +6,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api';
 import { locale, t } from '../i18n';
 import { CodeForm, ErrorBox } from '../signin/CodeForm';
+import { Frame } from '../signin/Frame';
 import { deviceName } from '../signin/device';
 import { attestationJson, creationOptions, passkeysSupported } from '../signin/webauthn';
-import { NewPassword, Recovery, SignUpFrame, TotpKey } from './Setup';
+import { NewPassword, Recovery, TotpKey } from './Setup';
 
 type Started = { email: string; emailCode: boolean };
 type Step =
@@ -144,12 +145,12 @@ export function Invite() {
   }
 
   return (
-    <SignUpFrame>
+    <Frame>
       {card}
       <Link className="policy" to="/privacy">
         {t('signIn.privacy')}
       </Link>
-    </SignUpFrame>
+    </Frame>
   );
 }
 
@@ -365,7 +366,7 @@ function TotpStep({ step, onBack, ...rest }: LastStep<'totp'>) {
       )}
       <div className="sub">{t('setup.totpSub')}</div>
       <TotpKey secret={step.secret} qrSvg={step.qrSvg} />
-      <CodeForm submitLabel={t('setup.totpVerify')} onCode={verify} />
+      <CodeForm label={t('access.appCode')} submitLabel={t('setup.totpVerify')} onCode={verify} />
       <Back onBack={onBack} />
     </>
   );

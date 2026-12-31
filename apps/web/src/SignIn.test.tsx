@@ -87,22 +87,22 @@ describe('sign-in', () => {
       }),
     );
 
-    expect(await screen.findByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument();
-    const first = screen.getByLabelText('Digit 1');
+    expect(await screen.findByRole('heading', { name: 'One more code' })).toBeInTheDocument();
+    const first = screen.getByLabelText('6-digit code');
     expect(first).toHaveFocus();
     expect(first).toHaveAttribute('autocomplete', 'one-time-code');
-    await userEvent.keyboard('123456'); // focus advances box by box and the full code submits itself
+    await userEvent.keyboard('123456'); // the full code submits itself
     await waitFor(() => expect(router.state.location.pathname).toBe('/activities/7'));
     expect(bodies['/api/auth/login/totp']).toEqual([{ challenge: 'a.b.c', code: '123456' }]);
   });
 
-  it('spreads a code autofilled into the first box', async () => {
+  it('submits a code autofilled whole', async () => {
     challenge();
     server.use(route('post', '/api/auth/login/totp', wrong));
     const bodies = record();
     renderSignIn();
     await enterPassword();
-    fireEvent.change(await screen.findByLabelText('Digit 1'), { target: { value: '147132' } });
+    fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: '147132' } });
     await waitFor(() =>
       expect(bodies['/api/auth/login/totp']).toEqual([{ challenge: 'a.b.c', code: '147132' }]),
     );
@@ -114,13 +114,34 @@ describe('sign-in', () => {
     const bodies = record();
     renderSignIn();
     await enterPassword();
-    const first = await screen.findByLabelText('Digit 1');
-    fireEvent.paste(first, { clipboardData: { getData: () => '654 321' } });
+    const first = await screen.findByLabelText('6-digit code');
+    await userEvent.click(first);
+    await userEvent.paste('654 321');
     await waitFor(() =>
       expect(bodies['/api/auth/login/totp']).toEqual([{ challenge: 'a.b.c', code: '654321' }]),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect e-mail, password or code.');
-    expect(screen.getByLabelText('Digit 1')).toHaveValue(''); // cleared for another try
+    expect(screen.getByLabelText('6-digit code')).toHaveValue(''); // cleared for another try
+  });
+
+  it('takes a recovery code from whoever has no phone at hand', async () => {
+    challenge();
+    server.use(route('post', '/api/auth/login/totp', wrong));
+    const bodies = record();
+    renderSignIn();
+    await enterPassword();
+    await userEvent.click(await screen.findByRole('button', { name: /use a recovery code/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter one of your recovery codes.');
+    expect(bodies['/api/auth/login/totp']).toBeUndefined();
+    await userEvent.type(screen.getByLabelText('Recovery code'), 'abcde-fghij');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() =>
+      expect(bodies['/api/auth/login/totp']).toEqual([{ challenge: 'a.b.c', code: 'abcde-fghij' }]),
+    );
+    expect(await screen.findByText('Incorrect e-mail, password or code.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use the code from the app' }));
+    expect(screen.getByLabelText('6-digit code')).toBeInTheDocument();
   });
 
   it('never says which field was wrong, and explains rate limits', async () => {
@@ -199,7 +220,7 @@ describe('sign-in', () => {
     });
   });
 
-  it("offers Google and the passkey first, then 'or' and the e-mail, as the app (OS-918)", async () => {
+  it("offers the passkey and Google first, then 'or' and the e-mail", async () => {
     db.signedIn = false;
     server.use(
       route('get', '/api/auth/google/providers', () =>
@@ -210,10 +231,10 @@ describe('sign-in', () => {
     renderSignIn();
     const google = await screen.findByRole('link', { name: 'Continue with Google' });
     const passkey = screen.getByRole('button', { name: 'Sign in with a passkey' });
-    const or = screen.getByText('or');
+    const or = screen.getByText('or with your e-mail');
     const email = screen.getByLabelText('E-mail');
     const submit = screen.getByRole('button', { name: 'Sign in' });
-    const order = [google, passkey, or, email, submit];
+    const order = [passkey, google, or, email, submit];
     for (let n = 1; n < order.length; n++)
       expect(order[n - 1]?.compareDocumentPosition(order[n] as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(submit).not.toHaveClass('primary'); // the quieter one

@@ -139,7 +139,7 @@ describe('app skeleton', () => {
     db.signedIn = false;
     const router = renderAt('/activities/7');
     expect(await screen.findByRole('heading', { name: 'Welcome back!' })).toBeInTheDocument();
-    expect(screen.getByText('Your sports and health data together.')).toBeInTheDocument();
+    expect(screen.getByText('Your sports and health data, in your own Zankup')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/sign-in');
     expect(router.state.location.search).toBe('?next=%2Factivities%2F7');
   });

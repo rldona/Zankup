@@ -1,62 +1,35 @@
-import { keysQuery, queryKeys, type ServiceKey } from '@zankup/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ServiceKey } from '@zankup/core';
 import { useState, type FormEvent } from 'react';
 
-import { api } from '../api';
 import { DatePicker } from '../DatePicker';
 import { locale, t } from '../i18n';
+import { useServiceKey } from './useServiceKey';
 
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * A service key in Settings (Garmin's Personal API key, Anthropic's): whether it is set and where
- * from, a hidden field for a new one and, for Garmin, the day it expires. The server tries the key
- * before saving it and never sends it back: only its last characters show. Each
- * person has their own (OS-803).
+ * from, a hidden field for a new one and, for Garmin, the day it expires. Only the last characters of
+ * the one saved show.
  */
 export function ServiceKeyForm({ name }: { name: ServiceKey['name'] }) {
-  const queryClient = useQueryClient();
-  const keys = useQuery(keysQuery(api));
-  const key = keys.data?.find((k) => k.name === name);
+  const { key, save, remove } = useServiceKey(name);
   const [value, setValue] = useState('');
   const [expires, setExpires] = useState('');
-  const refresh = (data: ServiceKey) => {
-    queryClient.setQueryData(keysQuery(api).queryKey, (list: ServiceKey[] | undefined) =>
-      (list ?? []).map((k) => (k.name === data.name ? data : k)),
-    );
-    void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
-    void queryClient.invalidateQueries({ queryKey: ['ai'] });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.welcome });
-  };
-  const save = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await api.PUT('/api/keys/{name}', {
-        params: { path: { name } },
-        body: { value: value.trim(), expires_on: expires || null },
-      });
-      if (!data)
-        throw new Error(String((error as { detail?: unknown } | undefined)?.detail ?? t('common.error')));
-      return data;
-    },
-    onSuccess: (data) => {
-      setValue('');
-      setExpires('');
-      refresh(data);
-    },
-  });
-  const remove = useMutation({
-    mutationFn: async () => {
-      const { data } = await api.DELETE('/api/keys/{name}', { params: { path: { name } } });
-      if (!data) throw new Error(t('common.error'));
-      return data;
-    },
-    onSuccess: refresh,
-  });
   if (!key) return null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (value.trim().length >= 8) save.mutate();
+    if (value.trim().length < 8) return;
+    save.mutate(
+      { value, expires },
+      {
+        onSuccess: () => {
+          setValue('');
+          setExpires('');
+        },
+      },
+    );
   };
   return (
     <form className="service-key" onSubmit={submit}>

@@ -5,17 +5,16 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { t } from '../i18n';
-import { Mark } from '../Mark';
-import { Wordmark } from '../Wordmark';
+import { MaterialIcon } from '../MaterialIcon';
 import { safeNext } from '../next';
 import { deviceName } from '../signin/device';
 import { CodeForm, ErrorBox } from '../signin/CodeForm';
-import { Waves } from '../signin/Waves';
+import { Frame } from '../signin/Frame';
 import { assertionJson, passkeysSupported, requestOptions } from '../signin/webauthn';
 
 type Step = { kind: 'password'; notice?: string } | { kind: 'code'; challenge: string };
 
-/** Sign-in (OS-203): brand panel with waves, then password → 6-digit code, or a passkey. */
+/** Sign-in (OS-203): a passkey or Google, or the password and then the 6-digit code. */
 export function SignIn() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -38,38 +37,26 @@ export function SignIn() {
   };
 
   return (
-    <div className="login">
-      <section className="lart">
-        <Waves />
-        <Wordmark height="1.5rem" />
-        <div>
-          <h2>{t('app.claim')}</h2>
-          <p>{t('signIn.panel')}</p>
-        </div>
-      </section>
-      <section className="lform">
-        <div className="lcard">
-          {params.has('deleted') && <p role="status">{t('account.deleted')}</p>}
-          {step.kind === 'password' ? (
-            <PasswordStep
-              notice={step.notice}
-              onChallenge={(challenge) => setStep({ kind: 'code', challenge })}
-              onSignedIn={signedIn}
-            />
-          ) : (
-            <CodeStep
-              challenge={step.challenge}
-              onBack={() => setStep({ kind: 'password' })}
-              onExpired={() => setStep({ kind: 'password', notice: t('signIn.error.expired') })}
-              onSignedIn={signedIn}
-            />
-          )}
-          <Link className="policy" to="/privacy">
-            {t('signIn.privacy')}
-          </Link>
-        </div>
-      </section>
-    </div>
+    <Frame>
+      {params.has('deleted') && <p role="status">{t('account.deleted')}</p>}
+      {step.kind === 'password' ? (
+        <PasswordStep
+          notice={step.notice}
+          onChallenge={(challenge) => setStep({ kind: 'code', challenge })}
+          onSignedIn={signedIn}
+        />
+      ) : (
+        <CodeStep
+          challenge={step.challenge}
+          onBack={() => setStep({ kind: 'password' })}
+          onExpired={() => setStep({ kind: 'password', notice: t('signIn.error.expired') })}
+          onSignedIn={signedIn}
+        />
+      )}
+      <Link className="policy" to="/privacy">
+        {t('signIn.privacy')}
+      </Link>
+    </Frame>
   );
 }
 
@@ -119,17 +106,16 @@ function PasswordStep({
 
   return (
     <>
-      <Mark />
-      <h1 className="greeting">{t('signIn.welcome')}</h1>
+      <h1>{t('signIn.welcome')}</h1>
       <ErrorBox message={error} />
-      {/* As on the app (OS-918): Google and the passkey first, then "or" and the e-mail and password,
-          whose button is the quieter one. The "or" goes when neither quick way is offered. */}
-      <div className="quick">
-        <DevLoginButton onSignedIn={onSignedIn} onError={setError} />
-        <GoogleButton />
+      {/* The passkey first, the quickest and the main button; Google next. The "or" goes when neither is
+          offered, and then the e-mail's button is the main one. */}
+      <div className="quick main">
         <PasskeyButton remember={remember} onSignedIn={onSignedIn} onError={setError} />
+        <GoogleButton />
+        <DevLoginButton onSignedIn={onSignedIn} onError={setError} />
       </div>
-      <div className="or">{t('signIn.or')}</div>
+      <div className="or">{t('access.or')}</div>
       <form onSubmit={(e) => void submit(e)} noValidate>
         <label className="fld">
           {t('signIn.email')}
@@ -157,10 +143,7 @@ function PasswordStep({
               aria-pressed={show}
               onClick={() => setShow((v) => !v)}
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
+              <MaterialIcon name={show ? 'visibility_off' : 'visibility'} />
             </button>
           </span>
         </label>
@@ -216,15 +199,10 @@ function PasskeyButton({
   };
 
   return (
-    <>
-      <button type="button" className="block" onClick={() => void start()} disabled={waiting}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="8" cy="8" r="4" />
-          <path d="M2 21c1-4 3.5-6 6-6 1.5 0 3 .6 4 1.6M15 11a3 3 0 1 1 3 3v6l-1.5 1.5L15 20v-1l1-1-1-1v-3.2" />
-        </svg>
-        {waiting ? t('signIn.passkeyWaiting') : t('signIn.passkey')}
-      </button>
-    </>
+    <button type="button" className="block" onClick={() => void start()} disabled={waiting}>
+      <MaterialIcon name="passkey" />
+      {waiting ? t('signIn.passkeyWaiting') : t('signIn.passkey')}
+    </button>
   );
 }
 
@@ -268,10 +246,7 @@ function GoogleButton() {
   if (!providers.data?.google) return null;
   const next = safeNext(params.get('next'));
   return (
-    <a
-      className="button block google"
-      href={`/api/auth/google/start?mode=login&next=${encodeURIComponent(next)}`}
-    >
+    <a className="button block" href={`/api/auth/google/start?mode=login&next=${encodeURIComponent(next)}`}>
       <svg viewBox={`0 0 ${GOOGLE_G.size} ${GOOGLE_G.size}`} width="18" height="18" aria-hidden="true">
         <path d={GOOGLE_G.d} fill="currentColor" />
       </svg>
@@ -291,6 +266,7 @@ function CodeStep({
   onExpired: () => void;
   onSignedIn: (user: Me) => void;
 }) {
+  const [recovery, setRecovery] = useState(false);
   const verify = async (code: string): Promise<string | null> => {
     try {
       const { data, response } = await api.POST('/api/auth/login/totp', { body: { challenge, code } });
@@ -310,14 +286,58 @@ function CodeStep({
 
   return (
     <>
-      <h1>{t('signIn.codeTitle')}</h1>
-      <div className="sub">{t('signIn.codeSub')}</div>
-      <CodeForm submitLabel={t('signIn.verify')} onCode={verify} />
-      <div className="lrow">
+      <h1>{t('access.codeTitle')}</h1>
+      <p className="sub">{t(recovery ? 'access.recoverySub' : 'access.codeSub')}</p>
+      {recovery ? (
+        <RecoveryForm onCode={verify} />
+      ) : (
+        <CodeForm submitLabel={t('signIn.submit')} onCode={verify} />
+      )}
+      <div className="lways">
+        <button type="button" className="link" onClick={() => setRecovery(!recovery)}>
+          {t(recovery ? 'access.useApp' : 'access.useRecovery')}
+        </button>
         <button type="button" className="link" onClick={onBack}>
-          {t('signIn.back')}
+          {t('access.back')}
         </button>
       </div>
+    </>
+  );
+}
+
+/** Without the phone: one of the recovery codes kept when the account was made. */
+function RecoveryForm({ onCode }: { onCode: (code: string) => Promise<string | null> }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!code.trim()) return setError(t('access.noRecovery'));
+    setError('');
+    setBusy(true);
+    const problem = await onCode(code.trim());
+    setBusy(false);
+    if (problem) setError(problem);
+  };
+  return (
+    <>
+      <ErrorBox message={error} />
+      <form onSubmit={(e) => void submit(e)} noValidate>
+        <label className="fld">
+          {t('access.recoveryCode')}
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
+          />
+        </label>
+        <button className="primary block" type="submit" disabled={busy}>
+          {busy ? <span className="spin" aria-label={t('common.loading')} /> : t('signIn.submit')}
+        </button>
+      </form>
     </>
   );
 }

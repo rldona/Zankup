@@ -1,0 +1,413 @@
+/* The screens before the app: the brand's panel on the deep band, the form beside it; on a phone, one
+   above the other. The Welcome shares the fields, the messages and the stride. */
+.login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  background: var(--surface);
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+.lart {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 48px 64px 56px;
+  background: var(--field);
+  color: var(--field-fg);
+}
+
+.lart .stride {
+  max-width: 700px;
+}
+
+.lart p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 3.6vw, 46px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.stride {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: color-mix(in srgb, var(--field-fg) 16%, transparent);
+  stroke-width: 44;
+}
+
+.stride .done {
+  stroke: var(--field-accent);
+}
+
+.lform {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 48px 40px;
+}
+
+.lcard {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.lcard h1,
+.lcard p,
+.lcard ul,
+.lcard ol {
+  margin: 0;
+}
+
+.lcard h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.lcard .sub {
+  margin-top: -14px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.lcard [role='status'] .sub {
+  margin-top: 10px;
+}
+
+.lcard form {
+  display: grid;
+  gap: 20px;
+}
+
+.lcard .policy {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.lcard button.link,
+.lback {
+  justify-self: start;
+  padding-block: 6px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: start;
+}
+
+.lways {
+  display: grid;
+  gap: 4px;
+}
+
+.fld {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fld input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--muted);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+}
+
+.fld input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.fld input[aria-invalid] {
+  border-color: var(--run);
+  box-shadow: inset 0 0 0 1px var(--run);
+}
+
+.fld .sixdigits {
+  height: 68px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  letter-spacing: 0.28em;
+  text-align: center;
+}
+
+.fld .sixdigits::placeholder {
+  color: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.help {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pw {
+  position: relative;
+}
+
+.pw input {
+  padding-right: 56px;
+}
+
+.pw button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.lrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 16px;
+}
+
+.lrow label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.lrow input[type='checkbox'] {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.lrow input[type='checkbox']::before {
+  width: 14px;
+  height: 14px;
+}
+
+.lrow > a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.lcard :is(button, a.button).block {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lcard a.button.block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.lcard :where(button, a.button).block:where(:not(.primary)) {
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: var(--fg);
+}
+
+.quick {
+  display: grid;
+  gap: 12px;
+}
+
+.quick:empty,
+.quick:empty + .or {
+  display: none;
+}
+
+/* Signing in, the main button is the first quick way; with none, the e-mail's. */
+.lcard .quick.main > .block:first-child,
+.lcard .quick.main:empty ~ form > .block {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--muted);
+}
+
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Always there, so what goes wrong is announced; seen only with something to say. */
+.lerr {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--run) 12%, transparent);
+  color: var(--fg);
+}
+
+.lerr:not(.show) {
+  position: absolute;
+  padding: 0;
+}
+
+.lerr svg.i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--run);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.meter i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.meter.s1 i:nth-child(-n + 1),
+.meter.s2 i:nth-child(-n + 2) {
+  background: var(--run);
+}
+
+.meter.s3 i:nth-child(-n + 3),
+.meter.s4 i {
+  background: var(--accent);
+}
+
+.qr {
+  box-sizing: border-box;
+  width: 200px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff; /* a QR code needs white around it in every theme */
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.key summary {
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.key code {
+  display: block;
+  margin-top: 8px;
+  font-size: 17px;
+  letter-spacing: 1px;
+  word-break: break-all;
+}
+
+.lcard .codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 32px;
+  padding: 20px 20px 20px 44px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  font-size: 16px;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.next {
+  padding-left: 20px;
+}
+
+@media (max-width: 1023px) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .lart {
+    gap: 28px;
+    padding: 32px 40px;
+  }
+
+  .lart .stride {
+    max-width: 420px;
+  }
+
+  .lart p {
+    font-size: 34px;
+  }
+
+  .lform {
+    align-items: start;
+  }
+}
+
+@media (max-width: 720px) {
+  .lart {
+    gap: 22px;
+    padding: 22px 16px 20px;
+  }
+
+  .lart p {
+    font-size: 27px;
+  }
+
+  .lform {
+    padding: 32px 16px 40px;
+  }
+
+  .lcard {
+    max-width: none;
+  }
+}

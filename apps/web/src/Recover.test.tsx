@@ -38,7 +38,7 @@ describe('password recovery and Google', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/forgot'));
     await userEvent.type(await screen.findByLabelText('E-mail'), 'me@example.com');
     await userEvent.click(screen.getByRole('button', { name: 'Send link' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('If that e-mail has an account');
+    expect(await screen.findByRole('status')).toHaveTextContent('If me@example.com has an account');
     expect(bodies['/api/auth/password/forgot']).toEqual({ email: 'me@example.com' });
   });
 

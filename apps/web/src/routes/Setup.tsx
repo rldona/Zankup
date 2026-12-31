@@ -5,10 +5,9 @@ import { Link, useNavigate } from 'react-router';
 
 import { api } from '../api';
 import { t } from '../i18n';
-import { Wordmark } from '../Wordmark';
 import { CodeForm, ErrorBox } from '../signin/CodeForm';
 import { deviceName } from '../signin/device';
-import { Waves } from '../signin/Waves';
+import { Frame } from '../signin/Frame';
 
 type Totp = { setup_token: string; secret: string; uri: string; qr_svg: string };
 type Step =
@@ -59,26 +58,7 @@ export function Setup() {
     card = <AccountStep onTotp={(totp) => setStep({ kind: 'totp', totp })} />;
   }
 
-  return <SignUpFrame>{card}</SignUpFrame>;
-}
-
-/** The brand panel and the card, as on the sign-in screen. */
-export function SignUpFrame({ children }: { children: ReactNode }) {
-  return (
-    <div className="login">
-      <section className="lart">
-        <Waves />
-        <Wordmark height="1.5rem" />
-        <div>
-          <h2>{t('app.claim')}</h2>
-          <p>{t('signIn.panel')}</p>
-        </div>
-      </section>
-      <section className="lform">
-        <div className="lcard">{children}</div>
-      </section>
-    </div>
-  );
+  return <Frame>{card}</Frame>;
 }
 
 const STRENGTH = {
@@ -247,7 +227,7 @@ function TotpStep({
       <h1>{t('setup.totpTitle')}</h1>
       <div className="sub">{t('setup.totpSub')}</div>
       <TotpKey secret={totp.secret} qrSvg={totp.qr_svg} />
-      <CodeForm submitLabel={t('setup.totpVerify')} onCode={verify} />
+      <CodeForm label={t('access.appCode')} submitLabel={t('setup.totpVerify')} onCode={verify} />
     </>
   );
 }

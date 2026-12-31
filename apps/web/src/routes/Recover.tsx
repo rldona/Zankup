@@ -1,31 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { t } from '../i18n';
-import { Wordmark } from '../Wordmark';
 import { ErrorBox } from '../signin/CodeForm';
 import { passwordStrength } from '@zankup/core';
-import { Waves } from '../signin/Waves';
-
-/** The sign-in screen's frame: brand panel with waves, and the card. */
-function Frame({ children }: { children: ReactNode }) {
-  return (
-    <div className="login">
-      <section className="lart">
-        <Waves />
-        <Wordmark height="1.5rem" />
-        <div>
-          <h2>{t('app.claim')}</h2>
-          <p>{t('signIn.panel')}</p>
-        </div>
-      </section>
-      <section className="lform">
-        <div className="lcard">{children}</div>
-      </section>
-    </div>
-  );
-}
+import { Frame } from '../signin/Frame';
 
 const detailOf = (error: unknown) => {
   const detail = (error as { detail?: unknown } | undefined)?.detail;
@@ -56,35 +36,44 @@ export function ForgotPassword() {
     }
   };
 
+  if (sent)
+    return (
+      <Frame>
+        <div role="status">
+          <h1>{t('access.sentTitle')}</h1>
+          <p className="sub">{t('access.sentSub', { email })}</p>
+        </div>
+        <Link className="button primary block" to="/sign-in">
+          {t('recover.back')}
+        </Link>
+        <button type="button" className="link" onClick={() => setSent(false)}>
+          {t('access.otherEmail')}
+        </button>
+      </Frame>
+    );
   return (
     <Frame>
       <h1>{t('recover.title')}</h1>
-      {sent ? (
-        <p className="sub" role="status">
-          {t('recover.sent')}
-        </p>
-      ) : (
-        <>
-          <div className="sub">{t('recover.sub')}</div>
-          <ErrorBox message={error} />
-          <form onSubmit={(e) => void submit(e)} noValidate>
-            <label className="fld">
-              {t('signIn.email')}
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value.trim())}
-                autoComplete="username"
-                autoFocus
-              />
-            </label>
-            <button className="primary block" type="submit" disabled={busy}>
-              {t('recover.send')}
-            </button>
-          </form>
-        </>
-      )}
-      <Link to="/sign-in">{t('recover.back')}</Link>
+      <p className="sub">{t('access.forgotSub')}</p>
+      <ErrorBox message={error} />
+      <form onSubmit={(e) => void submit(e)} noValidate>
+        <label className="fld">
+          {t('signIn.email')}
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value.trim())}
+            autoComplete="username"
+            autoFocus
+          />
+        </label>
+        <button className="primary block" type="submit" disabled={busy}>
+          {t('recover.send')}
+        </button>
+      </form>
+      <Link className="lback" to="/sign-in">
+        {t('recover.back')}
+      </Link>
     </Frame>
   );
 }
@@ -167,7 +156,9 @@ export function ResetPassword() {
           </form>
         </>
       )}
-      <Link to="/sign-in">{t('recover.back')}</Link>
+      <Link className="lback" to="/sign-in">
+        {t('recover.back')}
+      </Link>
     </Frame>
   );
 }
