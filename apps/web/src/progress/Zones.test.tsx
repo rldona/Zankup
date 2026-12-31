@@ -105,13 +105,15 @@ describe('Progress: training zones, skills and best times (OS-1004)', () => {
   });
   afterEach(() => server.events.removeAllListeners());
 
-  it('shows the three cards with their figures', async () => {
+  it('shows how hard the month was, the skills and the best times', async () => {
     mockApi();
     open('/progress');
-    const zones = await screen.findByRole('link', { name: /Training zones/ });
-    expect(await within(zones).findByText('48 % in Z2')).toBeInTheDocument();
+    expect(
+      await screen.findByText('More easy time than the month before: 60 % in Z1 and Z2, up from 47 %.'),
+    ).toBeInTheDocument();
     // Z2's share went from 32 % to 48 %.
-    expect(within(zones).getByText('16 %')).toBeInTheDocument();
+    const z2 = screen.getByText('Z2').closest('li');
+    expect(z2).toHaveTextContent('Z248 %before 32 %');
     const skills = await screen.findByRole('link', { name: /Skills/ });
     expect(await within(skills).findByText('Sprint · 15 s')).toBeInTheDocument();
     expect(within(skills).getByText('880 W')).toBeInTheDocument();
@@ -121,10 +123,10 @@ describe('Progress: training zones, skills and best times (OS-1004)', () => {
     expect(within(bests).getByText('This year')).toBeInTheDocument();
   });
 
-  it('opens the zones from their card, a run on pace', async () => {
+  it('opens the zones, a run on pace', async () => {
     const calls = mockApi();
     const router = open('/progress');
-    await userEvent.click(await screen.findByRole('link', { name: /Training zones/ }));
+    await userEvent.click(await screen.findByRole('link', { name: 'See your zones' }));
     expect(router.state.location.pathname).toBe('/progress/zones');
     expect(await screen.findByRole('heading', { name: '48 % in Zone 2' })).toBeInTheDocument();
     expect(screen.getByText('2h 0min')).toBeInTheDocument();

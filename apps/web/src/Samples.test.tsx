@@ -112,7 +112,7 @@ describe('sample data until there is some (OS-809)', () => {
 
   it('shows none with everything on', async () => {
     open('/progress', { activities: true, health: true, goal: true });
-    expect(await screen.findByRole('heading', { name: 'Progress' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'More about your training' })).toBeInTheDocument();
     expect(screen.queryByText('Example')).not.toBeInTheDocument();
   });
 

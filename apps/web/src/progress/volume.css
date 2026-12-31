@@ -53,49 +53,6 @@
   outline-offset: 2px;
 }
 
-/* --- the Volume card ------------------------------------------------------------------------------ */
-
-.vcard {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.vcard .vchips.chips {
-  margin: 0;
-}
-
-.vcard .ph {
-  margin: 0;
-}
-
-.vcard .ph h2 {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.vsub {
-  margin: 4px 0 0;
-  font-size: 13px;
-}
-
-.vmore {
-  display: block;
-  text-align: center;
-  padding: 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.vmore:hover {
-  background: var(--surface-2);
-}
-
 /* --- the Volume page ------------------------------------------------------------------------------ */
 
 .vlayout {

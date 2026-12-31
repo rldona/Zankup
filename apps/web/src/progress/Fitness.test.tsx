@@ -1,6 +1,6 @@
 import { addDays, isoDay, rangePeriod, weekAt } from '@zankup/core';
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -113,23 +113,70 @@ describe('Fitness, Relative effort and race predictions (OS-1003)', () => {
     localStorage.clear();
   });
 
-  it('shows the three cards on Progress with their figures', async () => {
+  it('says how the fitness stands, reads any day of the range and remembers the range', async () => {
     mockApi();
     renderAt('/progress');
-    const fitness = await screen.findByRole('link', { name: 'Fitness, Score 52' });
-    expect(within(fitness).getByText('Last month')).toBeInTheDocument();
-    expect(within(fitness).getByText('12')).toBeInTheDocument(); // ▲ 12 points in the month
+    // From 40 ninety days ago to 76.
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Your fitness is at 76: 36 points more than three months ago',
+    });
+    const day = screen.getByRole('slider', { name: 'Day' });
+    expect(day).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/Fitness 76, Fatigue 50, Freshness −5$/),
+    );
+    expect(screen.getByText('Today', { selector: 'p' })).toBeInTheDocument();
+    fireEvent.change(day, { target: { value: '0' } });
+    expect(screen.getByText('Fitness', { selector: 'dt' }).nextElementSibling).toHaveTextContent('40');
+    // Reading a day changes the figures, not the sentence.
+    expect(title).toHaveTextContent('76');
+
+    await userEvent.click(screen.getByRole('button', { name: '1 month' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Your fitness is at 52: 12 points more than a month ago' }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem('zankup-fitness-range')).toBe('1m');
+  });
+
+  it('claims nothing about before for an account that has just started', async () => {
+    mockApi();
+    server.use(
+      route('get', '/api/stats/fitness', () =>
+        json('/api/stats/fitness', 'get', fitnessDays(addDays(today, -3))),
+      ),
+      route('get', '/api/stats/volume', () => json('/api/stats/volume', 'get', [])),
+    );
+    renderAt('/progress');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your fitness is at 41' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('No training in the last 12 weeks.')).toBeInTheDocument();
+  });
+
+  it('shows the races against three months ago, and the week’s effort', async () => {
+    mockApi();
+    renderAt('/progress');
+    const races = (await screen.findByRole('heading', { name: 'What could you run today?' })).closest(
+      'article',
+    );
+    // Its predictions start 60 days ago: nothing to compare with yet.
+    expect(await within(races as HTMLElement).findByText('25:00')).toBeInTheDocument();
+    expect(within(races as HTMLElement).getByText('5:00 /km')).toBeInTheDocument();
+    expect(within(races as HTMLElement).getByRole('link', { name: 'See the predictions' })).toHaveAttribute(
+      'href',
+      '/progress/predictions',
+    );
     const effort = await screen.findByRole('link', { name: 'Relative Effort: 400' });
     expect(within(effort).getByText('Above')).toBeInTheDocument();
     expect(within(effort).getByText('Last week: 300')).toBeInTheDocument();
-    const predictions = await screen.findByRole('link', { name: 'Performance predictions: 5 km 25:00' });
-    expect(within(predictions).getByText('1min 0s')).toBeInTheDocument(); // 26:00 a month ago
   });
 
-  it('opens Fitness from its card, with the change and the day’s activity, and remembers the range', async () => {
+  it('opens Fitness, with the change and the day’s activity, and remembers the range', async () => {
     const calls = mockApi();
+    localStorage.setItem('zankup-fitness-range', '1m');
     const router = renderAt('/progress');
-    await userEvent.click(await screen.findByRole('link', { name: 'Fitness, Score 52' }));
+    await userEvent.click(await screen.findByRole('link', { name: "See each day's activities" }));
     expect(router.state.location.pathname).toBe('/progress/fitness');
     expect(await screen.findByRole('heading', { level: 1, name: 'Fitness' })).toBeInTheDocument();
     expect(await screen.findByText('in the last 30 days')).toBeInTheDocument();

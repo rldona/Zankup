@@ -333,8 +333,8 @@ test('a screen opens at its top, and going back returns to where it was left', a
     return m.scrollTop;
   });
   expect(target).toBeGreaterThan(0);
-  // A card lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
-  const card = page.locator('main a.tap[href="/progress/zones"]');
+  // A link lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
+  const card = page.locator('main a[href="/progress/zones"]');
   const open = () => card.evaluate((a: HTMLElement) => a.click());
   await open();
   await expect(page).toHaveURL(/\/progress\/zones$/);

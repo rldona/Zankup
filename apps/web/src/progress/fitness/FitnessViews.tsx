@@ -1,6 +1,5 @@
 /**
- * Fitness on Progress (as Strava's, as the app's): the card with today's score, its change over the
- * last month and the month's line; the page with the score over a month to two years (the range
+ * Fitness on Progress (as Strava's, as the app's): the page with the score over a month to two years (the range
  * remembered in this browser), how much it changed from the range's first day to the day picked
  * (today, or the one under the pointer) and that day's activities.
  */
@@ -34,7 +33,7 @@ import { EChart } from '../../charts/EChart';
 import { resample } from '../../charts/resample';
 import { t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
-import { CardSkeleton, ChartSkeleton, Pulse } from '../../Skeleton';
+import { ChartSkeleton, Pulse } from '../../Skeleton';
 import { SportIcon } from '../../SportIcon';
 import { useResolvedTheme } from '../../theme';
 import { InfoTip } from '../../ui';
@@ -49,60 +48,6 @@ import {
   useToday,
   type CalendarActivities,
 } from './data';
-import { CardLine, ChangePill, ProgressLink } from './parts';
-
-export function FitnessCard() {
-  const today = useToday();
-  const fitness = useQuery(fitnessQuery(api, rangePeriod('1m', new Date(`${today}T12:00:00`))));
-  const values = useMemo(
-    () => untilToday(fitness.data ?? [], new Date(`${today}T12:00:00`)).map((d) => d.ctl),
-    [fitness.data, today],
-  );
-  if (fitness.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
-  const now = values.at(-1);
-  const change = now != null ? fitnessChange(values[0] ?? now, now) : null;
-  return (
-    <ProgressLink
-      to="/progress/fitness"
-      icon="monitoring"
-      title={t('progress.fitness')}
-      when={t('progress.lastMonth')}
-      label={`${t('progress.fitness')}, ${t('progress.score')} ${now != null ? Math.round(now) : '–'}`}
-    >
-      {now == null || !change ? (
-        <p className="note">{t('progress.noFitness')}</p>
-      ) : (
-        <div className="fxbody">
-          <div className="fxfigure">
-            <span>{t('progress.score')}</span>
-            <span className="fxrow">
-              <b className="num fxbig">{Math.round(now)}</b>
-              {change.direction !== 'none' && (
-                <ChangePill up={change.direction === 'up'} good={change.direction === 'up'}>
-                  {Math.abs(change.points)}
-                </ChangePill>
-              )}
-            </span>
-          </div>
-          {values.length > 1 && (
-            <CardLine
-              values={values}
-              first={String(Math.round(values[0] ?? 0))}
-              area
-              level
-              label={`${t('progress.fitness')} ${Math.round(values[0] ?? 0)} → ${Math.round(now)}`}
-            />
-          )}
-        </div>
-      )}
-    </ProgressLink>
-  );
-}
 
 /** Room kept under the chart for the day's activities, so the chart fills the rest of the window. */
 const BELOW = 150;

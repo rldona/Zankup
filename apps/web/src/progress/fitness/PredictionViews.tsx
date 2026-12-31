@@ -1,6 +1,5 @@
 /**
- * Race predictions on Progress (as Strava's, as the app's): the card with the 5 km prediction and its
- * last month; the page with the four races today (their pace and how they changed in 30 days) or one
+ * Race predictions on Progress (as Strava's, as the app's): the page with the four races today (their pace and how they changed in 30 days) or one
  * race over one, three or six months, its line being each week's prediction. The range is chosen at the
  * bottom, always in view.
  */
@@ -27,11 +26,11 @@ import { resample } from '../../charts/resample';
 import { locale, t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
 import { usePrefs } from '../../prefs';
-import { CardSkeleton, ChartSkeleton, Pulse } from '../../Skeleton';
+import { ChartSkeleton, Pulse } from '../../Skeleton';
 import { useResolvedTheme } from '../../theme';
 import { InfoTip } from '../../ui';
 import { at, palette, shortDate, usePredictions, useToday } from './data';
-import { CardLine, ChangePill, ProgressLink, RaceBadge } from './parts';
+import { ChangePill, RaceBadge } from './parts';
 
 /** How much a prediction changed: ▼ faster (in green), ▲ slower. */
 function TimeChange({ seconds }: { seconds: number }) {
@@ -39,51 +38,6 @@ function TimeChange({ seconds }: { seconds: number }) {
     <ChangePill up={seconds >= 0} good={seconds < 0}>
       {changeText(seconds)}
     </ChangePill>
-  );
-}
-
-export function PredictionsCard() {
-  const today = useToday();
-  const { byKind, isPending } = usePredictions();
-  const history = byKind.get('race_5k');
-  const line = useMemo(() => series(history ?? [], addDays(today, -30), today), [history, today]);
-  const values = useMemo(() => line.map((p) => p.value), [line]);
-  if (isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
-  const now = valueOn(history ?? [], today);
-  const before = line[0]?.value;
-  return (
-    <ProgressLink
-      to="/progress/predictions"
-      icon="timer"
-      title={t('progress.predictions')}
-      when={t('progress.lastMonth')}
-      label={`${t('progress.predictions')}: ${t('progress.race.race_5k')} ${now != null ? raceTime(now) : '–'}`}
-    >
-      {now == null || before == null ? (
-        <p className="note">{t('progress.noPredictions')}</p>
-      ) : (
-        <div className="fxbody">
-          <div className="fxfigure">
-            <span>{t('progress.race.race_5k')}</span>
-            <span className="fxrow">
-              <b className="num fxbig">{raceTime(now)}</b>
-              <TimeChange seconds={now - before} />
-            </span>
-          </div>
-          <CardLine
-            values={values}
-            first={raceTime(values[0] ?? now)}
-            inverse
-            label={`${t('progress.race.race_5k')} ${raceTime(before)} → ${raceTime(now)}`}
-          />
-        </div>
-      )}
-    </ProgressLink>
   );
 }
 

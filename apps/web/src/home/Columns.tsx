@@ -199,12 +199,20 @@ export function LastNight({ days, today }: { days: HealthDay[]; today: string })
 
 // --- goals --------------------------------------------------------------------------------------------
 
-export function GoalsColumn({ today, format }: { today: string; format: Format }) {
+export function GoalsColumn({
+  today,
+  format,
+  title = t('today.goals'),
+}: {
+  today: string;
+  format: Format;
+  title?: string;
+}) {
   const goals = useQuery(goalsQuery(api));
   if (!goals.data) return null;
   return (
     <article className="col goalscol">
-      <h2>{t('today.goals')}</h2>
+      <h2>{title}</h2>
       {goals.data.length === 0 ? (
         <>
           <p className="soft">{t('today.noGoals')}</p>

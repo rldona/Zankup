@@ -146,7 +146,7 @@ const PARENTS: {
   show?: 'compact';
 }[] = [
   { match: /^\/(search|sync)$/, to: '/activities', label: 'nav.feed' },
-  { match: /^\/(progress\/.|goals$)/, to: '/progress', label: 'nav.progress' },
+  { match: /^\/(progress\/.|goals$)/, to: '/progress', label: 'nav.form' },
   { match: /^\/settings\/import$/, to: '/settings', label: 'nav.settings' },
   { match: /^\/settings\/./, to: '/settings', label: 'nav.settings', show: 'compact' },
   { match: /^\/(stats\/(?!calendar)|review\/|routes$|segments$)/, to: '/stats', label: 'nav.stats' },

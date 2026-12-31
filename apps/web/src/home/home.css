@@ -144,7 +144,7 @@
 .todaypage .todaybar {
   height: 10px;
   border-radius: 5px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
   overflow: hidden;
 }
 

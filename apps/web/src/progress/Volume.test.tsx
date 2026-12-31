@@ -1,6 +1,6 @@
 import { addDays } from '@zankup/core';
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,15 +100,18 @@ describe('Volume, Series and the Training log (OS-1002)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("shows this week's volume on the card and opens the detail page", async () => {
+  it('sums up the weeks against the usual one and opens the volume by sport', async () => {
     const router = renderAt('/progress');
-    const card = (await screen.findByText('4h 17min')).closest('article') as HTMLElement;
-    expect(within(card).getByRole('heading', { name: 'This week' })).toBeInTheDocument();
-    expect(within(card).getByText('28.97 km')).toBeInTheDocument();
-    expect(within(card).getByText('Last 12 weeks')).toBeInTheDocument();
+    // An hour each of the eleven weeks before this one.
+    expect(await screen.findByText('About 1 h a week. Last week, 1 h.')).toBeInTheDocument();
+    const bars = screen.getByRole('img', { name: /^Last 12 weeks: 1 h, .*, 4 h 17 min$/ });
+    // The week under the pointer says its own time.
+    fireEvent.pointerEnter(bars.children[11] as Element);
+    expect(screen.getByText('This week: 4 h 17 min')).toBeInTheDocument();
+    fireEvent.pointerLeave(bars);
 
-    await userEvent.click(within(card).getByRole('button', { name: /Run/ }));
-    await userEvent.click(within(card).getByRole('link', { name: 'See your progress in more detail' }));
+    expect(screen.getByRole('link', { name: 'See your volume' })).toHaveAttribute('href', '/progress/volume');
+    await userEvent.click(screen.getByRole('link', { name: 'Run' }));
     expect(router.state.location.pathname).toBe('/progress/volume');
     expect(router.state.location.search).toBe('?sport=run');
 
