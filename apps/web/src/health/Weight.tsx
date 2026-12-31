@@ -1,7 +1,6 @@
 /**
- * Weight over time (OS-1009, as the app's #294 and #297): the card on Health after today's figures
- * (the latest weighing, how it moved in 30 days and the last 90 days as a line; with none yet, it asks
- * for the first) and its page, /health/weight: the line over a month to all time with the day under
+ * Weight over time (OS-1009, as the app's #294 and #297): the figure on Health
+ * (the latest weighing and how it moved in 30 days; with none yet, it asks for the first) and its page, /health/weight: the line over a month to all time with the day under
  * the pointer read out, every weighing newest first with its step from the one before, and adding,
  * changing and deleting one in a dialog. The latest weighing is the profile's weight.
  */
@@ -32,7 +31,7 @@ import { pointToIndex, resample } from '../charts/resample';
 import { Modal } from '../detail/Tools';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
-import { CardSkeleton, ChartSkeleton, Pulse } from '../Skeleton';
+import { ChartSkeleton, Pulse } from '../Skeleton';
 import { useResolvedTheme } from '../theme';
 import { CardTitle } from '../ui';
 import { localToday } from '../week/today';
@@ -55,24 +54,22 @@ const back = (today: string, days: number) => {
   return localToday(d);
 };
 
-/** The weight's line. Bare on the card; on the page with its axes and the day under the pointer. */
+/** The weight's line, with its axes and the day under the pointer. */
 function WeightLine({
   days,
   values,
   weighed,
   height,
   summary,
-  bare = false,
   onPick,
 }: {
   days: string[];
   values: (number | null)[];
-  /** The days with a weighing of their own, marked with a dot on the page. */
-  weighed?: Set<string>;
+  /** The days with a weighing of their own, marked with a dot. */
+  weighed: Set<string>;
   height: number;
   summary: string;
-  bare?: boolean;
-  onPick?: (index: number | null) => void;
+  onPick: (index: number | null) => void;
 }) {
   const theme = useResolvedTheme();
   const option = useMemo(() => {
@@ -86,20 +83,17 @@ function WeightLine({
     const interval = (max - min) / Math.max(1, axis.ticks.length - 1);
     return {
       animationDurationUpdate: 500,
-      grid: bare ? { left: 4, right: 4, top: 6, bottom: 6 } : { left: 44, right: 16, top: 16, bottom: 28 },
+      grid: { left: 44, right: 16, top: 16, bottom: 28 },
       // Moved only by the pointer below, onto the days.
-      tooltip: bare
-        ? undefined
-        : {
-            trigger: 'axis',
-            triggerOn: 'none',
-            showContent: false,
-            axisPointer: { type: 'line', lineStyle: { color: c.muted, width: 1 } },
-          },
+      tooltip: {
+        trigger: 'axis',
+        triggerOn: 'none',
+        showContent: false,
+        axisPointer: { type: 'line', lineStyle: { color: c.muted, width: 1 } },
+      },
       xAxis: {
         // The days by their place, so the line can be drawn between them (see charts/resample).
         type: 'value',
-        show: !bare,
         min: 0,
         max: Math.max(1, days.length - 1),
         axisLine: { show: false },
@@ -116,7 +110,6 @@ function WeightLine({
       },
       yAxis: {
         type: 'value',
-        show: !bare,
         min,
         max,
         interval,
@@ -131,32 +124,28 @@ function WeightLine({
           data: resample(values),
           symbol: 'none',
           silent: true,
-          lineStyle: { color: c.accent, width: bare ? 2.5 : 3, join: 'round', cap: 'round' },
-          areaStyle: bare ? { color: c.accent, opacity: 0.12 } : undefined,
+          lineStyle: { color: c.accent, width: 3, join: 'round', cap: 'round' },
           emphasis: { disabled: true },
         },
         {
           id: `days:${days.length}`,
           type: 'scatter',
-          silent: bare,
           data: values.map((v, i) => [i, v == null ? null : Math.round(v * 100) / 100]),
           symbol: (_: unknown, params: { dataIndex: number }) =>
-            weighed?.has(days[params.dataIndex] ?? '') ? 'circle' : 'none',
+            weighed.has(days[params.dataIndex] ?? '') ? 'circle' : 'none',
           symbolSize: 6,
           itemStyle: { color: c.accent },
         },
       ],
     };
-  }, [days, values, weighed, bare, theme]);
+  }, [days, values, weighed, theme]);
   const count = useRef(days.length);
   useEffect(() => {
     count.current = days.length;
   });
   const ready = useCallback(
     (chart: EChartsType) =>
-      onPick
-        ? pointToIndex(chart, { count: () => count.current, seriesIndex: () => 1, onIndex: onPick })
-        : undefined,
+      pointToIndex(chart, { count: () => count.current, seriesIndex: () => 1, onIndex: onPick }),
     [onPick],
   );
   return (
@@ -165,63 +154,37 @@ function WeightLine({
       theme={theme}
       height={height}
       summary={summary}
-      onReady={onPick ? ready : undefined}
-      className={bare ? 'wspark' : 'wchart'}
+      onReady={ready}
+      className="wchart"
     />
   );
 }
 
-/** Health's Weight card: the latest weighing, its change in 30 days and the last 90 days; it opens the page. */
-export function WeightCard() {
+/** The weight among Health's figures: the latest weighing and its change in 30 days; it opens the page. */
+export function WeightFigure() {
   const weight = useQuery(weightQuery(api));
   const [today] = useState(localToday);
   const data = weight.data;
-  const line = useMemo(() => {
-    if (!data) return null;
-    const from = back(today, 90);
-    return { days: daysBetween(from, today), values: dailyWeights(data, from, today) };
-  }, [data, today]);
-  if (weight.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={2} />
-      </Pulse>
-    );
-  if (!data || !line) return null;
+  if (!data) return null;
   const latest = data.at(-1);
   const moved = weightChange(data, back(today, 30));
-  const shown = line.values.filter((v) => v != null).length;
   return (
-    <Link
-      to="/health/weight"
-      className="panel weightcard"
-      aria-label={latest ? `${t('weight.title')}, ${kg(latest.weight_kg)} kg` : t('weight.title')}
-      title={t('weight.open')}
-    >
-      <CardTitle right={<MaterialIcon name="chevron_right" />}>
-        <MaterialIcon name="weight" />
-        {t('weight.title')}
-      </CardTitle>
-      {latest ? (
-        <>
-          <p className="wfigure">
-            <b className="num">{kg(latest.weight_kg)} kg</b>
-            {moved != null && <span className="note">{t('weight.change30', { value: signed(moved) })}</span>}
-          </p>
-          {shown > 1 && (
-            <WeightLine
-              days={line.days}
-              values={line.values}
-              height={72}
-              bare
-              summary={`${t('weight.title')} ${kg(latest.weight_kg)} kg`}
-            />
-          )}
-        </>
-      ) : (
-        <p className="note">{t('weight.empty')}</p>
-      )}
-    </Link>
+    <div>
+      <dt>
+        <Link to="/health/weight" title={t('weight.open')}>
+          {t('weight.title')}
+          <MaterialIcon name="chevron_right" />
+        </Link>
+      </dt>
+      <dd>{latest ? `${kg(latest.weight_kg)} kg` : '–'}</dd>
+      <dd className="soft">
+        {!latest
+          ? t('weight.empty')
+          : moved != null
+            ? t('weight.change30', { value: signed(moved) })
+            : longDay(latest.day)}
+      </dd>
+    </div>
   );
 }
 

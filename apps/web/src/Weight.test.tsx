@@ -99,13 +99,13 @@ describe('weight over time (OS-1009)', () => {
     vi.useRealTimers();
   });
 
-  it('shows the Weight card on Health with the latest and its change in 30 days, and opens its page', async () => {
+  it('shows the weight on Health with the latest and its change in 30 days, and opens its page', async () => {
     useFixtures();
     const router = renderAt('/health');
-    const card = await screen.findByRole('link', { name: 'Weight, 72.5 kg' });
-    expect(within(card).getByText('72.5 kg')).toBeInTheDocument();
-    expect(within(card).getByText('−0.5 kg in 30 days')).toBeInTheDocument();
-    await userEvent.click(card);
+    const link = await screen.findByRole('link', { name: 'Weight' });
+    expect(screen.getByText('72.5 kg')).toBeInTheDocument();
+    expect(screen.getByText('−0.5 kg in 30 days')).toBeInTheDocument();
+    await userEvent.click(link);
     await waitFor(() => expect(router.state.location.pathname).toBe('/health/weight'));
     expect(await screen.findByRole('heading', { name: 'Weight', level: 1 })).toBeInTheDocument();
     // The history, newest first, with the step from the one before.
@@ -167,24 +167,13 @@ describe('whose each health figure is (OS-1011)', () => {
     vi.useRealTimers();
   });
 
-  it('marks the sleep score and Readiness as worked out by Zankup', async () => {
+  it('says that Zankup works out the sleep score and Readiness, and where the night is from', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-08T12:00:00'));
     useFixtures();
     renderAt('/health');
-    await screen.findByRole('heading', { name: 'Last night' });
-    const marks = screen.getAllByRole('img', { name: 'Score worked out by Zankup' });
-    expect(marks).toHaveLength(2);
-    const score = screen.getByText('Sleep score').closest('article');
-    expect(
-      score && within(score).getByRole('img', { name: 'Score worked out by Zankup' }),
-    ).toBeInTheDocument();
-    const readiness = screen.getByRole('heading', { name: 'Readiness' }).closest('article');
-    expect(
-      readiness && within(readiness).getByRole('img', { name: 'Score worked out by Zankup' }),
-    ).toBeInTheDocument();
-    // The hours asleep carry their source's mark instead.
-    const duration = screen.getByText('Sleep duration').closest('article');
-    expect(duration && within(duration).getByRole('img', { name: 'From Garmin' })).toBeInTheDocument();
+    expect(await screen.findByText('From Garmin · Score worked out by Zankup')).toBeInTheDocument();
+    const readiness = screen.getByRole('region', { name: 'Readiness' });
+    expect(within(readiness).getByRole('img', { name: 'Score worked out by Zankup' })).toBeInTheDocument();
   });
 });

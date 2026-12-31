@@ -1,60 +1,29 @@
-import {
-  healthDaysQuery,
-  healthNightQuery,
-  relativeDay,
-  SOURCE_ICONS,
-  type HealthDay,
-  type HealthSourceName,
-  type MessageKey,
-} from '@zankup/core';
+import { healthDaysQuery, type HealthDay, type MessageKey } from '@zankup/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
-import { ZankupMark } from '../Mark';
-import { MaterialIcon } from '../MaterialIcon';
-import { CardTitle } from '../ui';
-
 import { api } from '../api';
-import { HeartChart, ReadinessChart, SleepChart } from '../health/charts';
-import { sourceName } from '../health/names';
+import '../form/form.css';
+import { longDay, sourceName, sourcesOf } from '../health/names';
+import { ReadinessBand } from '../health/ReadinessBand';
+import { SleepBand } from '../health/SleepBand';
+import { Trends } from '../health/Trends';
 import { useHealthSync, type HealthSyncState } from '../health/useHealthSync';
-import { SleepTiles, StageLanes } from '../health/SleepNight';
-import { WeightCard } from '../health/Weight';
+import { WeightFigure } from '../health/Weight';
+import { More } from '../home/Columns';
+import '../home/home.css';
+import '../health/health.css';
 import { locale, t } from '../i18n';
+import { MaterialIcon } from '../MaterialIcon';
 import { Sample } from '../sample/Sample';
 import { useWelcomeState } from '../sample/useWelcomeState';
-import { useResolvedTheme } from '../theme';
 import { localToday } from '../week/today';
-import { HealthSkeleton } from '../Skeleton';
 
 const PERIODS = { '30': 30, '90': 90, '365': 365 } as const;
 type PeriodKey = keyof typeof PERIODS;
 
-const isoDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-function from(source: HealthSourceName, others: HealthSourceName[]) {
-  return others.length
-    ? t('health.fromAlso', { source: sourceName(source), others: others.map(sourceName).join(', ') })
-    : t('health.from', { source: sourceName(source) });
-}
-
-/** Where a figure comes from: the source's mark in the panel's top-right corner, the full text as its title. */
-function SourceMark({ source, label }: { source: HealthSourceName; label: string }) {
-  const icon = SOURCE_ICONS[source];
-  return (
-    <svg className="source" viewBox={icon.viewBox} role="img" aria-label={label}>
-      <title>{label}</title>
-      <path d={icon.d} />
-    </svg>
-  );
-}
-
 const one = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
-
-const longDay = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /**
  * "Bring now"'s progress and result, as the activities' sync: a notice at the bottom right with what
@@ -96,10 +65,9 @@ function SyncNotice({ state, onClose }: { state: HealthSyncState; onClose: () =>
 }
 
 /**
- * Health (OS-606): last night's sleep with its stages, today's readiness, HRV, resting HR and the
- * rest, and their trends, combined with the form (TSB) from training. Each figure says which source it
- * comes from when several recorded it (OS-605); the ones Zankup works out carry its mark (OS-1011).
- * The weight's card follows today's figures (OS-1009).
+ * Health (OS-606): last night with its stages, the readiness and what holds it back, then each figure
+ * over the period against its average, and at the foot the weight (OS-1009) and the night's vitals. Each
+ * figure says which source it comes from (OS-605); those Zankup works out say so too (OS-1011).
  */
 export function Health() {
   const [params, setParams] = useSearchParams();
@@ -111,23 +79,20 @@ export function Health() {
     end.setDate(end.getDate() + 1);
     const start = new Date(end);
     start.setDate(start.getDate() - PERIODS[period]);
-    return { start: isoDay(start), end: isoDay(end) };
+    return { start: localToday(start), end: localToday(end) };
   }, [today, period]);
-  // Another period keeps the charts on screen while it loads, so they slide into the new one.
+  // Another period keeps the figures on screen while it loads.
   const days = useQuery({
     ...healthDaysQuery(api, range.start, range.end),
     placeholderData: keepPreviousData,
   });
-  const theme = useResolvedTheme();
   const sync = useHealthSync();
 
   const list = days.data ?? [];
   // Never any health data: samples (OS-809). Only none in this period: the notice.
   const state = useWelcomeState();
   const nothing = days.isSuccess && list.length === 0 && state?.health === false;
-  const lastNight = [...list].reverse().find((d) => d.sleep);
-  const latest = list.at(-1);
-  // The charts run over the whole period chosen, a gap where a day has no data (as on the app), so a
+  // The figures run over the whole period chosen, a gap where a day has no data (as on the app), so a
   // year shows where the history starts instead of stretching the last weeks across the width.
   const span = useMemo(() => {
     const byDay = new Map((days.data ?? []).map((d) => [d.day, d]));
@@ -143,192 +108,102 @@ export function Health() {
   }, [days.data, range]);
 
   return (
-    <section className="page stats health">
-      {/* As on the app: sync and the health settings in the header. The period is a visible
-          segmented control instead of the app's header menu (docs/prototypes/web). */}
-      <div className="titlebar">
-        <h1>{t('nav.health')}</h1>
-        <div className="seg periods" role="group" aria-label={t('stats.period')}>
-          {(Object.keys(PERIODS) as PeriodKey[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={p === period}
-              onClick={() => setParams({ days: p }, { replace: true })}
-            >
-              {t(`health.period.${p}` as MessageKey)}
+    <div className="todaypage formpage healthpage">
+      <SleepBand
+        day={list.findLast((d) => d.sleep)}
+        today={today}
+        loading={days.isPending}
+        actions={
+          <>
+            <button type="button" aria-busy={sync.busy} disabled={sync.busy} onClick={sync.start}>
+              <span className={sync.busy ? 'spinning' : undefined}>
+                <MaterialIcon name="sync" />
+              </span>
+              {t('health.sync')}
             </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="iconbtn"
-          aria-label={t('health.sync')}
-          title={t('health.sync')}
-          aria-busy={sync.busy}
-          disabled={sync.busy}
-          onClick={sync.start}
-        >
-          <span className={sync.busy ? 'spinning' : undefined}>
-            <MaterialIcon name="sync" />
-          </span>
-        </button>
-        <Link
-          to="/settings/health"
-          className="iconbtn"
-          aria-label={t('health.settings')}
-          title={t('health.settings')}
-        >
-          <MaterialIcon name="settings" />
-        </Link>
-      </div>
-      <SyncNotice state={sync.state} onClose={sync.close} />
-
-      {days.isPending && <HealthSkeleton />}
-      {days.isError && <p className="warn">{t('common.error')}</p>}
-      {nothing && (
-        <div className="samplegrid">
-          <Sample section="sleep" state={state} />
-          <Sample section="heart" state={state} />
-        </div>
-      )}
-      {days.isSuccess && list.length === 0 && !nothing && (
-        <div className="panel empty">
-          <p>{t('health.none')}</p>
-          <p className="note">
-            <Link to="/settings/health">{t('health.connect')} ›</Link>
-          </p>
-        </div>
-      )}
-
-      {/* Last night beside today on a desktop, one under the other below it. */}
-      {(lastNight?.sleep || latest) && (
-        <div className="healthtop">
-          {lastNight?.sleep && (
-            <div className="h-night">
-              <LastNight day={lastNight} sleep={lastNight.sleep} />
-            </div>
-          )}
-          {latest && (
-            <div className="h-today">
-              <Today day={latest} />
-            </div>
-          )}
-        </div>
-      )}
-      {/* Weight after today's figures (OS-1009), whether or not a source gives health data. */}
-      <WeightCard />
-
-      {list.length > 1 && (
-        <>
-          <div className="statgrid">
-            <section className="panel">
-              <CardTitle>{t('health.sleep')}</CardTitle>
-              <SleepChart days={span} theme={theme} />
-            </section>
-            <section className="panel">
-              <CardTitle>{t('health.heart')}</CardTitle>
-              <HeartChart days={span} theme={theme} />
-            </section>
-            <section className="panel">
-              <CardTitle info={t('health.readinessNote')}>{t('health.readinessAndForm')}</CardTitle>
-              <ReadinessChart days={span} theme={theme} />
-            </section>
-          </div>
-        </>
-      )}
-      {list.length > 0 && (
-        <p className="note">
-          <Link to="/settings/health">{t('health.sourcesLink')} ›</Link>
-        </p>
-      )}
-    </section>
-  );
-}
-
-function LastNight({ day, sleep }: { day: HealthDay; sleep: NonNullable<HealthDay['sleep']> }) {
-  const night = useQuery(healthNightQuery(api, day.day));
-  const clock = (iso: string) =>
-    new Date(new Date(iso).getTime() + (sleep.utc_offset_s ?? 0) * 1000).toISOString().slice(11, 16);
-  return (
-    <>
-      <h2>
-        {relativeDay(day.day, localToday()) === 'today'
-          ? t('health.lastNight')
-          : t('health.nightOf', { day: longDay(day.day) })}
-      </h2>
-      <SleepTiles
-        sleep={sleep}
-        sourceMark={<SourceMark source={sleep.source} label={from(sleep.source, sleep.others)} />}
+            <Link to="/settings/health" aria-label={t('health.settings')} title={t('health.settings')}>
+              <MaterialIcon name="settings" />
+            </Link>
+          </>
+        }
       />
-      <article className="panel night">
-        {night.data && night.data.stages.length > 0 ? (
-          <StageLanes night={night.data} sleep={sleep} />
-        ) : (
-          <p className="note">
-            {t('health.asleep')} · {clock(sleep.start_utc)}–{clock(sleep.end_utc)}
-          </p>
+      <SyncNotice state={sync.state} onClose={sync.close} />
+      {list.length > 0 && <ReadinessBand day={list.findLast((d) => d.readiness)} today={today} />}
+
+      <div className="wrap todaybody">
+        {days.isError && <p className="warn">{t('common.error')}</p>}
+        {nothing && (
+          <div className="samplegrid">
+            <Sample section="sleep" state={state} />
+            <Sample section="heart" state={state} />
+          </div>
         )}
-        <p className="note">{longDay(day.day)}</p>
-        <SourceMark source={sleep.source} label={from(sleep.source, sleep.others)} />
-      </article>
-    </>
+        {days.isSuccess && !nothing && (
+          <>
+            <div className="trendbar">
+              <div className="fitranges" role="group" aria-label={t('stats.period')}>
+                {(Object.keys(PERIODS) as PeriodKey[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={p === period}
+                    onClick={() => setParams({ days: p }, { replace: true })}
+                  >
+                    {t(`health.period.${p}` as MessageKey)}
+                  </button>
+                ))}
+              </div>
+              {list.length > 0 && <p className="soft">{t('health.meanLine')}</p>}
+            </div>
+            {list.length > 0 ? (
+              <Trends days={span} today={today} />
+            ) : (
+              <div className="col">
+                <p>{t('health.none')}</p>
+                <More to="/settings/health">{t('health.connect')}</More>
+              </div>
+            )}
+          </>
+        )}
+        {!days.isPending && (
+          <section className="formpart" aria-label={t('health.more')}>
+            <dl className="thresholds">
+              <WeightFigure />
+              <Vital list={list} today={today} of="spo2" unit="%" />
+              <Vital list={list} today={today} of="respiration" unit="rpm" />
+            </dl>
+            {list.length > 0 && <More to="/settings/health">{t('health.sourcesLink')}</More>}
+          </section>
+        )}
+      </div>
+    </div>
   );
 }
 
-function Today({ day }: { day: HealthDay }) {
-  const r = day.readiness;
-  const tiles: { key: MessageKey; value: string; source?: [HealthSourceName, HealthSourceName[]] }[] = [];
-  // The same tiles as the app, always: "–" while the day has no reading for one of them.
-  const add = (key: MessageKey, v: HealthDay['hrv'], format: (n: number) => string) => {
-    tiles.push({ key, value: v ? format(v.value) : '–', source: v ? [v.source, v.others] : undefined });
-  };
-  add('health.hrv', day.hrv, (n) => `${n.toFixed(0)} ms`);
-  add('health.restingHr', day.resting_hr, (n) => `${n.toFixed(0)} bpm`);
-  add('health.spo2', day.spo2, (n) => `${one(n)} %`);
-  add('health.respiration', day.respiration, (n) => `${one(n)} rpm`);
-  add('health.steps', day.steps, (n) => n.toLocaleString(locale));
+/** A figure of the night with nothing to compare: its latest reading, its day and its source. */
+function Vital({
+  list,
+  today,
+  of,
+  unit,
+}: {
+  list: HealthDay[];
+  today: string;
+  of: 'spo2' | 'respiration';
+  unit: string;
+}) {
+  const day = list.findLast((d) => d[of]);
+  const value = day?.[of];
+  if (!day || !value) return null;
   return (
-    <>
-      <h2>
-        {relativeDay(day.day, localToday()) === 'today'
-          ? t('health.today', { day: longDay(day.day) })
-          : relativeDay(day.day, localToday()) === 'yesterday'
-            ? t('health.yesterday', { day: longDay(day.day) })
-            : longDay(day.day)}
-      </h2>
-      <div className="cards">
-        <article className="panel">
-          {/* Readiness is Zankup's own, from the figures below: its mark says so. */}
-          <ZankupMark label={t('health.zankupScore')} />
-          <h3>{t('health.readiness')}</h3>
-          <p className="big num">{r ? r.score : '–'}</p>
-          {r ? (
-            <p className="note">
-              {(
-                [
-                  ['hrv', 'health.hrv'],
-                  ['resting_hr', 'health.restingHr'],
-                  ['sleep', 'health.sleep'],
-                  ['form', 'stats.tsb'],
-                ] as const
-              )
-                .filter(([k]) => r[k] != null)
-                .map(([k, label]) => `${t(label)} ${r[k]}`)
-                .join(' · ')}
-            </p>
-          ) : (
-            <p className="note">{t('health.noReadiness')}</p>
-          )}
-        </article>
-        {tiles.map((tile) => (
-          <article className={`panel${tile.key === 'health.steps' ? ' span' : ''}`} key={tile.key}>
-            <h3>{t(tile.key)}</h3>
-            <p className="big num">{tile.value}</p>
-            {tile.source && <SourceMark source={tile.source[0]} label={from(...tile.source)} />}
-          </article>
-        ))}
-      </div>
-    </>
+    <div>
+      <dt>{t(`health.${of}`)}</dt>
+      <dd>
+        {one(value.value)} {unit}
+      </dd>
+      <dd className="soft">
+        {day.day === today ? t('health.lastNight') : longDay(day.day)} · {sourcesOf(value)}
+      </dd>
+    </div>
   );
 }

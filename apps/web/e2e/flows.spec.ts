@@ -185,13 +185,17 @@ test('Health, Goals and You: the period segmented, labelled buttons, open charts
   const width = page.viewportSize()?.width ?? 0;
   await signIn(page, lang(info.project.name));
 
-  // Health: the period in a segmented control, last night and today, the three trends.
+  // Health: last night in the band, the period and the figures over it, read with the arrow keys.
   await page.goto('/health');
   const periods = page.getByRole('group', { name: w('stats.period') });
   await periods.getByRole('button', { name: w('health.period.90') }).click();
   await expect(page).toHaveURL(/days=90/);
-  await expect(page.getByRole('heading', { name: w('health.lastNight') })).toBeVisible();
-  await expect(page.getByRole('heading', { name: w('health.readinessAndForm') })).toBeVisible();
+  await expect(page.getByRole('img', { name: w('health.stagesLabel') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: w('health.hrv'), exact: true })).toBeVisible();
+  const hrv = page.getByRole('slider', { name: `${w('health.hrv')}, ${w('form.day')}` });
+  const latest = await hrv.getAttribute('aria-valuetext');
+  await hrv.press('ArrowLeft');
+  await expect(hrv).not.toHaveAttribute('aria-valuetext', latest ?? '');
 
   // Goals: labelled buttons from 600 px; the chart open on a desktop.
   await page.goto('/goals');
@@ -327,6 +331,9 @@ test('a screen opens at its top, and going back returns to where it was left', a
   await page.goto('/progress');
   const main = page.locator('main');
   await expect(page.locator('main a.tap').first()).toBeVisible();
+  // Everything above in place, its fonts too: what arrives later moves the page under the scroll.
+  await expect(page.locator('main .skeleton, main [aria-busy="true"]')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const top = () => main.evaluate((m) => m.scrollTop);
   const target = await main.evaluate((m) => {
     m.scrollTop = Math.min(400, m.scrollHeight - m.clientHeight);

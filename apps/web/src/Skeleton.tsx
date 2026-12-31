@@ -135,17 +135,3 @@ export function ChartSkeleton({ height = 160 }: { height?: number }) {
     </CardBox>
   );
 }
-
-/** Health before it loads: last night, the day's figures and a chart. */
-export function HealthSkeleton() {
-  return (
-    <Pulse>
-      <CardSkeleton lines={3} />
-      <div className="bonepair">
-        <CardSkeleton lines={1} />
-        <CardSkeleton lines={1} />
-      </div>
-      <ChartSkeleton />
-    </Pulse>
-  );
-}

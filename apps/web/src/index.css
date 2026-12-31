@@ -3410,16 +3410,6 @@ a.button {
   margin-left: auto;
 }
 
-.sleeptiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.sleeptile p {
-  margin: 0 0 4px;
-}
-
 .pill {
   display: inline-block;
   padding: 3px 10px;
@@ -3428,69 +3418,6 @@ a.button {
   font-weight: 600;
   background: color-mix(in srgb, var(--tone) 25%, transparent);
 }
-.tone-good {
-  --tone: var(--sleep-light);
-}
-.tone-fair {
-  --tone: var(--sleep-awake);
-}
-.tone-poor {
-  --tone: var(--zone-5);
-}
-
-/* The night's stages: a lane each, blocks joined by thin lines, the names above the lines. */
-.lanebox {
-  position: relative;
-  margin-bottom: 8px;
-}
-.lanebox > span {
-  position: absolute;
-  display: block;
-}
-.lanebox .lanetrack {
-  left: 0;
-  right: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.lanebox .lanelink {
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--muted);
-  opacity: 0.45;
-}
-.lanebox .lanename {
-  position: absolute;
-  left: 0;
-  padding-right: 8px;
-  background: var(--surface);
-  font-size: 15px;
-  line-height: 22px;
-}
-.laneclock {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.stage-deep {
-  --stage: var(--sleep-deep);
-}
-.stage-light {
-  --stage: var(--sleep-light);
-}
-.stage-rem {
-  --stage: var(--sleep-rem);
-}
-.stage-awake {
-  --stage: var(--sleep-awake);
-}
-
-.lanebox .laneblock {
-  background: var(--stage);
-}
-
 .rows li > .actions {
   flex-direction: row;
   gap: 8px;
@@ -3675,11 +3602,7 @@ a.button {
   line-height: 1.4;
 }
 
-/* A health figure's source (Garmin, Google Health, Health Connect) in its panel's top-right corner. */
-.health .panel {
-  position: relative;
-}
-
+/* Whose a health figure is: Zankup's mark on those it works out. */
 svg.source {
   position: absolute;
   top: 14px;
@@ -5119,10 +5042,7 @@ h1.greeting {
   }
 }
 
-/* Health (docs/prototypes/web): the period as a segmented control in the header; last night beside
-   today on a desktop, today's tiles two by three; the three trends in one row. */
-/* Health's header (the title, the period, sync and settings) held at the top while the figures
-   scroll under it, on the page's background. */
+/* The weight's header held at the top while the page scrolls under it, on the page's background. */
 .page.health > .titlebar {
   position: sticky;
   top: 0;
@@ -5132,49 +5052,9 @@ h1.greeting {
   background: var(--bg);
 }
 
-.page.health .titlebar .periods {
-  margin-right: 6px;
-}
-
-.healthtop {
-  display: grid;
-  gap: 16px 0;
-  align-items: start;
-  margin-bottom: 16px;
-}
-
-.h-today .cards {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-/* The disposition and the steps take the whole width; the vitals go two by two. */
-.h-today .cards > :first-child,
-.h-today .cards > .span {
-  grid-column: 1 / -1;
-}
-
-.page.health .statgrid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 @media (max-width: 599px) {
   .page.health .titlebar {
     flex-wrap: wrap;
-  }
-
-  .page.health .titlebar .periods {
-    order: 3;
-    flex-basis: 100%;
-    margin: 6px 0 0;
-  }
-
-  .page.health .titlebar .periods button {
-    flex: 1;
-  }
-
-  .h-today .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -5268,14 +5148,14 @@ h1.greeting {
 /* Stats (docs/prototypes/web): on a desktop the cards in rows of two of equal height, so there are no
    holes; an odd one out across. */
 @media (min-width: 1200px) {
-  .page.stats:not(.health) .statgrid {
+  .page.stats .statgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
 
-  .page.stats:not(.health) .statgrid > .wide,
-  .page.stats:not(.health) .statgrid > :nth-child(odd):has(+ .wide),
-  .page.stats:not(.health) .statgrid > :nth-child(odd):last-child {
+  .page.stats .statgrid > .wide,
+  .page.stats .statgrid > :nth-child(odd):has(+ .wide),
+  .page.stats .statgrid > :nth-child(odd):last-child {
     grid-column: 1 / -1;
   }
 }
