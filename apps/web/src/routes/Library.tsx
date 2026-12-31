@@ -1,80 +1,20 @@
-import {
-  exportsQuery,
-  importsQuery,
-  queryKeys,
-  type ExportOut,
-  type ImportOut,
-  type NewImport,
-} from '@zankup/core';
+import { exportsQuery, type ExportOut, type ImportOut } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import { api } from '../api';
 import { locale, t } from '../i18n';
-import { CompareWithStrava } from '../stats/Compare';
+import { ACCEPTED, importing, megabytes, useImports, useUpload } from '../import/data';
 import { CardTitle } from '../ui';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { dateStyle: 'medium' });
-const megabytes = (bytes: number) =>
-  `${(bytes / 1024 / 1024).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;
 
 // --- import (OS-404, OS-406) -----------------------------------------------------------------------
 
-type Progress = { name: string; sent: number; size: number } | null;
-
-async function uploadFile(file: File, onProgress: (sent: number) => void): Promise<ImportOut> {
-  const { data, error } = await api.POST('/api/imports', { body: { filename: file.name, size: file.size } });
-  if (!data || error) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'error');
-  const created = data as NewImport;
-  const { url, token, part_size } = created.upload;
-  const parts = Math.ceil(file.size / part_size);
-  for (let index = 0; index < parts; index++) {
-    const body = file.slice(index * part_size, Math.min(file.size, (index + 1) * part_size));
-    let attempt = 0;
-    for (;;) {
-      try {
-        const response = await fetch(`${url}/${index}?token=${encodeURIComponent(token)}`, {
-          method: 'PUT',
-          body,
-          headers: { 'Content-Type': 'application/octet-stream' },
-          credentials: 'omit',
-        });
-        if (!response.ok) throw new Error(String(response.status));
-        break;
-      } catch (failure) {
-        if (++attempt >= 3) throw failure;
-        await new Promise((r) => setTimeout(r, 1000 * attempt));
-      }
-    }
-    onProgress(Math.min(file.size, (index + 1) * part_size));
-  }
-  const finished = await api.POST('/api/imports/{import_id}/finish', {
-    params: { path: { import_id: created.import.id } },
-  });
-  if (!finished.data) throw new Error('finish');
-  return finished.data;
-}
-
 /** Choosing the files to import and following their upload (also in the Welcome, OS-808). */
 export function ImportFiles() {
-  const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const [progress, setProgress] = useState<Progress>(null);
-  const upload = useMutation({
-    mutationFn: async (files: File[]) => {
-      for (const file of files) {
-        setProgress({ name: file.name, sent: 0, size: file.size });
-        await uploadFile(file, (sent) => setProgress({ name: file.name, sent, size: file.size }));
-        void queryClient.invalidateQueries({ queryKey: importsQuery(api).queryKey });
-      }
-    },
-    onSettled: () => {
-      setProgress(null);
-      void queryClient.invalidateQueries({ queryKey: importsQuery(api).queryKey });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.welcome });
-      void queryClient.invalidateQueries({ queryKey: ['activities'] });
-    },
-  });
+  const { upload, progress } = useUpload();
   return (
     <>
       <div className="actions">
@@ -91,7 +31,7 @@ export function ImportFiles() {
           type="file"
           multiple
           hidden
-          accept=".zip,.fit,.tcx,.gpx,.gz,application/zip"
+          accept={ACCEPTED}
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
             e.target.value = '';
@@ -119,11 +59,7 @@ export function ImportFiles() {
 
 /** The imports so far, newest first, followed while one is waiting or running; `quiet` says nothing if none. */
 export function ImportList({ quiet = false }: { quiet?: boolean }) {
-  const imports = useQuery({
-    ...importsQuery(api),
-    refetchInterval: (q) =>
-      q.state.data?.some((i) => i.status === 'queued' || i.status === 'running') ? 3000 : false,
-  });
+  const imports = useImports();
   return (
     <>
       {!quiet && imports.data?.length === 0 && <p className="note">{t('import.none')}</p>}
@@ -136,35 +72,9 @@ export function ImportList({ quiet = false }: { quiet?: boolean }) {
   );
 }
 
-/**
- * Upload FIT, TCX, GPX or ZIP files, a Garmin export or a Strava export, and follow the imports; after a
- * Strava export, how Zankup's metrics compare with its.
- */
-export function Import() {
-  return (
-    <section className="page">
-      <h1>{t('import.title')}</h1>
-      <div className="panel">
-        <p className="note">{t('import.help')}</p>
-        <ul className="note bullets">
-          <li>{t('import.strava')}</li>
-          <li>{t('import.garmin')}</li>
-          <li>{t('import.files')}</li>
-        </ul>
-        <ImportFiles />
-      </div>
-      <section className="panel">
-        <CardTitle>{t('import.history')}</CardTitle>
-        <ImportList />
-      </section>
-      {/* Once a Strava export is in: how close Zankup's metrics are to Strava's (from Stats, #318). */}
-      <CompareWithStrava />
-    </section>
-  );
-}
-
-function ImportRow({ item: i }: { item: ImportOut }) {
-  const running = i.status === 'queued' || i.status === 'running';
+/** One import: its file, how it goes or ended, and what could not be read. */
+export function ImportRow({ item: i }: { item: ImportOut }) {
+  const running = importing(i);
   return (
     <li>
       <span>

@@ -16,6 +16,26 @@ import { ComparisonChart } from './charts';
 
 const COMPARED = ['effort', 'grade_adjusted_distance', 'calories'] as const;
 
+type Metric = { r2?: number | null; ratio?: number | null };
+
+/** How close the two are, from how the points follow each other and how far apart their means are. */
+function verdict({ r2, ratio }: Metric): 'same' | 'close' | 'apart' {
+  if (r2 == null || ratio == null) return 'apart';
+  const off = Math.abs(ratio - 1);
+  if (r2 >= 0.9 && off <= 0.05) return 'same';
+  return r2 >= 0.7 && off <= 0.15 ? 'close' : 'apart';
+}
+
+/** 1.003 → "+0,3 %". */
+const difference = (ratio: number | null | undefined) =>
+  ratio == null
+    ? '–'
+    : (ratio - 1).toLocaleString(locale, {
+        style: 'percent',
+        signDisplay: 'exceptZero',
+        maximumFractionDigits: 1,
+      });
+
 export function CompareWithStrava() {
   const theme = useResolvedTheme();
   const comparison = useQuery(stravaComparisonQuery(api));
@@ -25,44 +45,47 @@ export function CompareWithStrava() {
   const current = data.metrics.find((m) => m.metric === metric);
   const number = (v: number | null | undefined, digits = 2) =>
     v == null ? '–' : v.toLocaleString(locale, { maximumFractionDigits: digits });
+  const enough = current && current.count >= 3;
   return (
-    <section className="panel compare-strava">
-      <div className="ph">
-        <h2>{t('compare.title')}</h2>
-        <div className="seg" role="group" aria-label={t('compare.metric')}>
-          {COMPARED.map((m) => (
-            <button key={m} type="button" aria-pressed={m === metric} onClick={() => setMetric(m)}>
-              {t(`compare.${m}`)}
-            </button>
-          ))}
-        </div>
+    <section className="col compare-strava">
+      <div className="youhead">
+        <h2>{t(enough ? `compare.verdict.${verdict(current)}` : 'compare.title')}</h2>
         <InfoTip text={t('compare.help')} />
       </div>
-      {current && current.count >= 3 ? (
+      <div className="fitranges" role="group" aria-label={t('compare.metric')}>
+        {COMPARED.map((m) => (
+          <button key={m} type="button" aria-pressed={m === metric} onClick={() => setMetric(m)}>
+            {t(`compare.${m}`)}
+          </button>
+        ))}
+      </div>
+      {enough ? (
         <>
-          <dl className="kpis num">
-            <div className="kpi">
-              <dd>{current.count}</dd>
-              <dt>{t('compare.count')}</dt>
-            </div>
-            <div className="kpi">
-              <dd>{number(current.r2, 3)}</dd>
-              <dt>R²</dt>
-            </div>
-            <div className="kpi">
-              <dd>{number(current.mae, 1)}</dd>
-              <dt>{t('compare.mae')}</dt>
-            </div>
-            <div className="kpi">
-              <dd>{number(current.ratio, 3)}</dd>
-              <dt>{t('compare.ratio')}</dt>
-            </div>
-          </dl>
-          <ComparisonChart
-            points={current.points}
-            theme={theme}
-            label={t('compare.chart', { metric: t(`compare.${metric}`) })}
-          />
+          <div className="comparebody">
+            <ComparisonChart
+              points={current.points}
+              theme={theme}
+              label={t('compare.chart', { metric: t(`compare.${metric}`) })}
+            />
+            <dl>
+              <div>
+                <dt>{t('compare.total')}</dt>
+                <dd>{difference(current.ratio)}</dd>
+              </div>
+              <div>
+                <dt>{t('compare.maeEach')}</dt>
+                <dd>{number(current.mae, 1)}</dd>
+              </div>
+              <div>
+                <dt>R²</dt>
+                <dd>{number(current.r2, 3)}</dd>
+              </div>
+              <div>
+                <dt>{t('compare.countLong')}</dt>
+                <dd>{number(current.count)}</dd>
+              </div>
+            </dl>
+          </div>
           <details>
             <summary>{t('compare.largest')}</summary>
             <ul className="rows">
@@ -80,12 +103,12 @@ export function CompareWithStrava() {
           </details>
         </>
       ) : (
-        <p className="state">{t('compare.notEnough')}</p>
+        <p className="soft">{t('compare.notEnough')}</p>
       )}
       {metric === 'effort' && data.effort_scale && (
         <details>
           <summary>{t('compare.scale')}</summary>
-          <p className="note">
+          <p className="soft">
             {t('compare.scaleHelp', { r2: number(data.effort_scale.r2, 3), count: data.effort_scale.count })}
           </p>
           <p className="num">

@@ -245,7 +245,7 @@ describe('phase 3 screens', () => {
     );
     // Year by year and the comparison with Strava are no longer on Stats.
     expect(screen.queryByText('2025')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: COMPARE_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Strava/ })).not.toBeInTheDocument();
     // Year by year, from Stats' menu, on its own page: a click on a year makes it stand out.
     await userEvent.click(screen.getByRole('link', { name: 'Year over year' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/stats/years'));
@@ -285,8 +285,14 @@ describe('phase 3 screens', () => {
       ),
     );
     renderAt('/settings/import');
-    expect(await screen.findByRole('heading', { name: COMPARE_TITLE })).toBeInTheDocument();
+    // A high R² and 3 % apart: they match. The other metrics have nothing to compare.
+    expect(
+      await screen.findByRole('heading', { name: "Your numbers and Strava's match" }),
+    ).toBeInTheDocument();
     expect(screen.getByText('0.912')).toBeInTheDocument(); // R²
+    expect(screen.getByText('+3%')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Calories' }));
+    expect(screen.getByRole('heading', { name: COMPARE_TITLE })).toBeInTheDocument();
   });
 
   it('notifications: the bell in the header opens what the engine noticed (OS-916)', async () => {

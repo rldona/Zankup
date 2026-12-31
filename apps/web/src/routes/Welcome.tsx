@@ -30,10 +30,9 @@ import { useSync } from '../sync';
 import { SyncProgress } from '../SyncProgress';
 import { Wordmark } from '../Wordmark';
 import { ImportFiles, ImportList } from './Library';
+import { GARMIN_EXPORT, STRAVA_ACCOUNT } from '../import/links';
 
 const GARMIN_KEYS = 'https://connect.garmin.com/app/settings/personalApiToken';
-const GARMIN_EXPORT = 'https://www.garmin.com/account/datamanagement/exportdata/';
-const STRAVA_ACCOUNT = 'https://www.strava.com/settings/profile';
 const ANTHROPIC_KEYS = 'https://console.anthropic.com/settings/keys';
 const RESEND_KEYS = 'https://resend.com/api-keys';
 
