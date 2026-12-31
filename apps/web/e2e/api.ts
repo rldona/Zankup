@@ -132,6 +132,8 @@ export async function fakeApi(page: Page) {
         garmin_key: true,
         estimate: false,
         import: true,
+        health_reauth: true,
+        weekly: true,
       },
     },
   };

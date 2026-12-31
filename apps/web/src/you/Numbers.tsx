@@ -95,6 +95,7 @@ const EFFORTS: Record<string, MessageKey> = {
   '5k': 'effort.5k',
   '10k': 'effort.10k',
   '15k': 'effort.15k',
+  '20k': 'effort.20k',
   '10mile': 'effort.10mile',
   half_marathon: 'effort.half_marathon',
   marathon: 'effort.marathon',

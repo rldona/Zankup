@@ -1,0 +1,287 @@
+/* Notifications: the latest on the deep band, all of them under it and what to be told about beside. */
+.noticespage .hero {
+  padding-bottom: 44px;
+}
+
+.latest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px 56px;
+}
+
+.noticespage .herotext {
+  max-width: 760px;
+  gap: 12px;
+}
+
+.latest .herotext {
+  flex: 1 1 min(420px, 100%);
+}
+
+.noticespage .herotext .golink {
+  color: var(--field-accent);
+}
+
+.noticespage .hero a:focus-visible {
+  outline-color: var(--field-accent);
+}
+
+.latestfigs,
+.noticefigs,
+.noticelist > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.latestfigs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+}
+
+.latestfigs li {
+  display: grid;
+  gap: 8px;
+}
+
+.latestfigs b {
+  color: var(--field-accent);
+  font-family: var(--font-display);
+  font-size: 60px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.latestfigs.many {
+  max-width: 480px;
+}
+
+.latestfigs.many b {
+  font-size: 40px;
+}
+
+.latestfigs span {
+  color: var(--field-muted);
+}
+
+.latestfigs strong {
+  color: var(--field-fg);
+}
+
+.noticesbody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 48px 72px;
+  padding-block: 36px 72px;
+}
+
+.noticesbody p {
+  margin: 0;
+}
+
+.noticesbody .noticelist {
+  flex: 999 1 min(520px, 100%);
+  gap: 16px;
+}
+
+.noticelist .fitranges {
+  margin-left: -4px;
+}
+
+.noticelist .fitranges button {
+  color: var(--fg);
+}
+
+.noticelist .fitranges button:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.noticelist .fitranges button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.noticelist > ul > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.noticelist > ul > li > svg.i {
+  width: 28px;
+  height: 28px;
+  color: var(--run);
+}
+
+.noticelist > ul > .estimate_up > svg.i {
+  color: var(--accent);
+}
+
+.noticelist > ul > li > div {
+  display: grid;
+  gap: 10px;
+}
+
+.noticehead {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.noticespage .noticehead h2 {
+  min-width: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.noticehead a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.noticehead a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.noticehead time {
+  flex: none;
+  color: var(--muted);
+}
+
+.noticefigs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+}
+
+.noticefigs li {
+  display: grid;
+}
+
+.noticefigs b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.noticefigs span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* --- what to be told about --- */
+.noticesbody .choices {
+  flex: 1 1 min(340px, 100%);
+  gap: 8px;
+}
+
+.choices h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.choices > div {
+  margin-top: 8px;
+}
+
+.choices .choice,
+.choices .choice:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+.choice i {
+  flex: none;
+  box-sizing: border-box;
+  width: 48px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--muted);
+}
+
+.choice i::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.15s;
+}
+
+.choice[aria-checked='true'] i {
+  background: var(--accent);
+}
+
+.choice[aria-checked='true'] i::before {
+  transform: translateX(20px);
+}
+
+.choice:disabled i {
+  opacity: 0.5;
+}
+
+.choices > div > p {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.choicestest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.choicestest button {
+  min-height: 44px;
+}
+
+@media (max-width: 759px) {
+  .noticespage .hero {
+    padding-bottom: 28px;
+  }
+
+  .latestfigs b {
+    font-size: 48px;
+  }
+
+  .latestfigs.many b {
+    font-size: 32px;
+  }
+
+  .noticelist > ul > li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice i::before {
+    transition: none;
+  }
+}

@@ -1,33 +1,10 @@
-import { settingsQuery, type NotificationPrefs } from '@zankup/core';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-
-import { api } from '../api';
 import { t } from '../i18n';
-import { disablePush, enablePush, pushState, type PushState } from '../push';
-import { useSaveSettings } from '../settings';
-
-const KINDS = ['activity', 'record', 'sync_error', 'garmin_key', 'estimate', 'import', 'weekly'] as const;
+import { PUSH_KINDS, usePush, usePushKinds } from '../notices/usePush';
 
 /** Push notifications (OS-401, OS-402): this browser on or off, which kinds, and a test. */
 export function Notifications() {
-  const settings = useQuery(settingsQuery(api));
-  const save = useSaveSettings();
-  const [state, setState] = useState<PushState | null>(null);
-  useEffect(() => {
-    void pushState().then(setState);
-  }, []);
-  const toggle = useMutation({
-    mutationFn: async () => (state === 'on' ? disablePush() : enablePush()),
-    onSuccess: setState,
-  });
-  const test = useMutation({
-    mutationFn: async () => {
-      const { error } = await api.POST('/api/notifications/test');
-      if (error) throw new Error('test');
-    },
-  });
-  const prefs = settings.data?.notifications;
+  const { state, toggle, test } = usePush();
+  const { prefs, set } = usePushKinds();
   return (
     <section className="panel">
       <p className="note">{t('notifications.help')}</p>
@@ -63,15 +40,9 @@ export function Notifications() {
       {prefs && (
         <fieldset className="checks">
           <legend>{t('notifications.which')}</legend>
-          {KINDS.map((kind) => (
+          {PUSH_KINDS.map((kind) => (
             <label key={kind} className="check">
-              <input
-                type="checkbox"
-                checked={prefs[kind]}
-                onChange={(e) =>
-                  save.mutate({ notifications: { ...prefs, [kind]: e.target.checked } as NotificationPrefs })
-                }
-              />
+              <input type="checkbox" checked={prefs[kind]} onChange={(e) => set(kind, e.target.checked)} />
               {t(`notifications.kind.${kind}`)}
             </label>
           ))}

@@ -301,7 +301,7 @@ describe('phase 3 screens', () => {
     const header = within(await screen.findByRole('banner'));
     await userEvent.click(await header.findByRole('link', { name: 'Notifications' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'));
-    expect(await screen.findByText('New 5 km record: 25:00')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: '5 km record' })).toBeInTheDocument();
   });
 
   it("goals: add one from Goals (You's old Goals tab leads there)", async () => {
