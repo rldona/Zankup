@@ -73,7 +73,7 @@ describe('sign-up', () => {
     vi.restoreAllMocks();
   });
 
-  it('creates the account: code and password, QR and code, recovery codes, all set', async () => {
+  it('creates the account: code and password, QR and code, recovery codes, and in', async () => {
     brandNew();
     server.use(
       route('get', '/api/setup', () => json('/api/setup', 'get', { open: !db.signedIn })),
@@ -103,19 +103,19 @@ describe('sign-up', () => {
       }),
     );
 
-    expect(await screen.findByRole('heading', { name: 'Two-step verification' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Protect your account' })).toBeInTheDocument();
     expect(document.querySelector('.qr svg[data-qr]')).not.toBeNull();
     expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument();
     await userEvent.keyboard('123456');
 
-    expect(await screen.findByRole('heading', { name: 'Recovery codes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Keep these 8 codes' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(8);
     const next = screen.getByRole('button', { name: 'Continue' });
-    expect(next).toBeDisabled(); // only once they are saved
+    await userEvent.click(next); // only once they are saved
+    expect(screen.getByRole('alert')).toHaveTextContent('Keep the codes and tick the box.');
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(next);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Go to your activities' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(bodies['/api/setup/totp']).toEqual([
       { setup_token: 'tok', code: '123456', client: 'web', device_name: 'Browser' },
@@ -126,8 +126,32 @@ describe('sign-up', () => {
     brandNew(); // the demo's setup code is ABCD-EFGH-JKMN: any other is wrong
     renderAt('/setup');
     expect(await screen.findByText(/server logs/)).toBeInTheDocument();
-    await fillAccount('WRONG');
+    await fillAccount('WRNG-WRNG-WRNG');
     expect(await screen.findByRole('alert')).toHaveTextContent('That setup code is not right. Copy it again');
+  });
+
+  it('says a setup code is incomplete without asking the server', async () => {
+    brandNew();
+    const bodies = record();
+    renderAt('/setup');
+    await fillAccount('ABCD-EFGH');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That setup code is incomplete');
+    expect(bodies['/api/setup/account']).toBeUndefined();
+  });
+
+  it('keeps what was written when it took too long, except the password', async () => {
+    brandNew();
+    server.use(
+      route('post', '/api/setup/totp', () =>
+        fail(401, 'That took too long: start again with the setup code'),
+      ),
+    );
+    renderAt('/setup');
+    await fillAccount();
+    await userEvent.type(await screen.findByLabelText('Code from the app'), '123456');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That took too long');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('me@example.com');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
   });
 
   it("shows the server's reason, such as a breached password", async () => {
@@ -153,7 +177,7 @@ describe('sign-up', () => {
     brandNew();
     const router = renderAt('/');
     await waitFor(() => expect(router.state.location.pathname).toBe('/setup'));
-    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Create the first account' })).toBeInTheDocument();
   });
 
   it('rates passwords for the meter', () => {

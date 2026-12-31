@@ -10,6 +10,7 @@ import { safeNext } from '../next';
 import { deviceName } from '../signin/device';
 import { CodeForm, ErrorBox } from '../signin/CodeForm';
 import { Frame } from '../signin/Frame';
+import { PasswordField } from '../signin/Password';
 import { assertionJson, passkeysSupported, requestOptions } from '../signin/webauthn';
 
 type Step = { kind: 'password'; notice?: string } | { kind: 'code'; challenge: string };
@@ -80,7 +81,6 @@ function PasswordStep({
 }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState(notice ?? '');
   const [busy, setBusy] = useState(false);
@@ -128,25 +128,12 @@ function PasswordStep({
             placeholder="you@example.com"
           />
         </label>
-        <label className="fld">
-          {t('signIn.password')}
-          <span className="pw">
-            <input
-              type={show ? 'text' : 'password'}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button
-              type="button"
-              aria-label={show ? t('signIn.hidePassword') : t('signIn.showPassword')}
-              aria-pressed={show}
-              onClick={() => setShow((v) => !v)}
-            >
-              <MaterialIcon name={show ? 'visibility_off' : 'visibility'} />
-            </button>
-          </span>
-        </label>
+        <PasswordField
+          label={t('signIn.password')}
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+        />
         <div className="lrow">
           <label>
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />

@@ -4,13 +4,8 @@ import { Link, useSearchParams } from 'react-router';
 import { api } from '../api';
 import { t } from '../i18n';
 import { ErrorBox } from '../signin/CodeForm';
-import { passwordStrength } from '@zankup/core';
 import { Frame } from '../signin/Frame';
-
-const detailOf = (error: unknown) => {
-  const detail = (error as { detail?: unknown } | undefined)?.detail;
-  return typeof detail === 'string' ? detail : t('common.error');
-};
+import { NewPassword } from '../signin/Password';
 
 /** "Forgot it?" (OS-222): ask for a link by e-mail. The answer never says whether the account exists. */
 export function ForgotPassword() {
@@ -86,22 +81,26 @@ export function ResetPassword() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  const strength = passwordStrength(password);
+  const [state, setState] = useState<'form' | 'done' | 'gone'>(token ? 'form' : 'gone');
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (password.length < 12) return setError(t('setup.error.short'));
+    if (code.trim().length < 6) return setError(t('reset.error.noCode'));
     setBusy(true);
     setError('');
     try {
       const { response, error: problem } = await api.POST('/api/auth/password/reset', {
         body: { token, password, code: code.trim() },
       });
-      if (response.ok) setDone(true);
+      const detail = (problem as { detail?: unknown } | undefined)?.detail;
+      if (response.ok) setState('done');
+      else if (response.status === 400) setState('gone');
+      else if (response.status === 401) setError(t('reset.error.code'));
       else if (response.status === 429)
         setError(t('signIn.error.tooMany', { seconds: response.headers.get('Retry-After') ?? '30' }));
-      else setError(detailOf(problem));
+      else if (typeof detail === 'string' && detail.includes('breaches')) setError(t('access.error.pwned'));
+      else setError(typeof detail === 'string' ? detail : t('common.error'));
     } catch {
       setError(t('signIn.error.network'));
     } finally {
@@ -109,53 +108,54 @@ export function ResetPassword() {
     }
   };
 
+  if (state === 'done')
+    return (
+      <Frame>
+        <div role="status">
+          <h1>{t('reset.doneTitle')}</h1>
+          <p className="sub">{t('reset.doneSub')}</p>
+        </div>
+        <Link className="button primary block" to="/sign-in">
+          {t('signIn.submit')}
+        </Link>
+      </Frame>
+    );
+  if (state === 'gone')
+    return (
+      <Frame>
+        <div role="status">
+          <h1>{t('reset.goneTitle')}</h1>
+          <p className="sub">{t('reset.goneSub')}</p>
+        </div>
+        <Link className="button primary block" to="/forgot">
+          {t('reset.another')}
+        </Link>
+        <Link className="lback" to="/sign-in">
+          {t('recover.back')}
+        </Link>
+      </Frame>
+    );
   return (
     <Frame>
       <h1>{t('reset.title')}</h1>
-      {!token ? (
-        <p className="sub">{t('reset.noToken')}</p>
-      ) : done ? (
-        <p className="sub" role="status">
-          {t('reset.done')}
-        </p>
-      ) : (
-        <>
-          <div className="sub">{t('reset.sub')}</div>
-          <ErrorBox message={error} />
-          <form onSubmit={(e) => void submit(e)} noValidate>
-            <label className="fld">
-              {t('signIn.password')}
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                autoFocus
-              />
-              <span className={`meter s${strength}`} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-              <small className="help">{t('setup.passwordHelp')}</small>
-            </label>
-            <label className="fld">
-              {t('reset.code')}
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                autoComplete="one-time-code"
-                inputMode="text"
-                spellCheck={false}
-              />
-            </label>
-            <button className="primary block" type="submit" disabled={busy}>
-              {t('reset.save')}
-            </button>
-          </form>
-        </>
-      )}
+      <p className="sub">{t('reset.sub')}</p>
+      <ErrorBox message={error} />
+      <form onSubmit={(e) => void submit(e)} noValidate>
+        <NewPassword label={t('reset.password')} value={password} onChange={setPassword} autoFocus />
+        <label className="fld">
+          {t('reset.code')}
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </label>
+        <button className="primary block" type="submit" disabled={busy}>
+          {busy ? <span className="spin" aria-label={t('common.loading')} /> : t('reset.save')}
+        </button>
+      </form>
       <Link className="lback" to="/sign-in">
         {t('recover.back')}
       </Link>

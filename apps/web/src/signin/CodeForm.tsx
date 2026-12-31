@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
@@ -6,16 +6,21 @@ import { MaterialIcon } from '../MaterialIcon';
 /**
  * The 6-digit code, in one field so it can be typed, pasted or autofilled whole: complete, it submits
  * itself once. `onCode` returns an error message to show (the field is cleared for another try) or null
- * when the code was accepted.
+ * when the code was accepted. `before` goes above it in the form, and `missing` says what that still
+ * needs: until then the code waits instead of submitting itself.
  */
 export function CodeForm({
   label,
   submitLabel,
   onCode,
+  before,
+  missing,
 }: {
   label?: string;
   submitLabel: string;
   onCode: (code: string) => Promise<string | null>;
+  before?: ReactNode;
+  missing?: string;
 }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -24,6 +29,7 @@ export function CodeForm({
   const submitted = useRef('');
 
   const verify = async (whole: string) => {
+    if (missing) return setError(missing);
     if (whole.length < 6) return setError(t('signIn.error.incomplete'));
     if (submitted.current === whole) return; // auto-submit fires once per complete code
     submitted.current = whole;
@@ -49,6 +55,7 @@ export function CodeForm({
         }}
         noValidate
       >
+        {before}
         <label className="fld">
           {label ?? t('access.code')}
           <input
@@ -57,12 +64,12 @@ export function CodeForm({
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="000000"
-            autoFocus
+            autoFocus={!before}
             value={code}
             onChange={(e) => {
               const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
               setCode(digits);
-              if (digits.length === 6) void verify(digits);
+              if (digits.length === 6 && !missing) void verify(digits);
             }}
           />
         </label>
