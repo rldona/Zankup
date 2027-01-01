@@ -8,8 +8,8 @@ import {
   type MessageKey,
   type Sport,
 } from '@zankup/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
 import { api } from '../api';
@@ -29,6 +29,34 @@ const asSport = (value: string): Sport =>
 function useFormat() {
   const prefs = usePrefs();
   return useMemo(() => formatters(prefs), [prefs]);
+}
+
+/**
+ * The one in the address, or the first. The list may be one kept on this device from before it was there:
+ * without it, the list is asked for again before giving it up as `gone`.
+ */
+function useFound<T extends { id: number }>(list: UseQueryResult<T[]>, id: string | undefined) {
+  const found = list.data?.find((item) => String(item.id) === id) ?? (id ? undefined : list.data?.[0]);
+  const missing = !!list.data && !!id && !found;
+  const [checked, setChecked] = useState<string>();
+  const { refetch } = list;
+  useEffect(() => {
+    if (!missing) return;
+    let here = true;
+    void refetch({ cancelRefetch: false }).then(() => {
+      if (here) setChecked(id);
+    });
+    return () => {
+      here = false;
+    };
+  }, [missing, id, refetch]);
+  const failed = list.isError || (missing && list.isPaused);
+  return {
+    found,
+    failed,
+    gone: missing && !failed && checked === id,
+    waiting: list.isPending || (missing && !failed && checked !== id),
+  };
 }
 
 /** The band without any route or segment, or when they did not come. */
@@ -70,10 +98,10 @@ export function Routes() {
   const { id } = useParams();
   const format = useFormat();
   const list = useQuery(routesQuery(api));
-  const found = list.data?.find((r) => String(r.id) === id) ?? (id ? undefined : list.data?.[0]);
+  const { found, failed, gone, waiting } = useFound(list, id);
   const detail = useQuery({ ...routeQuery(api, found?.id ?? 0), enabled: !!found });
-  if (list.isPending) return <PageSkeleton cards={2} />;
-  if (list.data && id && !found) return <Navigate to="/routes" replace />;
+  if (waiting) return <PageSkeleton cards={2} />;
+  if (gone) return <Navigate to="/routes" replace />;
   const items = (list.data ?? []).map((r): Item => ({
     id: r.id,
     name: r.name ?? t(`sport.${asSport(r.sport)}`),
@@ -102,7 +130,7 @@ export function Routes() {
       heading={t('repeats.everyTime')}
       empty={
         <None
-          failed={list.isError}
+          failed={failed}
           busy={list.isFetching}
           retry={() => void list.refetch()}
           title="empty.routes.title"
@@ -120,10 +148,10 @@ export function Segments() {
   const { id } = useParams();
   const format = useFormat();
   const list = useQuery(segmentsQuery(api));
-  const found = list.data?.find((s) => String(s.id) === id) ?? (id ? undefined : list.data?.[0]);
+  const { found, failed, gone, waiting } = useFound(list, id);
   const detail = useQuery({ ...segmentQuery(api, found?.id ?? 0), enabled: !!found });
-  if (list.isPending) return <PageSkeleton cards={2} />;
-  if (list.data && id && !found) return <Navigate to="/segments" replace />;
+  if (waiting) return <PageSkeleton cards={2} />;
+  if (gone) return <Navigate to="/segments" replace />;
   const items = (list.data ?? []).map((s): Item => ({
     id: s.id,
     name: s.name,
@@ -157,7 +185,7 @@ export function Segments() {
       heading={t('repeats.everyEffort')}
       empty={
         <None
-          failed={list.isError}
+          failed={failed}
           busy={list.isFetching}
           retry={() => void list.refetch()}
           title="empty.segments.title"

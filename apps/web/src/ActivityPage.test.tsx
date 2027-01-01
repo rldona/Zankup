@@ -283,6 +283,16 @@ describe('the activity page (OS-1006)', () => {
     fireEvent.pointerUp(plot, { clientX: 100 });
     expect(profile.getByText('1.50 km')).toBeInTheDocument();
     expect(profile.getByRole('button', { name: 'Pick a section' })).toBeInTheDocument();
+    await userEvent.click(profile.getByRole('button', { name: 'Clear' }));
+
+    // From the position to where the profile is clicked, however unsteady the hand.
+    fireEvent.change(seek, { target: { value: '100' } });
+    await userEvent.click(profile.getByRole('button', { name: 'Pick a section' }));
+    fireEvent.pointerDown(plot, { clientX: 400 });
+    fireEvent.pointerMove(plot, { clientX: 402 });
+    fireEvent.pointerUp(plot, { clientX: 402 });
+    expect(profile.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+    expect(profile.getByText('1.50 km')).toBeInTheDocument();
   });
 
   it('lists the matched activities by year, each opening its activity', async () => {

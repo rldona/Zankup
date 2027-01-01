@@ -72,7 +72,7 @@ export function Notifications() {
 
 function Latest({ notice }: { notice: Notice }) {
   return (
-    <div className="latest">
+    <div className="latestnotice">
       <div className="herotext">
         <p className="herodate">{t('notices.latest', { date: fullDay(notice.at) })}</p>
         <h1>{notice.title}</h1>

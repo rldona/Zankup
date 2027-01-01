@@ -127,4 +127,40 @@ describe('import', () => {
     await waitFor(() => expect(sent).toEqual([{ filename: 'run.fit', size: 3 }]));
     expect(await screen.findByRole('alert')).toHaveTextContent('The upload failed');
   });
+
+  it('does not call an upload cut short an import under way', async () => {
+    server.use(
+      activities(12),
+      garmin(true),
+      runs([]),
+      route('get', '/api/imports', () =>
+        json('/api/imports', 'get', [
+          {
+            id: 1,
+            kind: null,
+            status: 'uploading',
+            filename: 'export.zip',
+            size: 9_000_000,
+            received: 4_194_304,
+            total: 0,
+            processed: 0,
+            created: 0,
+            merged: 0,
+            skipped: 0,
+            failed: 0,
+            photos: 0,
+            errors: [],
+            error: null,
+            created_at: '2026-12-01T10:00:00Z',
+            finished_at: null,
+          },
+        ]),
+      ),
+    );
+    open();
+    expect(
+      await screen.findByRole('heading', { name: 'The file has not fully arrived' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Importing your activities')).not.toBeInTheDocument();
+  });
 });

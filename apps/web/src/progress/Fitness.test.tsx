@@ -139,6 +139,23 @@ describe('Fitness, Relative effort and race predictions (OS-1003)', () => {
     expect(localStorage.getItem('zankup-fitness-range')).toBe('1m');
   });
 
+  it('keeps the week a finger picked until it is tapped again', async () => {
+    mockApi();
+    renderAt('/progress');
+    const bars = await screen.findByRole('img', { name: /^Last 12 weeks/ });
+    const said = () => bars.previousElementSibling?.textContent;
+    const usual = said();
+    const first = bars.firstElementChild as HTMLElement;
+    const tap = () => {
+      fireEvent.pointerEnter(first, { pointerType: 'touch' });
+      fireEvent.pointerLeave(bars, { pointerType: 'touch' });
+    };
+    tap();
+    expect(said()).not.toBe(usual);
+    tap();
+    expect(said()).toBe(usual);
+  });
+
   it('claims nothing about before for an account that has just started', async () => {
     mockApi();
     server.use(

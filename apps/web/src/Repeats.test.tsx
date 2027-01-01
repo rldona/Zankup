@@ -1,9 +1,11 @@
+import { routesQuery } from '@zankup/core';
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { api } from './api';
 import { App } from './App';
 import { server } from './mocks/node';
 import { fail, json, route, type Res } from './mocks/route';
@@ -65,11 +67,10 @@ function withSegments(all: () => Segment[]) {
     route('get', '/api/segments/{segment_id}', () => json('/api/segments/{segment_id}', 'get', HILL)),
   );
 }
-function open(path: string) {
+const client = () => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 120_000 } } });
+function open(path: string, queryClient = client()) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <App queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })} router={router} />,
-  );
+  render(<App queryClient={queryClient} router={router} />);
   return router;
 }
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
@@ -129,6 +130,37 @@ describe('your routes', () => {
     expect(router.state.location.pathname).toBe('/routes');
     await userEvent.click(screen.getByRole('link', { name: 'Segments' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/segments/));
+  });
+});
+
+describe('a list kept from before', () => {
+  const kept = () => {
+    const queryClient = client();
+    queryClient.setQueryData(routesQuery(api).queryKey, [loop(1)]);
+    return queryClient;
+  };
+
+  it('opens a route that is newer than it', async () => {
+    withRoutes([loop(1), loop(2)]);
+    const router = open('/routes/2', kept());
+    expect(await heading('Loop 2: your best is 15:20')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/routes/2');
+  });
+
+  it('keeps the address when it cannot be asked for again, and retries', async () => {
+    withRoutes([loop(1), loop(2)]);
+    let down = true;
+    server.use(
+      route('get', '/api/routes', () =>
+        down ? fail(500, 'No') : json('/api/routes', 'get', [loop(1), loop(2)]),
+      ),
+    );
+    const router = open('/routes/2', kept());
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(router.state.location.pathname).toBe('/routes/2');
+    down = false;
+    await userEvent.click(retry);
+    expect(await heading('Loop 2: your best is 15:20')).toBeInTheDocument();
   });
 });
 

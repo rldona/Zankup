@@ -3,7 +3,7 @@
   padding-bottom: 44px;
 }
 
-.latest {
+.latestnotice {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -16,7 +16,7 @@
   gap: 12px;
 }
 
-.latest .herotext {
+.latestnotice .herotext {
   flex: 1 1 min(420px, 100%);
 }
 

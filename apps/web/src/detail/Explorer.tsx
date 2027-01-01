@@ -21,7 +21,7 @@ import {
   type Sport,
   formatDuration,
 } from '@zankup/core';
-import { useMemo, useState, type PointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 import { locale, t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
@@ -199,6 +199,9 @@ function Reading({
   );
 }
 
+/** How far the pointer goes, in px, before a press is a drag. */
+const DRAG = 6;
+
 /** Enough points for the widest screen; more would not show. */
 const POINTS = 500;
 
@@ -223,8 +226,8 @@ function Profile({
   const total = xs.at(-1) || 1;
   const at = (index: number) => ((xs[index] ?? 0) / total) * 100;
   const { line, area } = useMemo(() => shape(chart, xs), [chart, xs]);
-  // The start of a drag, while one is under way.
-  const [dragging, setDragging] = useState<number | null>(null);
+  // Where the profile was pressed while picking a section, and whether it has been dragged since.
+  const press = useRef<{ index: number; x: number; dragged: boolean } | null>(null);
   const indexAt = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const share = box.width ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : 0;
@@ -239,16 +242,26 @@ function Profile({
         if (from == null) return;
         // The drag goes on outside the profile until the pointer is released.
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        setDragging(index);
-        onStart(index);
+        press.current = { index, x: event.clientX, dragged: false };
       }}
-      onPointerMove={(event) => cursor.set(indexAt(event))}
+      onPointerMove={(event) => {
+        cursor.set(indexAt(event));
+        const pressed = press.current;
+        if (!pressed || pressed.dragged || Math.abs(event.clientX - pressed.x) < DRAG) return;
+        pressed.dragged = true;
+        onStart(pressed.index);
+      }}
       onPointerUp={() => {
-        if (dragging == null) return;
-        setDragging(null);
-        onEnd(dragging);
+        const pressed = press.current;
+        press.current = null;
+        if (!pressed) return;
+        // A drag is the whole section; a press without one is where it ends.
+        if (pressed.dragged) onEnd(pressed.index);
+        else if (from != null) onEnd(from);
       }}
-      onPointerCancel={() => setDragging(null)}
+      onPointerCancel={() => {
+        press.current = null;
+      }}
     >
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
         <path className="fill" d={area} />

@@ -175,6 +175,22 @@ describe('phase 6: health', () => {
     expect(day).toHaveAttribute('aria-valuetext', 'Today: 7 h 0 min');
   });
 
+  it('keeps the day a finger picked once it lifts, and lets go of a mouse’s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-08T12:00:00'));
+    useFixtures();
+    renderAt('/health');
+    await screen.findByRole('heading', { name: 'Sleep' });
+    const day = within(trend('Sleep')).getByRole('slider', { name: 'Sleep, Day' });
+    const plot = day.parentElement as HTMLElement;
+    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 130));
+    fireEvent.click(plot, { clientX: 0 });
+    fireEvent.pointerLeave(plot, { pointerType: 'touch' });
+    expect(day).toHaveAttribute('aria-valuetext', 'November 7: 7 h 0 min');
+    fireEvent.pointerLeave(plot, { pointerType: 'mouse' });
+    expect(day).toHaveAttribute('aria-valuetext', 'Today: 7 h 0 min');
+  });
+
   it('says the day of a night that is not the last one, without judging it', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-12T12:00:00'));

@@ -35,6 +35,7 @@ export function LastImport() {
           .filter(Boolean)
           .join(' · ')}
       </p>
+      {last.status === 'uploading' && <p>{t('import.uploadAgain')}</p>}
       {importing(last) && last.total > 0 && (
         <div role="status">
           <progress max={last.total} value={last.processed} aria-label={last.filename} />
@@ -101,6 +102,7 @@ export function LastImport() {
 
 function title(last: ImportOut): string {
   if (last.status === 'error') return t('import.lastFailed');
+  if (last.status === 'uploading') return t('import.lastUploading');
   if (last.status !== 'done') return t('import.lastRunning');
   return t('import.last', { count: last.created });
 }

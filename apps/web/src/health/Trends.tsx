@@ -3,7 +3,7 @@
  * one, or the arrow keys on it, reads any of its days.
  */
 import { formatHoursMinutes, SLEEP_LANES, type HealthDay, type MessageKey } from '@zankup/core';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 
 import { locale, t } from '../i18n';
 import { longDay, sourceName, sourcesOf } from './names';
@@ -117,6 +117,16 @@ function Trend({ metric, days, today }: { metric: Metric; days: HealthDay[]; tod
   const x = (at: number) => (metric.shape === 'bars' ? (at + 0.5) / days.length : at / span) * 100;
   const source = metric.from?.(point.day);
   const pick = (i: number) => setPicked(points[Math.max(0, Math.min(last, i))]?.day.day ?? null);
+  const read = (event: MouseEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (!box.width) return;
+    const share = ((event.clientX - box.left) / box.width) * 100;
+    let near = 0;
+    points.forEach((p, i) => {
+      if (Math.abs(x(p.at) - share) < Math.abs(x(points[near]?.at ?? 0) - share)) near = i;
+    });
+    pick(near);
+  };
   const night = metric.kind === 'sleep' && index !== last;
   const when = point.day.day === today ? t('home.today') : longDay(point.day.day);
   return (
@@ -128,17 +138,13 @@ function Trend({ metric, days, today }: { metric: Metric; days: HealthDay[]; tod
       </div>
       <div
         className="trendplot"
-        onPointerMove={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          if (!box.width) return;
-          const share = ((event.clientX - box.left) / box.width) * 100;
-          let near = 0;
-          points.forEach((p, i) => {
-            if (Math.abs(x(p.at) - share) < Math.abs(x(points[near]?.at ?? 0) - share)) near = i;
-          });
-          pick(near);
+        onPointerMove={read}
+        // A tap moves nothing.
+        onClick={read}
+        onPointerLeave={(event) => {
+          // A finger leaves as it lifts: what it picked stays to be read.
+          if (event.pointerType !== 'touch') setPicked(null);
         }}
-        onPointerLeave={() => setPicked(null)}
       >
         <svg
           className={days.length > 100 ? 'fine' : undefined}

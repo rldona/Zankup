@@ -88,13 +88,16 @@ export function HowMuch() {
         className="weekbars"
         role="img"
         aria-label={`${t('progress.last12Weeks')}: ${totals.map(time).join(', ')}`}
-        onPointerLeave={() => setPicked(null)}
+        onPointerLeave={(event) => {
+          // A finger leaves as it lifts: its week stays to be read, until it is tapped again.
+          if (event.pointerType !== 'touch') setPicked(null);
+        }}
       >
         {weeks.map((w, i) => (
           <div
             key={w.start}
             className={i === picked ? 'on' : i === last ? 'now' : undefined}
-            onPointerEnter={() => setPicked(i)}
+            onPointerEnter={(event) => setPicked(event.pointerType === 'touch' && i === picked ? null : i)}
           >
             {sports
               .map((s) => ({ s, v: valueOf(w, s) }))
