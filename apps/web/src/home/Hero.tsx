@@ -70,11 +70,7 @@ export function Hero({
       ? t('today.done', { names: done.map((a) => a.name ?? t(`sport.${asSport(a.sport)}`)).join(', ') })
       : null,
   ].filter(Boolean);
-  const title = loading
-    ? t('nav.today')
-    : fresh && !readiness
-      ? t('today.new')
-      : headline(readiness, week, today);
+  const title = loading ? t('nav.today') : headline(readiness, week, today);
   return (
     <section className="hero" aria-busy={loading}>
       <div className="wrap">
@@ -90,11 +86,7 @@ export function Hero({
               )}
             </p>
             <h1>{title}</h1>
-            {fresh && !readiness && !loading ? (
-              <p className="lead">{t('today.newNote')}</p>
-            ) : (
-              lines.length > 0 && <p className="lead">{lines.join(' ')}</p>
-            )}
+            {lines.length > 0 && <p className="lead">{lines.join(' ')}</p>}
           </div>
           {day && readiness && <Readiness day={day} readiness={readiness} />}
         </div>

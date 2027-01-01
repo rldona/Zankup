@@ -14,6 +14,7 @@ import { api } from '../api';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
 import type { Format } from '../progress/more/data';
+import { keyRejected } from '../sync';
 import { More } from './Columns';
 import { neat } from './neat';
 
@@ -27,7 +28,15 @@ function useNotices(format: Format, state: Welcome | undefined): Notice[] {
   const settings = useQuery({ ...settingsQuery(api), staleTime: 60_000 });
   const syncs = useQuery(syncsQuery(api));
   const out: Notice[] = [];
-  if (syncs.data?.find((r) => r.trigger !== 'import')?.status === 'error')
+  if (keyRejected(syncs.data ?? []))
+    out.push({
+      key: 'sync',
+      to: '/garmin-key',
+      icon: 'cloud_off',
+      title: t('renew.title'),
+      note: t('renew.note'),
+    });
+  else if (syncs.data?.find((r) => r.trigger !== 'import')?.status === 'error')
     out.push({
       key: 'sync',
       to: '/sync',

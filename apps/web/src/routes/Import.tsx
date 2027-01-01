@@ -1,5 +1,6 @@
 import { profileSummaryQuery, sourcesQuery, type SyncRun } from '@zankup/core';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 
 import { api } from '../api';
 import '../form/form.css';
@@ -11,7 +12,7 @@ import { LastImport } from '../import/LastImport';
 import { MaterialIcon } from '../MaterialIcon';
 import { PageSkeleton } from '../Skeleton';
 import { CompareWithStrava } from '../stats/Compare';
-import { active, useSync } from '../sync';
+import { active, keyRejected, useSync } from '../sync';
 import { SyncProgress } from '../SyncProgress';
 
 /** Up to date: the last sync ended well, less than a day ago. */
@@ -68,13 +69,18 @@ export function Import() {
               ) : run && active(run) ? (
                 <SyncProgress run={run} />
               ) : (
-                run && (
+                run &&
+                (keyRejected(runs) ? (
+                  <p role="status">
+                    {t('renew.rejected')} <Link to="/garmin-key">{t('renew.link')}</Link>
+                  </p>
+                ) : (
                   <p role="status">
                     {run.status === 'success'
                       ? t('import.lastSync', { date: when(run), count: run.new_count })
                       : t('sync.error', { error: run.error ?? '' })}
                   </p>
-                )
+                ))
               )}
             </div>
           )}

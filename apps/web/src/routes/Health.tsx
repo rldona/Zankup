@@ -4,6 +4,9 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { api } from '../api';
+import { Ahead } from '../empty/art';
+import { EmptyBand } from '../empty/EmptyBand';
+import { HealthSources } from '../empty/HealthSources';
 import '../form/form.css';
 import { longDay, sourceName, sourcesOf } from '../health/names';
 import { ReadinessBand } from '../health/ReadinessBand';
@@ -16,7 +19,6 @@ import '../home/home.css';
 import '../health/health.css';
 import { locale, t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
-import { Sample } from '../sample/Sample';
 import { useWelcomeState } from '../sample/useWelcomeState';
 import { localToday } from '../week/today';
 
@@ -89,7 +91,7 @@ export function Health() {
   const sync = useHealthSync();
 
   const list = days.data ?? [];
-  // Never any health data: samples (OS-809). Only none in this period: the notice.
+  // Never any health data: where it can come from (OS-809). Only none in this period: the notice.
   const state = useWelcomeState();
   const nothing = days.isSuccess && list.length === 0 && state?.health === false;
   // The figures run over the whole period chosen, a gap where a day has no data (as on the app), so a
@@ -109,35 +111,34 @@ export function Health() {
 
   return (
     <div className="todaypage formpage healthpage">
-      <SleepBand
-        day={list.findLast((d) => d.sleep)}
-        today={today}
-        loading={days.isPending}
-        actions={
-          <>
-            <button type="button" aria-busy={sync.busy} disabled={sync.busy} onClick={sync.start}>
-              <span className={sync.busy ? 'spinning' : undefined}>
-                <MaterialIcon name="sync" />
-              </span>
-              {t('health.sync')}
-            </button>
-            <Link to="/settings/health" aria-label={t('health.settings')} title={t('health.settings')}>
-              <MaterialIcon name="settings" />
-            </Link>
-          </>
-        }
-      />
+      {nothing ? (
+        <EmptyBand title={t('empty.health.title')} lead={t('empty.health.lead')} art={<Ahead />} />
+      ) : (
+        <SleepBand
+          day={list.findLast((d) => d.sleep)}
+          today={today}
+          loading={days.isPending}
+          actions={
+            <>
+              <button type="button" aria-busy={sync.busy} disabled={sync.busy} onClick={sync.start}>
+                <span className={sync.busy ? 'spinning' : undefined}>
+                  <MaterialIcon name="sync" />
+                </span>
+                {t('health.sync')}
+              </button>
+              <Link to="/settings/health" aria-label={t('health.settings')} title={t('health.settings')}>
+                <MaterialIcon name="settings" />
+              </Link>
+            </>
+          }
+        />
+      )}
       <SyncNotice state={sync.state} onClose={sync.close} />
       {list.length > 0 && <ReadinessBand day={list.findLast((d) => d.readiness)} today={today} />}
 
       <div className="wrap todaybody">
         {days.isError && <p className="warn">{t('common.error')}</p>}
-        {nothing && (
-          <div className="samplegrid">
-            <Sample section="sleep" state={state} />
-            <Sample section="heart" state={state} />
-          </div>
-        )}
+        {nothing && <HealthSources garmin={state.garmin} />}
         {days.isSuccess && !nothing && (
           <>
             <div className="trendbar">

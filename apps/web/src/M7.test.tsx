@@ -129,7 +129,8 @@ describe('phase 7: the AI assistant', () => {
     expect(screen.getByRole('textbox')).toHaveFocus();
     server.use(statusIs({ ...STATUS, available: false, model: null, budget: null }));
     renderAt('/coach');
-    expect(await screen.findByText('Zankup Coach needs an Anthropic key to work.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'The Coach is off' })).toBeInTheDocument();
+    expect(screen.getByText(/It needs an Anthropic key/)).toBeInTheDocument();
   });
 
   it('answers a question as it streams, with the tools it used and links to activities', async () => {

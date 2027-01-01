@@ -11,7 +11,6 @@ import {
   type Me,
   type MessageKey,
   type Preferences,
-  type ServiceKey,
   type Sport,
   type Welcome as WelcomeState,
   type WelcomeStep,
@@ -25,7 +24,7 @@ import { GOOGLE_RESULTS } from '../health/google';
 import '../home/home.css';
 import { locale, t } from '../i18n';
 import { useImports } from '../import/data';
-import { GARMIN_EXPORT, STRAVA_ACCOUNT } from '../import/links';
+import { GARMIN_EXPORT, GARMIN_KEYS, STRAVA_ACCOUNT } from '../import/links';
 import { MaterialIcon } from '../MaterialIcon';
 import { useSaveSettings } from '../settings';
 import { useServiceKey } from '../settings/useServiceKey';
@@ -36,11 +35,11 @@ import { PageSkeleton } from '../Skeleton';
 import { SportPicker } from '../SportPicker';
 import { useSync } from '../sync';
 import { SyncProgress } from '../SyncProgress';
+import { KeyForm, Out } from '../welcome/KeyForm';
 import '../welcome/welcome.css';
 import { Wordmark } from '../Wordmark';
 import { ImportFiles, ImportList } from './Library';
 
-const GARMIN_KEYS = 'https://connect.garmin.com/app/settings/personalApiToken';
 const ANTHROPIC_KEYS = 'https://console.anthropic.com/settings/keys';
 const RESEND_KEYS = 'https://resend.com/api-keys';
 
@@ -309,54 +308,6 @@ function You({ me, settings, onNext }: { me: Me; settings: Preferences; onNext: 
           {t('welcome.next')}
         </button>
       </Foot>
-    </form>
-  );
-}
-
-const Out = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a className="golink" href={href} target="_blank" rel="noreferrer">
-    {children}
-    <MaterialIcon name="chevron_right" />
-  </a>
-);
-
-/** A service's key: written once, tried by the server and never shown again. */
-function KeyForm({ name, label, submit }: { name: ServiceKey['name']; label: string; submit: string }) {
-  const { save } = useServiceKey(name);
-  const [value, setValue] = useState('');
-  const [expires, setExpires] = useState('');
-  const [short, setShort] = useState(false);
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    setShort(value.trim().length < 8);
-    if (value.trim().length >= 8) save.mutate({ value, expires });
-  };
-  return (
-    <form className="welcomekey" onSubmit={send} noValidate>
-      <ErrorBox message={short ? t('welcome.key.short') : (save.error?.message ?? '')} />
-      <div className={name === 'garmin' ? 'withdate' : undefined}>
-        <label className="fld">
-          {label}
-          <input
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        </label>
-        {name === 'garmin' && (
-          <label className="fld">
-            {t('keys.expiresOn')}
-            <input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
-          </label>
-        )}
-      </div>
-      <button type="submit" className="primary" disabled={save.isPending}>
-        <MaterialIcon name="key" />
-        {save.isPending ? t('keys.checking') : submit}
-      </button>
-      <p className="soft">{t('welcome.key.note')}</p>
     </form>
   );
 }

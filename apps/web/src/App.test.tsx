@@ -505,13 +505,15 @@ describe('app skeleton', () => {
   it("says when an activity does not exist or is someone else's", async () => {
     server.use(signedInAs(), details());
     renderAt('/activities/999');
-    expect(await screen.findByText('This activity does not exist or is not yours.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
   });
 
   it('has a not-found page inside the app', async () => {
     server.use(signedInAs());
     renderAt('/nowhere');
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search your activities' })).toHaveAttribute('href', '/search');
+    expect(screen.getByRole('banner')).toBeInTheDocument();
   });
 
   it('signs out and goes back to sign-in', async () => {
@@ -531,7 +533,7 @@ describe('app skeleton', () => {
   });
 
   it('has every section in the header and the tab bar', async () => {
-    server.use(signedInAs(), feed([]));
+    server.use(signedInAs(), feed([RUN]));
     const router = renderAt('/');
     const [sections, tabbar] = await screen.findAllByRole('navigation', { name: 'Main' });
     if (!sections || !tabbar) throw new Error('missing navigation');

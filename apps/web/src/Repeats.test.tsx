@@ -125,7 +125,7 @@ describe('your routes', () => {
   it('says so when there is none, and leaves the address of one that is gone', async () => {
     withRoutes([]);
     const router = open('/routes/9');
-    expect(await heading('Your routes')).toBeInTheDocument();
+    expect(await heading('Repeat a route and it will show here')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/routes');
     await userEvent.click(screen.getByRole('link', { name: 'Segments' }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/segments/));
@@ -154,7 +154,7 @@ describe('your segments', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     refuse = false;
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(await heading('Your segments')).toBeInTheDocument();
+    expect(await heading('Mark a stretch and time every effort')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/segments');
   });
 });

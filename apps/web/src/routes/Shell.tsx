@@ -12,11 +12,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router';
 
 import { api } from '../api';
+import { Offline } from '../empty/Offline';
 import { LatestActivity } from '../LatestActivity';
 import { MaterialIcon } from '../MaterialIcon';
 import { locale, t } from '../i18n';
 import { initials } from '../initials';
-import { useSync } from '../sync';
+import { keyRejected, useSync } from '../sync';
 import { SyncNow } from '../syncSheet';
 import { useOnline } from '../offline';
 import { SyncProgress } from '../SyncProgress';
@@ -90,10 +91,27 @@ function NavLink({
   );
 }
 
-/** When Garmin last synced, leading to its runs; nothing until it has synced once. */
-function SyncStatus({ runs }: { runs: SyncRun[] }) {
+/**
+ * When Garmin last synced, leading to its runs, or to a new key when it refuses the one there is; nothing
+ * until it has synced once.
+ */
+function SyncStatus({ runs, offline }: { runs: SyncRun[]; offline: boolean }) {
+  if (offline)
+    return (
+      <span className="syncstatus">
+        <MaterialIcon name="cloud_off" />
+        {t('nav.offline')}
+      </span>
+    );
   const run = runs.find((r) => r.trigger !== 'import');
   if (!run) return null;
+  if (keyRejected(runs))
+    return (
+      <Link to="/garmin-key" className="syncstatus stopped">
+        <MaterialIcon name="cloud_off" />
+        {t('nav.garminStopped')}
+      </Link>
+    );
   const at = new Date(run.finished_at ?? run.started_at);
   const text =
     run.status === 'error'
@@ -282,6 +300,10 @@ export function Shell() {
   useServerTheme();
   useServerLanguage();
   const online = useOnline();
+  // The server can answer while the browser thinks there is no connection: trying again finds out.
+  const [reached, setReached] = useState(false);
+  if (online && reached) setReached(false);
+  const offline = !online && !reached;
   const sync = useSync();
   const ai = useQuery({ ...aiStatusQuery(api), retry: false });
   const coach = !!(ai.data?.available && ai.data.enabled);
@@ -306,7 +328,7 @@ export function Shell() {
             ))}
           </nav>
           <div className="topend">
-            <SyncStatus runs={sync.runs} />
+            <SyncStatus runs={sync.runs} offline={offline} />
             {SHORTCUTS.filter((s) => coach || s.to !== '/coach').map((item) => (
               <NavLink key={item.to} item={item} current={shortcut} show="icon" />
             ))}
@@ -317,11 +339,7 @@ export function Shell() {
         <LatestActivity />
 
         <main className="main" ref={main} onPointerDown={ripple}>
-          {!online && (
-            <p className="offline" role="status">
-              {t('offline.notice')}
-            </p>
-          )}
+          {offline && <Offline onBack={() => setReached(true)} />}
           <Back pathname={pathname} />
           <Outlet />
         </main>

@@ -5,13 +5,16 @@ import {
   segmentQuery,
   segmentsQuery,
   SPORTS,
+  type MessageKey,
   type Sport,
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
 import { api } from '../api';
+import { Broken, Loop } from '../empty/art';
+import '../empty/empty.css';
 import { More } from '../home/Columns';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
@@ -26,6 +29,40 @@ const asSport = (value: string): Sport =>
 function useFormat() {
   const prefs = usePrefs();
   return useMemo(() => formatters(prefs), [prefs]);
+}
+
+/** The band without any route or segment, or when they did not come. */
+function None({
+  failed,
+  busy,
+  retry,
+  title,
+  lead,
+}: {
+  failed: boolean;
+  busy: boolean;
+  retry: () => void;
+  title: MessageKey;
+  lead: MessageKey;
+}) {
+  return (
+    <div className="wrap emptyband">
+      <div className="herotext" role={failed ? 'alert' : undefined}>
+        <h1>{t(failed ? 'failed.title' : title)}</h1>
+        <p className="lead">{t(failed ? 'failed.body' : lead)}</p>
+        <div className="bandactions">
+          {failed && (
+            <button type="button" className="primary" onClick={retry} disabled={busy}>
+              <MaterialIcon name="refresh" />
+              {t('common.retry')}
+            </button>
+          )}
+          <Link to="/activities">{t('repeats.toActivities')}</Link>
+        </div>
+      </div>
+      <div className="emptyart">{failed ? <Broken /> : <Loop />}</div>
+    </div>
+  );
 }
 
 /** The routes done more than once (OS-309): the one in the address, or the first. */
@@ -63,7 +100,15 @@ export function Routes() {
       times={times}
       failed={detail.isError}
       heading={t('repeats.everyTime')}
-      empty={<p className="lead">{t(list.isError ? 'common.error' : 'routes.empty')}</p>}
+      empty={
+        <None
+          failed={list.isError}
+          busy={list.isFetching}
+          retry={() => void list.refetch()}
+          title="empty.routes.title"
+          lead="empty.routes.lead"
+        />
+      }
     >
       <p className="repeatsnote">{t('repeats.routeNote')}</p>
     </Page>
@@ -111,10 +156,13 @@ export function Segments() {
       failed={detail.isError}
       heading={t('repeats.everyEffort')}
       empty={
-        <>
-          <p className="lead">{t(list.isError ? 'common.error' : 'segments.empty')}</p>
-          <More to="/activities">{t('repeats.toActivities')}</More>
-        </>
+        <None
+          failed={list.isError}
+          busy={list.isFetching}
+          retry={() => void list.refetch()}
+          title="empty.segments.title"
+          lead="empty.segments.lead"
+        />
       }
     >
       <div className="repeatsnote">

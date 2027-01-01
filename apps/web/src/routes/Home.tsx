@@ -6,17 +6,17 @@ import { api } from '../api';
 import { Band } from '../home/Band';
 import { GoalsColumn, LastActivity, LastNight } from '../home/Columns';
 import { FirstSteps } from '../home/FirstSteps';
+import { Fresh } from '../home/Fresh';
 import { Hero } from '../home/Hero';
 import '../home/home.css';
 import { useFormat } from '../progress/more/data';
-import { Sample } from '../sample/Sample';
 import { useWelcomeState } from '../sample/useWelcomeState';
 import { localToday } from '../week/today';
 
 /**
  * Today (Home, OS-903, OS-904): the day in one sentence with the readiness and the week, then the last
  * activity, last night and the goals side by side, and at the foot the Coach and what is worth a look.
- * An account without activities has its first steps and samples instead (OS-809, OS-810).
+ * An account without activities has how to bring them and its first steps instead (OS-809, OS-810).
  */
 export function Home() {
   const [today] = useState(localToday);
@@ -29,37 +29,31 @@ export function Home() {
   const health = useQuery(healthDaysQuery(api, daysBefore(today, 29), daysBefore(today, -1)));
   const days = health.data ?? [];
   const fresh = state?.activities === false;
+  const ready = days.some((d) => d.day === today && d.readiness);
 
   return (
     <div className="todaypage">
-      <Hero
-        today={today}
-        days={days}
-        week={week.data}
-        items={items}
-        format={format}
-        loading={week.isPending || health.isPending}
-        fresh={fresh}
-      />
+      {fresh && !ready ? (
+        <Fresh state={state} />
+      ) : (
+        <Hero
+          today={today}
+          days={days}
+          week={week.data}
+          items={items}
+          format={format}
+          loading={week.isPending || health.isPending}
+          fresh={fresh}
+        />
+      )}
       <div className="wrap todaybody">
         <FirstSteps state={state} />
-        {fresh ? (
-          // Nothing to show yet: samples, and what a health source already gives (OS-809).
-          <div className="samplegrid">
-            <Sample section="week" state={state} />
-            <Sample section="activities" state={state} />
-            <Sample section="estimates" state={state} />
-            {state.health ? (
-              <LastNight days={days} today={today} />
-            ) : (
-              <Sample section="sleep" state={state} />
-            )}
-          </div>
-        ) : (
+        {/* Before the first activity, only what a health source already gives (OS-809). */}
+        {(!fresh || state.health) && (
           <div className="cols">
-            <LastActivity items={items} today={today} format={format} />
+            {!fresh && <LastActivity items={items} today={today} format={format} />}
             <LastNight days={days} today={today} />
-            <GoalsColumn today={today} format={format} />
+            {!fresh && <GoalsColumn today={today} format={format} />}
           </div>
         )}
       </div>

@@ -4,6 +4,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
 import { api } from '../api';
+import { Ahead } from '../empty/art';
+import { EmptyBand } from '../empty/EmptyBand';
+import { Failed } from '../empty/Failed';
 import '../form/form.css';
 import { More } from '../home/Columns';
 import '../home/home.css';
@@ -48,24 +51,17 @@ export function Notifications() {
   const latest = notices[0];
   return (
     <div className="todaypage noticespage">
-      <section className="hero">
-        <div className="wrap">
-          {latest ? (
+      {latest ? (
+        <section className="hero">
+          <div className="wrap">
             <Latest notice={latest} />
-          ) : (
-            <div className="herotext">
-              <h1>{t(events.isError ? 'home.notifications' : 'notices.none')}</h1>
-              {events.isError ? (
-                <p className="lead" role="alert">
-                  {t('common.error')}
-                </p>
-              ) : (
-                <p className="lead">{t('notices.noneLead')}</p>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      ) : events.isError ? (
+        <Failed retry={() => void events.refetch()} busy={events.isFetching} />
+      ) : (
+        <EmptyBand title={t('notices.none')} lead={t('notices.noneLead')} art={<Ahead />} />
+      )}
       <div className="wrap todaybody noticesbody">
         {latest && <List notices={notices} />}
         <Choices />

@@ -39,6 +39,7 @@ const files = {
   privacy: () => import('./routes/Privacy'),
   search: () => import('./routes/Search'),
   settings: () => import('./routes/Settings'),
+  garminKey: () => import('./routes/GarminKey'),
   gear: () => import('./routes/Gear'),
   import: () => import('./routes/Import'),
   review: () => import('./routes/Review'),
@@ -102,6 +103,7 @@ const screens: RouteObject[] = [
   { path: 'segments', ...screen(files.repeats, 'Segments') },
   { path: 'segments/:id', ...screen(files.repeats, 'Segments') },
   { path: 'sync', ...screen(files.sync, 'Sync') },
+  { path: 'garmin-key', ...screen(files.garminKey, 'GarminKey') },
   { path: 'settings', ...screen(files.settings, 'Settings') },
   { path: 'settings/:section', ...screen(files.settings, 'Settings') },
   { path: 'settings/import', ...screen(files.import, 'Import') },
@@ -115,7 +117,7 @@ const screens: RouteObject[] = [
 
 export const routes: RouteObject[] = [
   {
-    errorElement: <AppError />,
+    errorElement: <AppError lone />,
     children: [
       { path: '/sign-in', element: <SignIn /> },
       { path: '/setup', ...screen(files.setup, 'Setup') },

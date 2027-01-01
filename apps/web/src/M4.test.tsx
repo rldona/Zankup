@@ -248,7 +248,7 @@ describe('phase 4 screens', () => {
   it('an expired link says so', async () => {
     // No link has this token: the mock API's share links answer 404, as the server.
     renderAt('/s/old');
-    expect(await screen.findByText('This link has expired or does not exist.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'This link no longer works' })).toBeInTheDocument();
   });
 
   it('a month in review: totals against the month before, records and gear', async () => {

@@ -57,6 +57,8 @@ import { ActivitySkeleton } from '../Skeleton';
 import { CardTitle } from '../ui';
 import { MaterialIcon } from '../MaterialIcon';
 import { PHONE, useMedia } from '../media';
+import { Failed } from '../empty/Failed';
+import { NotFound } from './NotFound';
 import '../detail/activity.css';
 import '../detail/page.css';
 
@@ -78,20 +80,14 @@ export function Activity() {
   useActivityContext(id, valid);
 
   if (!valid || (activity.error instanceof ApiError && activity.error.status === 404)) {
-    return (
-      <section className="page">
-        <p className="state">{t('activity.notFound')}</p>
-      </section>
-    );
+    return <NotFound />;
   }
   if (activity.data) return <Detail activity={activity.data} />; // kept offline, even if a refetch failed
   if (activity.isError) {
     return (
-      <section className="page">
-        <p className="state" role="alert">
-          {t('common.error')}
-        </p>
-      </section>
+      <div className="todaypage">
+        <Failed retry={() => void activity.refetch()} busy={activity.isFetching} />
+      </div>
     );
   }
   return (

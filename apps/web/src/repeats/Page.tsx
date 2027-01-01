@@ -52,7 +52,7 @@ export function Page({
             <NavLink to="/routes">{t('repeats.routes')}</NavLink>
             <NavLink to="/segments">{t('repeats.segments')}</NavLink>
           </nav>
-          {current ? (
+          {current && (
             <>
               <Picker base={base} items={items} current={current} />
               <div className="repeatsgrid">
@@ -75,13 +75,9 @@ export function Page({
                 )}
               </div>
             </>
-          ) : (
-            <div className="herotext">
-              <h1>{t(base === '/routes' ? 'routes.title' : 'segments.title')}</h1>
-              {empty}
-            </div>
           )}
         </div>
+        {!current && empty}
       </section>
       {current && (
         <div className="wrap todaybody repeatsbody">

@@ -15,8 +15,8 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { Link, Outlet, useMatch, useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../api';
+import { EmptyFeed, GhostRows } from '../empty/EmptyFeed';
 import { locale, t } from '../i18n';
-import { Sample } from '../sample/Sample';
 import { useWelcomeState } from '../sample/useWelcomeState';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
@@ -78,6 +78,7 @@ export function Feed() {
   const sync = useSyncNow();
   const state = useWelcomeState();
   const navigate = useNavigate();
+  const empty = feed.isSuccess && items.length === 0 && !sport;
 
   const cards = items.map((activity, i) => {
     const start = localStart(activity.start_utc, activity.timezone);
@@ -102,18 +103,24 @@ export function Feed() {
       >
         <div className="feedinner">
           <header className="feedhead">
-            <div>
-              <Headline months={months.data} format={format} />
-              <div className="feedlinks">
-                <Link to="/routes">
-                  {t('routes.title')}
-                  <MaterialIcon name="chevron_right" />
-                </Link>
-                <Link to="/segments">
-                  {t('segments.title')}
-                  <MaterialIcon name="chevron_right" />
-                </Link>
-              </div>
+            <div className={empty ? 'emptyfeed' : undefined}>
+              {empty ? (
+                <EmptyFeed state={state} />
+              ) : (
+                <>
+                  <Headline months={months.data} format={format} />
+                  <div className="feedlinks">
+                    <Link to="/routes">
+                      {t('routes.title')}
+                      <MaterialIcon name="chevron_right" />
+                    </Link>
+                    <Link to="/segments">
+                      {t('segments.title')}
+                      <MaterialIcon name="chevron_right" />
+                    </Link>
+                  </div>
+                </>
+              )}
             </div>
             <div className="feedtools">
               <button
@@ -131,58 +138,64 @@ export function Feed() {
               <ViewSwitch />
             </div>
           </header>
-          <div className="feedfilters">
-            {/* The search bar opens the search with the text, where the filters are. */}
-            <form
-              role="search"
-              className="feedsearch"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const q = new FormData(event.currentTarget).get('q')?.toString().trim();
-                void navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
-              }}
-            >
-              <MaterialIcon name="search" />
-              <input
-                type="search"
-                name="q"
-                aria-label={t('nav.search')}
-                placeholder={t('search.placeholder')}
-                enterKeyHint="search"
-              />
-            </form>
-            <div className="chips" role="group" aria-label={t('feed.sports')}>
-              <button type="button" className="chip" aria-pressed={sport === null} onClick={() => pick(null)}>
-                {t('feed.all')}
-              </button>
-              {CHIPS.map((s) => (
+          {empty ? (
+            <GhostRows />
+          ) : (
+            <div className="feedfilters">
+              {/* The search bar opens the search with the text, where the filters are. */}
+              <form
+                role="search"
+                className="feedsearch"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const q = new FormData(event.currentTarget).get('q')?.toString().trim();
+                  void navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+                }}
+              >
+                <MaterialIcon name="search" />
+                <input
+                  type="search"
+                  name="q"
+                  aria-label={t('nav.search')}
+                  placeholder={t('search.placeholder')}
+                  enterKeyHint="search"
+                />
+              </form>
+              <div className="chips" role="group" aria-label={t('feed.sports')}>
                 <button
-                  key={s}
                   type="button"
                   className="chip"
-                  aria-pressed={sport === s}
-                  onClick={() => pick(s)}
+                  aria-pressed={sport === null}
+                  onClick={() => pick(null)}
                 >
-                  <SportGlyph sport={s} />
-                  {t(`sport.${s}`)}
+                  {t('feed.all')}
                 </button>
-              ))}
+                {CHIPS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="chip"
+                    aria-pressed={sport === s}
+                    onClick={() => pick(s)}
+                  >
+                    <SportGlyph sport={s} />
+                    {t(`sport.${s}`)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {feed.isPending && <FeedSkeleton />}
           {feed.isError && !feed.data && (
-            <p className="state" role="alert">
-              {t('common.error')}
-            </p>
+            <div className="state" role="alert">
+              <p>{t('failed.title')}</p>
+              <button type="button" onClick={() => void feed.refetch()} disabled={feed.isFetching}>
+                {t('common.retry')}
+              </button>
+            </div>
           )}
-          {feed.isSuccess &&
-            items.length === 0 &&
-            (sport ? (
-              <p className="state">{t('feed.emptySport')}</p>
-            ) : (
-              <Sample section="activities" state={state} />
-            ))}
+          {feed.isSuccess && items.length === 0 && sport && <p className="state">{t('feed.emptySport')}</p>}
 
           <div className={`feedcols${preview ? ' wide' : ''}`}>
             <div className="feedlist">

@@ -1,5 +1,7 @@
+import { Link } from 'react-router';
+
 import { locale, t } from '../i18n';
-import { useSync } from '../sync';
+import { keyRejected, useSync } from '../sync';
 import { SyncProgress } from '../SyncProgress';
 
 /** The Sync screen (OS-209, OS-226): sync now, load the whole history, and the latest runs. */
@@ -22,6 +24,11 @@ export function Sync() {
       {start.isError && (
         <p className="note" role="alert">
           {start.error.message}
+        </p>
+      )}
+      {keyRejected(runs) && (
+        <p>
+          {t('renew.rejected')} <Link to="/garmin-key">{t('renew.link')}</Link>
         </p>
       )}
       {latest && (

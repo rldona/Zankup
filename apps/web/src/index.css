@@ -293,6 +293,11 @@ svg.i.m {
   white-space: nowrap;
 }
 
+.topend > .syncstatus.stopped {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .topend > .syncstatus svg.i {
   width: 18px;
   height: 18px;
@@ -1486,7 +1491,7 @@ img.avatar {
   color: var(--muted);
 }
 
-/* Offline (OS-211). */
+/* A notice across the page, as Stats' while it recomputes. */
 .offline {
   margin: 0;
   padding: 8px 16px;
@@ -4260,64 +4265,6 @@ button.danger svg.i {
   .ripple {
     animation-duration: 1ms;
   }
-}
-
-/* Home's first steps (OS-810): what is left, as a menu; what is done, ticked and quiet. */
-.firststeps {
-  margin-bottom: 24px;
-}
-
-.firststeps ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.firststeps li > * {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.firststeps li span {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-}
-
-.firststeps li small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.firststeps li i {
-  color: var(--muted);
-  font-size: 20px;
-  font-style: normal;
-}
-
-.firststeps li svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-.firststeps .done b {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.firststeps .done svg {
-  color: var(--accent);
-}
-
-.firststeps > .note {
-  margin: 12px 0 0;
 }
 
 /* Settings › Your data, for the admin (OS-811): each person's room, the size on the right. */

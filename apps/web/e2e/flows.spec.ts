@@ -412,7 +412,7 @@ test('no serious accessibility problems on the main screens', async ({ page }, i
   }
 });
 
-test('a new account sees samples with a way to turn each on (OS-809)', async ({ page }, info) => {
+test('a new account sees how to start, and samples in Stats (OS-809)', async ({ page }, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
   const nothing = { activities: false, importing: false, garmin: false, health: false, goal: false };
   await page.route('**/api/welcome', (route) =>
@@ -420,17 +420,19 @@ test('a new account sees samples with a way to turn each on (OS-809)', async ({ 
   );
   await page.goto('/sign-in');
   await signIn(page, lang(info.project.name));
-  for (const [path, samples] of [
-    ['/', 4],
-    ['/progress', 4],
-    ['/stats', 3],
+  for (const [path, title] of [
+    ['/', 'first.title'],
+    ['/progress', 'empty.form.title'],
+    ['/nowhere', 'notFound.title'],
+    ['/stats', 'nav.stats'],
   ] as const) {
     await page.goto(path);
-    await expect(page.getByRole('button', { name: w('sample.enable') })).toHaveCount(samples);
+    await expect(page.getByRole('heading', { name: w(title) })).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();
     const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${path}: ${v.id}`)).toEqual([]);
   }
+  await expect(page.getByRole('button', { name: w('sample.enable') })).toHaveCount(3);
   await page
     .getByRole('button', { name: w('sample.enable') })
     .first()

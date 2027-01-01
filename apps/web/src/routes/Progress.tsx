@@ -3,12 +3,18 @@
  * they could run, whether they will meet their goals and how hard they go; their thresholds, and the
  * rest of what their training says. Each part leads to its page under /progress.
  */
+import { Link } from 'react-router';
+
+import { Curve } from '../empty/art';
+import { bringFrom } from '../empty/bring';
+import { EmptyBand } from '../empty/EmptyBand';
 import { t } from '../i18n';
 import { FitnessBand } from '../form/FitnessBand';
 import { HowHard, HowMuch, Thresholds, WhatToday } from '../form/Questions';
 import { GoalsColumn } from '../home/Columns';
 import '../home/home.css';
 import '../form/form.css';
+import { MaterialIcon } from '../MaterialIcon';
 import { EffortCard } from '../progress/Fitness';
 import { useToday } from '../progress/fitness/data';
 import { MonthlyCard, SourcesCard } from '../progress/More';
@@ -31,20 +37,19 @@ export function Progress() {
   if (state?.activities === false)
     return (
       <div className="todaypage formpage">
-        <section className="hero">
-          <div className="wrap herotext">
-            <h1>{t('nav.form')}</h1>
-            <p className="lead">{t('form.lead')}</p>
-          </div>
-        </section>
-        <div className="wrap todaybody">
-          <div className="samplegrid">
-            <Sample section="volume" state={state} />
-            <Sample section="fitness" state={state} />
-            <Sample section="estimates" state={state} />
-            {goals}
-          </div>
-        </div>
+        <EmptyBand
+          tall={!state.goal}
+          title={t('empty.form.title')}
+          lead={t('empty.form.lead')}
+          art={<Curve />}
+          actions={
+            <Link className="primary" to={bringFrom(state)}>
+              <MaterialIcon name="upload" />
+              {t('empty.bring')}
+            </Link>
+          }
+        />
+        {state.goal && <div className="wrap todaybody">{goals}</div>}
       </div>
     );
   return (
