@@ -1,4 +1,4 @@
-import { decodePolyline, mapStyle, routeThumbnail, themes, type Sport } from '@zankup/core';
+import { decodePolyline, mapStyle, routeThumbnail, themes, type Sport, type Theme } from '@zankup/core';
 import type { GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -7,7 +7,10 @@ import { useResolvedTheme } from '../theme';
 import { hasWebGL, loadMapLibre } from './maplibre';
 
 /** The pointer runs over the list: the map only follows once it rests on a row. */
-const REST_MS = 150;
+const REST_MS = 60;
+
+/** How far below the screen a picture may be when its map starts: it is there on scrolling to it. */
+const AHEAD = '800px';
 
 type Point = [number, number];
 
@@ -24,6 +27,22 @@ function boundsOf(points: Point[]): [Point, Point] {
     [Math.min(...lons), Math.min(...lats)],
     [Math.max(...lons), Math.max(...lats)],
   ];
+}
+
+/** The theme's map with the route already in it: one drawing, instead of the map and then the route. */
+function styleWith(theme: Theme, points: Point[], colour: string) {
+  const style = mapStyle(theme) as { sources: object; layers: object[] };
+  const layout = { 'line-cap': 'round', 'line-join': 'round' };
+  const layer = (id: string, paint: object) => ({ id, type: 'line', source: 'route', layout, paint });
+  return {
+    ...style,
+    sources: { ...style.sources, route: { type: 'geojson', data: line(points) } },
+    layers: [
+      ...style.layers,
+      layer('route-casing', { 'line-color': theme.surface, 'line-width': 7 }),
+      layer('route', { 'line-color': colour, 'line-width': 4 }),
+    ],
+  };
 }
 
 /**
@@ -52,19 +71,25 @@ export function RoutePicture({
   const [drawn, setDrawn] = useState<string | null>(null);
   const key = `${theme} ${sport} ${route}`;
   const points = useMemo(() => decodePolyline(route).map(([lat, lon]): Point => [lon, lat]), [route]);
-  const latest = useRef(points);
+  const latest = useRef({ points, colour, key });
+  /** The route the map has finished drawing; null while it changes. */
+  const settled = useRef<string | null>(null);
   useEffect(() => {
-    latest.current = points;
-  }, [points]);
+    latest.current = { points, colour, key };
+  }, [points, colour, key]);
 
-  // No map for a picture that is off the screen, or in a list hidden behind an open activity.
+  // No map for a picture far from the screen, or in a list hidden behind an open activity.
   useEffect(() => {
     const element = box.current;
     if (!webgl || seen || !element) return;
     if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setSeen(true);
-    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setSeen(true);
+      },
+      // The page scrolls inside <main>: a margin around the window would not reach what it cuts off.
+      { root: element.closest('main'), rootMargin: AHEAD },
+    );
     observer.observe(element);
     return () => observer.disconnect();
   }, [webgl, seen]);
@@ -78,39 +103,25 @@ export function RoutePicture({
       (maplibre) => {
         if (disposed) return;
         const fit = { padding: 24, animate: false };
+        const start = latest.current;
         const created = new maplibre.Map({
           container: element,
-          style: mapStyle(themes[theme]) as never,
-          bounds: boundsOf(latest.current),
+          style: styleWith(themes[theme], start.points, start.colour) as never,
+          bounds: boundsOf(start.points),
           fitBoundsOptions: fit,
           attributionControl: { compact: true },
           interactive: false,
+          fadeDuration: 0, // The names would take 300 ms to fade in, and the picture waits for them.
         });
         instance = created;
         // The shape under the map already says what it is.
         created.getCanvas().setAttribute('aria-hidden', 'true');
-        created.on('resize', () => created.fitBounds(boundsOf(latest.current), fit));
-        // The credits start folded behind their (i), as on the other maps.
-        created.once('idle', () =>
-          element.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'),
-        );
-        created.on('load', () => {
-          created.addSource('route', { type: 'geojson', data: line([]) });
-          const layout = { 'line-cap': 'round', 'line-join': 'round' } as const;
-          created.addLayer({
-            id: 'route-casing',
-            type: 'line',
-            source: 'route',
-            layout,
-            paint: { 'line-color': themes[theme].surface, 'line-width': 7 },
-          });
-          created.addLayer({
-            id: 'route',
-            type: 'line',
-            source: 'route',
-            layout,
-            paint: { 'line-width': 4 },
-          });
+        created.on('resize', () => created.fitBounds(boundsOf(latest.current.points), fit));
+        created.once('idle', () => {
+          // The credits start folded behind their (i), as on the other maps.
+          element.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+          settled.current = start.key;
+          setDrawn(start.key);
           setMap(created);
         });
       },
@@ -123,24 +134,26 @@ export function RoutePicture({
     };
   }, [seen, theme]);
 
-  const first = drawn === null;
+  // Another route on the same map.
   useEffect(() => {
-    if (!map || points.length < 2) return;
-    const done = () => setDrawn(key);
-    const timer = setTimeout(
-      () => {
-        void map.getSource<GeoJSONSource>('route')?.setData(line(points));
-        map.setPaintProperty('route', 'line-color', colour);
-        map.fitBounds(boundsOf(points), { padding: 24, animate: false });
-        map.once('idle', done);
-      },
-      first ? 0 : REST_MS,
-    );
+    if (!map || points.length < 2 || settled.current === key) return;
+    const done = () => {
+      settled.current = key;
+      setDrawn(key);
+    };
+    const timer = setTimeout(() => {
+      settled.current = null;
+      setDrawn(null);
+      void map.getSource<GeoJSONSource>('route')?.setData(line(points));
+      map.setPaintProperty('route', 'line-color', colour);
+      map.fitBounds(boundsOf(points), { padding: 24, animate: false });
+      map.once('idle', done);
+    }, REST_MS);
     return () => {
       clearTimeout(timer);
       map.off('idle', done);
     };
-  }, [map, points, colour, key, first]);
+  }, [map, points, colour, key]);
 
   return (
     <div className="routepicture" style={{ aspectRatio: `${width} / ${height}` }}>

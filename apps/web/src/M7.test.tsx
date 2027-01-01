@@ -126,7 +126,8 @@ describe('phase 7: the AI assistant', () => {
     // A question picked on Today arrives at the Coach written, ready to send.
     await userEvent.click(await screen.findByRole('link', { name: 'Should I rest tomorrow?' }));
     expect(await screen.findByRole('textbox')).toHaveValue('Should I rest tomorrow?');
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    // The focus comes just after the box is painted.
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus());
     server.use(statusIs({ ...STATUS, available: false, model: null, budget: null }));
     renderAt('/coach');
     expect(await screen.findByRole('heading', { name: 'The Coach is off' })).toBeInTheDocument();

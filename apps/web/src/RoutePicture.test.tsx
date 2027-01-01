@@ -7,16 +7,22 @@ import { RoutePicture } from './detail/RoutePicture';
 const webgl = vi.hoisted(() => ({ on: true }));
 const maps: FakeMap[] = [];
 
+type Data = { geometry: { coordinates: number[][] } };
+type Style = {
+  sources: { route: { data: Data } };
+  layers: { id: string; paint: { 'line-color'?: string } }[];
+};
+
 /** MapLibre without drawing: it remembers what it was asked and settles when told to. */
 class FakeMap {
   handlers: [string, () => void][] = [];
-  data: { geometry: { coordinates: number[][] } } | null = null;
-  colour = '';
+  data: Data;
+  colour: string;
   removed = false;
   fitBounds = vi.fn();
-  addSource = vi.fn();
-  addLayer = vi.fn();
-  constructor(readonly options: { interactive: boolean }) {
+  constructor(readonly options: { interactive: boolean; style: Style }) {
+    this.data = options.style.sources.route.data;
+    this.colour = options.style.layers.find((l) => l.id === 'route')?.paint['line-color'] ?? '';
     maps.push(this);
   }
   on(event: string, handler: () => void) {
@@ -32,7 +38,7 @@ class FakeMap {
     for (const [e, handler] of [...this.handlers]) if (e === event) handler();
   }
   getCanvas = () => document.createElement('canvas');
-  getSource = () => ({ setData: (data: FakeMap['data']) => (this.data = data) });
+  getSource = () => ({ setData: (data: Data) => (this.data = data) });
   setPaintProperty(_layer: string, _name: string, value: string) {
     this.colour = value;
   }
@@ -82,13 +88,13 @@ describe('RoutePicture', () => {
     await waitFor(() => expect(maps).toHaveLength(1));
     const map = maps[0] as FakeMap;
     expect(map.options.interactive).toBe(false);
-    act(() => map.fire('load'));
-    await waitFor(() => expect(map.data?.geometry.coordinates).toHaveLength(3));
+    // The route is in the map from its first drawing.
+    expect(map.data.geometry.coordinates).toHaveLength(3);
     expect(ready(container)).toBe('false');
     act(() => map.fire('idle'));
     expect(ready(container)).toBe('true');
     // GeoJSON wants the longitude first.
-    expect(map.data?.geometry.coordinates[0]).toEqual([-120.2, 38.5]);
+    expect(map.data.geometry.coordinates[0]).toEqual([-120.2, 38.5]);
     expect(map.colour).toBe(themes.light.run);
 
     // Another route: its shape until the same map has it.
@@ -98,6 +104,15 @@ describe('RoutePicture', () => {
     act(() => map.fire('idle'));
     expect(ready(container)).toBe('true');
     expect(maps).toHaveLength(1);
+
+    // Left for another while it was being drawn, and back: shown only when the map has settled on it.
+    rerender(picture(RUN, 'run'));
+    await waitFor(() => expect(map.colour).toBe(themes.light.run));
+    rerender(picture(RIDE, 'ride'));
+    expect(ready(container)).toBe('false');
+    await waitFor(() => expect(map.colour).toBe(themes.light.ride));
+    act(() => map.fire('idle'));
+    expect(ready(container)).toBe('true');
 
     unmount();
     expect(map.removed).toBe(true);
