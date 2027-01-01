@@ -1,75 +1,63 @@
-import { aiStatusQuery } from '@zankup/core';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { activitiesQuery, daysBefore, healthDaysQuery, weekQuery } from '@zankup/core';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 
 import { api } from '../api';
+import { Band } from '../home/Band';
+import { GoalsColumn, LastActivity, LastNight } from '../home/Columns';
 import { FirstSteps } from '../home/FirstSteps';
-import { LastDay, LastSevenDays, Metrics, UsualWeek } from '../home/Widgets';
-import { t } from '../i18n';
-import { MaterialIcon } from '../MaterialIcon';
-import { Sample } from '../sample/Sample';
+import { Fresh } from '../home/Fresh';
+import { Hero } from '../home/Hero';
+import '../home/home.css';
+import { useFormat } from '../progress/more/data';
 import { useWelcomeState } from '../sample/useWelcomeState';
-import { WeekHeader } from '../week/WeekHeader';
-import { Wordmark } from '../Wordmark';
+import { localToday } from '../week/today';
 
 /**
- * Home (OS-903, OS-904), as the app's: this week, the last day with activities, the metrics and the last
- * seven days, in that order (the last seven days at the end) at every size (docs/prototypes/web). On a phone the header is the wordmark
- * with the Coach and the notifications; from 600 px those two are in the rail.
+ * Today (Home, OS-903, OS-904): the day in one sentence with the readiness and the week, then the last
+ * activity, last night and the goals side by side, and at the foot the Coach and what is worth a look.
+ * An account without activities has how to bring them and its first steps instead (OS-809, OS-810).
  */
 export function Home() {
-  const ai = useQuery({ ...aiStatusQuery(api), retry: false });
+  const [today] = useState(localToday);
+  const format = useFormat();
   const state = useWelcomeState();
+  const feed = useInfiniteQuery(activitiesQuery(api));
+  const items = useMemo(() => feed.data?.pages.flatMap((p) => p.items) ?? [], [feed.data]);
+  const week = useQuery(weekQuery(api, today));
+  // The last thirty days, as Health opens; `end` is exclusive: tomorrow, so today comes too.
+  const health = useQuery(healthDaysQuery(api, daysBefore(today, 29), daysBefore(today, -1)));
+  const days = health.data ?? [];
+  const fresh = state?.activities === false;
+  const ready = days.some((d) => d.day === today && d.readiness);
+
   return (
-    <section className="page home">
-      {/* On a phone, as the app: the wordmark on the left, then the Coach and the notifications. From
-          600 px the wordmark is centred and those two live in the rail. */}
-      <div className="titlebar">
-        <span className="homemark" aria-hidden="true">
-          <Wordmark height="1.1rem" />
-        </span>
-        <h1>{t('nav.home')}</h1>
-        {ai.data?.available && ai.data.enabled && (
-          <Link to="/coach" className="iconbtn phone-only" aria-label={t('nav.coach')} title={t('nav.coach')}>
-            <MaterialIcon name="wand_stars" />
-          </Link>
-        )}
-        <Link
-          to="/notifications"
-          className="iconbtn phone-only"
-          aria-label={t('home.notifications')}
-          title={t('home.notifications')}
-        >
-          <MaterialIcon name="notifications" />
-        </Link>
-      </div>
-      {/* One column at every size: the week across the full width, then the last day, the metrics in
-          one row where there is room, and the last seven days in one card at the end. */}
-      <FirstSteps state={state} />
-      {state?.activities === false ? (
-        // Nothing to show yet: samples, and what a health source already gives (OS-809).
-        <div className="samplegrid">
-          <Sample section="week" state={state} />
-          <Sample section="activities" state={state} />
-          <Sample section="estimates" state={state} />
-          {state.health ? <LastSevenDays /> : <Sample section="sleep" state={state} />}
-        </div>
+    <div className="todaypage">
+      {fresh && !ready ? (
+        <Fresh state={state} />
       ) : (
-        <div className="homegrid">
-          <div className="h-week">
-            <WeekHeader footer={<UsualWeek />} />
-          </div>
-          <div className="h-day">
-            <LastDay />
-          </div>
-          <div className="h-metrics">
-            <Metrics />
-          </div>
-          <div className="h-last">
-            <LastSevenDays />
-          </div>
-        </div>
+        <Hero
+          today={today}
+          days={days}
+          week={week.data}
+          items={items}
+          format={format}
+          loading={week.isPending || health.isPending}
+          fresh={fresh}
+        />
       )}
-    </section>
+      <div className="wrap todaybody">
+        <FirstSteps state={state} />
+        {/* Before the first activity, only what a health source already gives (OS-809). */}
+        {(!fresh || state.health) && (
+          <div className="cols">
+            {!fresh && <LastActivity items={items} today={today} format={format} />}
+            <LastNight days={days} today={today} />
+            {!fresh && <GoalsColumn today={today} format={format} />}
+          </div>
+        )}
+      </div>
+      {!fresh && <Band format={format} state={state} />}
+    </div>
   );
 }

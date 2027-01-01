@@ -5,7 +5,6 @@ import { createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from './App';
-import { db } from './mocks/db';
 import { server } from './mocks/node';
 import { json, route, type Res } from './mocks/route';
 import { routes } from './router';
@@ -49,28 +48,10 @@ beforeEach(() => {
 });
 
 describe('sample data until there is some (OS-809)', () => {
-  it('fills Home, still and out of reach, and asks for nothing', async () => {
-    const { asked } = open('/');
-    expect(await titles()).toEqual([
-      'Your week will show here',
-      'Your activities will show here',
-      "Here you'll see your VO₂ max and FTP",
-      "Here you'll see your sleep",
-    ]);
-    for (const picture of document.querySelectorAll('.samplepic')) {
-      expect(picture).toHaveAttribute('aria-hidden', 'true');
-      expect(picture).toHaveAttribute('inert');
-      expect(picture.querySelector('a, button, [tabindex]')).toBeNull();
-    }
-    asked.length = 0;
-    await new Promise((done) => setTimeout(done, 100));
-    expect(asked).toEqual([]);
-  });
-
   it('opens the steps of a section, and where they are done', async () => {
-    const { router } = open('/');
+    const { router } = open('/stats');
     await userEvent.click(
-      within(await sample('Your week will show here')).getByRole('button', { name: 'Enable now' }),
+      within(await sample("Here you'll see how much you train")).getByRole('button', { name: 'Enable now' }),
     );
     const steps = await screen.findByRole('dialog', { name: 'Bring your activities' });
     expect(within(steps).getAllByRole('listitem')).toHaveLength(3);
@@ -79,53 +60,32 @@ describe('sample data until there is some (OS-809)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
   });
 
-  it('says when something is on its way', async () => {
-    open('/', { garmin: true });
-    await userEvent.click(
-      within(await sample('Your week will show here')).getByRole('button', { name: 'Enable now' }),
-    );
-    expect(await screen.findByRole('dialog')).toHaveTextContent('already on its way');
-  });
-
-  it('leaves Home as soon as an activity arrives', async () => {
-    const { now, queryClient } = open('/');
-    await sample('Your week will show here');
-    now.activities = true;
-    await queryClient.invalidateQueries({ queryKey: ['welcome'] });
-    expect(await screen.findByRole('heading', { name: 'Last 7 days' })).toBeInTheDocument();
-    expect(screen.queryByText('Example')).not.toBeInTheDocument();
-  });
-
-  it('keeps on Progress only what is not turned on yet', async () => {
-    open('/progress', { goal: true });
+  it('fills Stats, still and out of reach', async () => {
+    open('/stats');
     expect(await titles()).toEqual([
       "Here you'll see how much you train",
       "Here you'll see your fitness and fatigue",
       "Here you'll see your VO₂ max and FTP",
     ]);
+    for (const picture of document.querySelectorAll('.samplepic')) {
+      expect(picture).toHaveAttribute('aria-hidden', 'true');
+      expect(picture).toHaveAttribute('inert');
+      expect(picture.querySelector('a, button, [tabindex]')).toBeNull();
+    }
   });
 
-  it('fills Stats too', async () => {
-    open('/stats');
-    expect(await titles()).toHaveLength(3);
+  it('says when something is on its way', async () => {
+    open('/stats', { garmin: true });
+    await userEvent.click(
+      within(await sample("Here you'll see how much you train")).getByRole('button', { name: 'Enable now' }),
+    );
+    expect(await screen.findByRole('dialog')).toHaveTextContent('already on its way');
   });
 
   it('shows none with everything on', async () => {
     open('/progress', { activities: true, health: true, goal: true });
-    expect(await screen.findByRole('heading', { name: 'Progress' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'More about your training' })).toBeInTheDocument();
     expect(screen.queryByText('Example')).not.toBeInTheDocument();
-  });
-
-  it('shows the activities sample in an empty list', async () => {
-    db.activities.length = 0;
-    open('/activities');
-    expect(await titles()).toEqual(['Your activities will show here']);
-  });
-
-  it('shows sleep and heart samples in Health without any data', async () => {
-    server.use(route('get', '/api/wellness/days', () => json('/api/wellness/days', 'get', [])));
-    open('/health', { activities: true });
-    expect(await titles()).toEqual(["Here you'll see your sleep", "Here you'll see your HRV and readiness"]);
   });
 
   it('only says so when just this period of Health is empty', async () => {

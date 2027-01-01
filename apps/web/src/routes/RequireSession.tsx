@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { api } from '../api';
-import { t } from '../i18n';
+import { Failed } from '../empty/Failed';
+import { Lone } from '../empty/Lone';
 import { PageSkeleton } from '../Skeleton';
 
 /** Renders the signed-in part of the app, or sends to /sign-in (keeping where you wanted to go). */
@@ -22,12 +23,9 @@ export function RequireSession() {
   if (me.isPending) return <PageSkeleton />;
   if (me.isError)
     return (
-      <p className="state" role="alert">
-        {t('common.error')}{' '}
-        <button type="button" onClick={() => void me.refetch()}>
-          {t('common.retry')}
-        </button>
-      </p>
+      <Lone>
+        <Failed retry={() => void me.refetch()} busy={me.isFetching} />
+      </Lone>
     );
   return <Outlet />;
 }

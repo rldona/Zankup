@@ -1,0 +1,158 @@
+/* Gear: what is in use, large and with its limit, and the retired in a smaller list. No cards. */
+.gearpage .wrap {
+  display: grid;
+  gap: 48px;
+  padding-block: 40px 72px;
+}
+
+.crumbrow + .gearpage .wrap {
+  padding-top: 8px;
+}
+
+.geartop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 56px;
+}
+
+.geartop > div {
+  display: grid;
+  gap: 8px;
+}
+
+.geartop h1 {
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.06;
+}
+
+.geartop p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.gearpage h2 {
+  margin: 0 0 20px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.gearlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 40px 72px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gearlist li {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.gearlist p {
+  margin: 0;
+}
+
+.gearlist .soft {
+  font-size: 15px;
+}
+
+.gearname {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+
+.gearname p {
+  grid-column: 1 / -1;
+}
+
+.gearname h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.gearname .link {
+  min-height: 44px;
+  margin-block: -10px;
+}
+
+.gearkm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.gearkm b {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.gearlist .over .todaybar i {
+  background: var(--run);
+}
+
+.gearretired {
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.gearretired .gearlist {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 32px 56px;
+}
+
+.gearretired .gearkm b {
+  font-size: 22px;
+}
+
+.gearhelp {
+  max-width: 72ch;
+  margin: 0;
+}
+
+.gearform fieldset.checks {
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+}
+
+.gearform legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.gearform .actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 759px) {
+  .gearpage .wrap {
+    gap: 36px;
+    padding-block: 28px 48px;
+  }
+
+  .geartop h1 {
+    font-size: 32px;
+  }
+
+  .geartop p {
+    font-size: 16px;
+  }
+
+  .gearretired {
+    padding-top: 32px;
+  }
+}

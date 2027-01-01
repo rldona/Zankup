@@ -32,7 +32,8 @@ const pwa = VitePWA({
   manifest: false,
   injectRegister: 'script-defer',
   workbox: {
-    globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+    // The fonts' Latin files: the languages the app speaks.
+    globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', '**/momo-*-latin-[w4]*.woff2'],
     globIgnores: ['push-sw.js'],
     // A new version takes over as soon as it is installed: without these it waited until every tab
     // of the site was closed, so a deploy did not reach a PWA left open (or installed).

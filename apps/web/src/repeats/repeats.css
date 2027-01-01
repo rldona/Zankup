@@ -1,0 +1,527 @@
+/* Your routes and Your segments: the picker, the outline and every time on the deep band, which starts
+   at the way back. */
+.main:has(> .repeatspage) > .crumbrow {
+  max-width: none;
+  padding-inline: max(40px, calc((100% - 1360px) / 2 + 40px));
+  background: var(--field);
+}
+
+.main:has(> .repeatspage) .crumb {
+  color: var(--field-muted);
+}
+
+.main:has(> .repeatspage) .crumb:hover {
+  color: var(--field-fg);
+}
+
+.repeatspage .hero {
+  padding-block: 0 44px;
+}
+
+.repeatspage .hero :is(button, a, input):focus-visible,
+.main:has(> .repeatspage) .crumb:focus-visible {
+  outline-color: var(--field-accent);
+}
+
+/* On the line of the way back, at its other end. */
+.repeatsnav {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: -44px;
+  pointer-events: none;
+}
+
+.repeatsnav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 22px;
+  font-weight: 600;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.repeatsnav a:hover {
+  background: color-mix(in srgb, var(--field-fg) 12%, transparent);
+}
+
+.repeatsnav a[aria-current] {
+  background: var(--field-accent);
+  color: var(--field);
+}
+
+.repeatspick {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 16px 0 32px;
+}
+
+.repeatspick ul {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repeatspick li {
+  min-width: 0;
+  display: grid;
+}
+
+.repeatspick a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--field-fg) 8%, transparent);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.repeatspick a:hover {
+  background: color-mix(in srgb, var(--field-fg) 14%, transparent);
+}
+
+.repeatspick a[aria-current] {
+  border-color: var(--field-accent);
+}
+
+.repeatspick svg:not(.i) {
+  flex: none;
+  width: 64px;
+  height: 44px;
+}
+
+.repeatspick polyline {
+  fill: none;
+  stroke: var(--field-muted);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.repeatspick a[aria-current] polyline {
+  stroke: var(--field-accent);
+}
+
+.repeatspick a > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.repeatspick small {
+  color: var(--field-muted);
+  font-size: 14px;
+}
+
+.repeatspick button,
+.repeatspick button:hover {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--field-fg);
+  font-weight: 600;
+}
+
+.repeatsgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  align-items: center;
+  gap: 28px 64px;
+}
+
+.repeatsgrid > * {
+  min-width: 0;
+}
+
+.repeatspage .herotext {
+  gap: 14px;
+}
+
+.repeatsnav + .herotext {
+  margin-top: 24px;
+}
+
+.repeatspage .hero h1 {
+  overflow-wrap: anywhere;
+}
+
+.repeatspage .repeatsgrid .lead {
+  color: var(--field-muted);
+}
+
+.repeatspage .herotext .golink {
+  color: var(--field-accent);
+}
+
+.repeatsshape {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.repeatsshape polyline {
+  fill: none;
+  stroke: var(--field-accent);
+  stroke-width: 9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* --- every time by its date --- */
+.repeatschart {
+  display: grid;
+  gap: 16px;
+}
+
+.repeatschart dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.repeatschart dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.repeatschart dt {
+  color: var(--field-muted);
+  font-size: 14px;
+}
+
+.repeatschart dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.repeatsdots {
+  position: relative;
+  height: 250px;
+  margin: 6px 10px 0;
+}
+
+.repeatsdots svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.repeatsdots polyline {
+  fill: none;
+  stroke: var(--field-fg);
+  stroke-opacity: 0.35;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.repeatsdots i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--field-muted);
+  transform: translate(-50%, -50%);
+}
+
+.repeatsdots .best {
+  width: 16px;
+  height: 16px;
+  background: var(--field-accent);
+}
+
+/* A ring too: on the orange themes its colour is close to the best's. */
+.repeatsdots .on {
+  z-index: 1;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--field-fg);
+  background: var(--run);
+}
+
+.repeatschart input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--run);
+}
+
+.repeatspage .repeatsends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--field-muted);
+  font-size: 14px;
+}
+
+.repeatsopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.repeatsopen:hover {
+  text-decoration: underline;
+}
+
+.repeatsopen svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- under the band --- */
+.repeatsbody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 48px 72px;
+}
+
+.repeatsbody h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.repeatsbody p {
+  margin: 0;
+}
+
+.repeatsbody .repeatstimes {
+  flex: 999 1 min(480px, 100%);
+}
+
+.repeatsbody .repeatsyears {
+  flex: 1 1 min(340px, 100%);
+  gap: 18px;
+}
+
+.repeatshead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.repeatshead .fitranges button {
+  color: var(--muted);
+}
+
+.repeatshead .fitranges button:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.repeatshead .fitranges button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.repeatstimes table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.repeatstimes :is(th, td) {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.repeatstimes :is(th, td):first-child {
+  text-align: left;
+}
+
+.repeatstimes thead th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.repeatstimes tbody tr {
+  height: 52px;
+}
+
+.repeatstimes tbody a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.repeatstimes tbody a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.repeatstimes small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.repeatstimes .gap {
+  color: var(--muted);
+}
+
+.repeatstimes .best {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.repeatspager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.repeatspager button {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+
+.yearbars {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yearbars li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.yearbars li > i {
+  flex: 0 0 100%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.yearbars i > i {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+
+.yearbars li:last-child i > i {
+  background: var(--accent);
+}
+
+.repeatsnote {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.repeatsdelete {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.repeatsdelete svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.repeatsask {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.repeatsask > div {
+  display: flex;
+  gap: 8px;
+}
+
+.repeatsask button {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+
+.repeatsask .sure,
+.repeatsask .sure:hover:not(:disabled) {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+@media (max-width: 759px) {
+  .main:has(> .repeatspage) > .crumbrow {
+    padding-inline: 16px;
+  }
+
+  .repeatspage .hero {
+    padding-block: 0 28px;
+  }
+
+  .repeatsnav {
+    gap: 0;
+  }
+
+  .repeatsnav a {
+    padding-inline: 14px;
+  }
+
+  .repeatspick {
+    margin-bottom: 24px;
+  }
+
+  .repeatspick ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .repeatspick a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .repeatsdots {
+    height: 190px;
+  }
+
+  .repeatstimes table {
+    font-size: 15px;
+  }
+}

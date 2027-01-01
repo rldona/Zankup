@@ -1529,8 +1529,8 @@ function eventsOf(limit: number): EventOut[] {
   if (latest) {
     const ago = (days: number) => new Date(Date.parse(latest.start_utc) - days * DAY_MS).toISOString();
     out.push(
-      { kind: 'estimate_up', payload: { kind: 'vdot', value: 51.8 }, created_at: ago(9) },
-      { kind: 'estimate_up', payload: { kind: 'ftp', value: FTP }, created_at: ago(24) },
+      { kind: 'estimate_up', payload: { kind: 'vdot', value: 51.8, previous: 50.4 }, created_at: ago(9) },
+      { kind: 'estimate_up', payload: { kind: 'ftp', value: FTP, previous: FTP - 14 }, created_at: ago(24) },
       { kind: 'ramp', payload: { ramp: 6 }, created_at: ago(40) },
     );
   }

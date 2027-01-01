@@ -4,30 +4,26 @@ import {
   formatHoursMinutes,
   formatters,
   heatmapQuery,
-  routeQuery,
-  routesQuery,
-  routeThumbnail,
-  segmentQuery,
-  segmentsQuery,
   SPORTS,
   themes,
   type CalendarDay,
   type Sport,
 } from '@zankup/core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { useActivityIntent } from '../detail/prefetch';
 import { TrackMap } from '../detail/TrackMap';
 import { locale, t } from '../i18n';
+import { ViewSwitch } from '../feed/ViewSwitch';
 import { usePrefs } from '../prefs';
 import { MaterialIcon } from '../MaterialIcon';
-import { SportGlyph, SportIcon } from '../SportIcon';
+import { SportGlyph } from '../SportIcon';
 import { day } from '../stats/format';
 import { useResolvedTheme } from '../theme';
-import { ChartSkeleton, PageSkeleton, Pulse } from '../Skeleton';
+import { ChartSkeleton, Pulse } from '../Skeleton';
 
 const asSport = (value: string): Sport =>
   (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
@@ -83,6 +79,7 @@ export function TrainingCalendar() {
     <section className="page calendar">
       <div className="statshead">
         <h1>{t('calendar.title')}</h1>
+        <ViewSwitch />
         <div className="actions">
           <button type="button" onClick={() => shift(-1)} aria-label={t('calendar.prev')}>
             <MaterialIcon name="chevron_left" />
@@ -268,183 +265,6 @@ export function Heatmap() {
           </p>
         )}
       </div>
-    </section>
-  );
-}
-
-/** Routes done more than once (OS-309). */
-export function RoutesList() {
-  const routes = useQuery(routesQuery(api));
-  const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  return (
-    <section className="page">
-      <h1>{t('routes.title')}</h1>
-      {routes.data?.length === 0 && <p className="state">{t('routes.empty')}</p>}
-      {routes.data && routes.data.length > 0 && (
-        <ul className="panel rows linkrows">
-          {routes.data.map((r) => {
-            const shape = routeThumbnail(r.route);
-            return (
-              <li key={r.id}>
-                <Link to={`/routes/${r.id}`} className="routerow">
-                  <SportIcon sport={asSport(r.sport)} />
-                  <span className="rtext">
-                    <b title={r.name ?? undefined}>{r.name ?? t(`sport.${asSport(r.sport)}`)}</b>
-                    <small className="note num">
-                      {t('routes.times', { count: r.count })} ·{' '}
-                      {r.best.distance_m ? format.distance(r.best.distance_m) : ''} · {t('routes.best')}{' '}
-                      {formatDuration(r.best.moving_s)}
-                    </small>
-                  </span>
-                  {shape && (
-                    <svg
-                      className="thumb"
-                      viewBox="0 0 88 64"
-                      aria-hidden="true"
-                      style={{ ['--sport' as string]: `var(--${asSport(r.sport)})` }}
-                    >
-                      <polyline points={shape} />
-                    </svg>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-export function RouteView() {
-  const id = Number(useParams().id);
-  const route = useQuery({ ...routeQuery(api, id), enabled: Number.isInteger(id) });
-  const theme = useResolvedTheme();
-  const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  if (!route.data) return <PageSkeleton cards={2} />;
-  const r = route.data;
-  const fastest = Math.min(...r.activities.map((a) => a.moving_s));
-  return (
-    <section className="page">
-      <h1>{r.name ?? t(`sport.${asSport(r.sport)}`)}</h1>
-      <p className="note">{t('routes.times', { count: r.count })}</p>
-      {r.route && <TrackMap tracks={[r.route]} colour={themes[theme][asSport(r.sport)]} theme={theme} />}
-      <section className="panel">
-        <table className="num">
-          <tbody>
-            {[...r.activities].reverse().map((a) => (
-              <tr key={a.id}>
-                <td>
-                  <Link to={`/activities/${a.id}`}>{day(a.day)}</Link>
-                </td>
-                <td>{formatDuration(a.moving_s)}</td>
-                <td>
-                  {a.distance_m
-                    ? format.speedFor(a.distance_m / a.moving_s, asSport(r.sport) !== 'ride')
-                    : '—'}
-                </td>
-                <td>{a.avg_hr ?? '—'}</td>
-                <td>{a.moving_s === fastest ? '🏆' : `+${formatDuration(a.moving_s - fastest)}`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </section>
-  );
-}
-
-/** Your segments (OS-325). */
-export function SegmentsList() {
-  const segments = useQuery(segmentsQuery(api));
-  const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  return (
-    <section className="page">
-      <h1>{t('segments.title')}</h1>
-      {segments.data?.length === 0 && <p className="state">{t('segments.empty')}</p>}
-      {segments.data && segments.data.length > 0 && (
-        <ul className="panel rows linkrows">
-          {segments.data.map((s) => (
-            <li key={s.id}>
-              <Link to={`/segments/${s.id}`} className="routerow">
-                <span className="rtext">
-                  <b>{s.name}</b>
-                  <small className="note num">
-                    {format.distance(s.distance_m)} · {t('segments.efforts', { count: s.efforts })}
-                    {s.best_s != null && ` · ${t('routes.best')} ${formatDuration(s.best_s)}`}
-                  </small>
-                </span>
-                <MaterialIcon name="chevron_right" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-export function SegmentView() {
-  const id = Number(useParams().id);
-  const segment = useQuery({ ...segmentQuery(api, id), enabled: Number.isInteger(id) });
-  const theme = useResolvedTheme();
-  const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const remove = useMutation({
-    mutationFn: async () => {
-      await api.DELETE('/api/segments/{segment_id}', { params: { path: { segment_id: id } } });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: segmentsQuery(api).queryKey });
-      void navigate('/segments', { replace: true });
-    },
-  });
-  if (!segment.data) return <PageSkeleton cards={2} />;
-  const s = segment.data;
-  const best = s.best_s;
-  return (
-    <section className="page">
-      <h1>{s.name}</h1>
-      <p className="note num">
-        {format.distance(s.distance_m)}
-        {s.ascent_m != null && ` · +${format.elevation(s.ascent_m)}`} ·{' '}
-        {t('segments.efforts', { count: s.efforts })}
-      </p>
-      <TrackMap tracks={[s.track]} precision={6} colour={themes[theme].accent} theme={theme} height={280} />
-      <section className="panel">
-        <div className="ph">
-          <h2>{t('segments.history')}</h2>
-        </div>
-        <table className="num">
-          <tbody>
-            {[...s.history].reverse().map((e) => (
-              <tr key={e.activity_id}>
-                <td>
-                  <Link to={`/activities/${e.activity_id}`}>{day(e.day)}</Link>
-                </td>
-                <td>{formatDuration(e.elapsed_s)}</td>
-                <td>{e.avg_hr ? `${e.avg_hr} bpm` : '—'}</td>
-                <td>{e.avg_power ? `${e.avg_power} W` : ''}</td>
-                <td>
-                  {best != null && e.elapsed_s === best
-                    ? '🏆'
-                    : best != null
-                      ? `+${formatDuration(e.elapsed_s - best)}`
-                      : ''}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending}>
-        {t('segments.delete')}
-      </button>
     </section>
   );
 }

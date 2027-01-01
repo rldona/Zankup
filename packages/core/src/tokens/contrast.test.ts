@@ -26,6 +26,12 @@ const PAIRS: [fg: Colour, bg: Colour, min: number][] = [
   ['accentFg', 'accent', 4.5], // buttons
   ['accent', 'accentSoft', 4.5], // the selected item in the sidebar
   ['bg', 'fg', 4.5], // a pressed chip
+  // The web's Today: its text, figures and week on the deep band at the top.
+  ...(['fieldFg', 'fieldMuted', 'fieldAccent'] as Colour[]).map((fg): [Colour, Colour, number] => [
+    fg,
+    'field',
+    4.5,
+  ]),
   ...SPORTS.flatMap((sport) => BACKGROUNDS.map((bg): [Colour, Colour, number] => [sport, bg, 3])),
 ];
 

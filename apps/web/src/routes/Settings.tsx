@@ -5,19 +5,17 @@ import {
   meQuery,
   settingsQuery,
   sourcesQuery,
-  THEME_CHOICES,
-  themes,
   type Locale,
   type MaterialIcon as MaterialIconName,
   type MessageKey,
-  type ThemeChoice,
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router';
 
 import { api } from '../api';
+import '../home/home.css';
 import { chosenLanguage, locale, switchLanguage, t } from '../i18n';
 import { Ai } from '../settings/Ai';
 import { HealthHistory, HealthSources } from '../settings/Health';
@@ -27,25 +25,15 @@ import { Mcp } from '../settings/Mcp';
 import { Notifications } from '../settings/Notifications';
 import { PrivacyZones } from '../settings/Privacy';
 import { ExportData } from './Library';
+import '../settings/settings.css';
 import { useSaveSettings } from '../settings';
-import { useSetTheme, useThemeChoice } from '../theme';
+import { ThemePicker } from '../settings/ThemePicker';
 import { AlertSettings, BackupSettings, GoogleHealthSwitch, SyncInterval } from '../settings/Instance';
 import { ServiceKeyForm } from '../settings/ServiceKey';
 import { Storage } from '../settings/Storage';
 import { MaterialIcon } from '../MaterialIcon';
 import { CardTitle } from '../ui';
 import { Account } from './Profile';
-
-// The "System" preview is half light, half dark: the two themes the device can pick between.
-const SPLIT = { '--light-bg': themes.light.bg, '--dark-bg': themes.dark.bg } as CSSProperties;
-
-const NOTES: Partial<Record<ThemeChoice, MessageKey>> = {
-  system: 'theme.systemNote',
-  oled: 'theme.oledNote',
-  highContrast: 'theme.highContrastNote',
-  strava: 'theme.stravaNote',
-  stravaDark: 'theme.stravaDarkNote',
-};
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -115,10 +103,10 @@ export function Settings() {
   if (param && !section) return <Navigate to="/settings" replace />;
   const shown = section ?? 'general';
   return (
-    <section className={`page settings${section ? ' picked' : ''}`}>
-      <h1 className="settingstitle">{t('nav.settings')}</h1>
-      <div className="settingswrap">
-        <nav className="panel menu settingslist" aria-label={t('nav.settings')}>
+    <div className={`todaypage settingspage${section ? ' picked' : ''}`}>
+      <div className="wrap">
+        <h1 className="settingstitle">{t('nav.settings')}</h1>
+        <nav className="settingslist" aria-label={t('nav.settings')}>
           {SECTIONS.map((s) => (
             <NavLink key={s} to={`/settings/${s}`} className={s === shown ? 'on' : undefined}>
               <MaterialIcon name={ICONS[s]} />
@@ -126,7 +114,7 @@ export function Settings() {
                 <b>{t(TITLES[s])}</b>
                 <small>{t(SECTION_NOTES[s])}</small>
               </span>
-              <i aria-hidden="true">›</i>
+              <MaterialIcon name="chevron_right" />
             </NavLink>
           ))}
         </nav>
@@ -135,7 +123,7 @@ export function Settings() {
           <SectionBody section={shown} />
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -202,43 +190,11 @@ function SectionBody({ section }: { section: Section }) {
 }
 
 function Appearance() {
-  const current = useThemeChoice();
-  const setTheme = useSetTheme();
   return (
     <section className="panel">
       <CardTitle>{t('settings.appearance')}</CardTitle>
       <p className="note">{t('settings.themeHelp')}</p>
-      <div className="themes">
-        {THEME_CHOICES.map((choice) => {
-          const note = NOTES[choice];
-          return (
-            <button
-              key={choice}
-              type="button"
-              className="theme"
-              aria-pressed={current === choice}
-              onClick={() => setTheme(choice)}
-            >
-              {/* Each preview carries its own data-theme, so it is drawn with that theme's variables. */}
-              <span
-                className="tprev"
-                aria-hidden="true"
-                data-theme={choice === 'system' ? undefined : choice}
-                style={choice === 'system' ? SPLIT : undefined}
-              >
-                <i className="tbar" />
-                <i className="tcard">
-                  <b />
-                  <b />
-                </i>
-                <i className="tdot" />
-              </span>
-              <span className="tname">{t(`theme.${choice}`)}</span>
-              {note && <span className="note">{t(note)}</span>}
-            </button>
-          );
-        })}
-      </div>
+      <ThemePicker notes />
     </section>
   );
 }

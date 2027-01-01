@@ -57,8 +57,8 @@ describe('the first steps on Home (OS-810)', () => {
   it('opens the ways for activities to arrive, and comes back', async () => {
     const { router } = open({});
     await userEvent.click(within(await card()).getByRole('link', { name: /Your first activity/ }));
-    expect(await screen.findByRole('heading', { name: 'Your activities' })).toBeInTheDocument();
-    expect(screen.getByText('Garmin, automatically')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Where are your activities?' })).toBeInTheDocument();
+    expect(screen.getByText('Garmin, automatic')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Back to Home' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));

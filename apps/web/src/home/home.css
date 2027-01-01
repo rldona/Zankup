@@ -1,0 +1,629 @@
+/* Today: a deep band with the day in one sentence and the week as the brand's wave, three columns on the
+   surface and a soft band at the foot. No cards: space and type set the parts apart. */
+.todaypage {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+.todaypage .wrap {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 40px;
+}
+
+/* The way back above a page of this frame lines up with it, on its surface. */
+.main:has(> .todaypage) {
+  background: var(--surface);
+}
+
+.main:has(> .todaypage) > .crumbrow {
+  max-width: 1360px;
+  padding: 16px 40px 0;
+}
+
+.main:has(> .todaypage) .crumb {
+  margin-left: -6px;
+  font-size: 15px;
+}
+
+.todaypage h1,
+.todaypage h2,
+.todaypage .score b,
+.todaypage .dayfigs dd {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.todaypage .cols h2,
+.todaypage .band h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.todaypage .hero p,
+.todaypage .cols p,
+.todaypage .band p {
+  margin: 0;
+}
+
+.todaypage .vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- the band at the top --- */
+.hero {
+  background: var(--field);
+  color: var(--field-fg);
+  padding-block: 48px;
+}
+
+.hero a {
+  color: inherit;
+}
+
+.herotop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px 72px;
+}
+
+.herotext {
+  flex: 1 1 420px;
+  display: grid;
+  gap: 16px;
+}
+
+.herodate {
+  color: var(--field-muted);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.hero .lead {
+  max-width: 56ch;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+
+.readiness {
+  flex: 0 1 490px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.readiness .score {
+  display: grid;
+  font-weight: 600;
+}
+
+.readiness .score b {
+  color: var(--field-accent);
+  font-size: 104px;
+  line-height: 0.95;
+}
+
+.readiness dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.readiness dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 6px 8px;
+  font-size: 15px;
+}
+
+.readiness dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.readiness .todaybar,
+.readiness .partnote {
+  grid-column: 1 / -1;
+}
+
+.readiness .partnote {
+  color: var(--field-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.todaypage .todaybar {
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  overflow: hidden;
+}
+
+.todaypage .todaybar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.readiness .todaybar {
+  height: 8px;
+  background: color-mix(in srgb, var(--field-fg) 20%, transparent);
+}
+
+.readiness .todaybar i {
+  background: var(--field-accent);
+}
+
+.weekwave {
+  position: relative;
+  margin-top: 44px;
+}
+
+.wavebox {
+  position: relative;
+}
+
+.wavebox svg:not(.i) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wavebox .donepath {
+  stroke: var(--field-accent);
+}
+
+.wavebox .ahead {
+  stroke: color-mix(in srgb, var(--field-fg) 18%, transparent);
+}
+
+.wavebox ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.wavebox li,
+.wavebox li a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.wavebox li:not(:has(a)) {
+  color: var(--field-muted);
+}
+
+.dayname {
+  font-weight: 700;
+}
+
+.daysports {
+  display: flex;
+  gap: 4px;
+}
+
+.daysports svg.i {
+  width: 26px;
+  height: 26px;
+}
+
+.daytotal {
+  font-size: 15px;
+}
+
+.wavebox li a:hover .dayname,
+.wavebox li a:hover .daytotal {
+  text-decoration: underline;
+}
+
+/* The days inside their arches where these are wide enough, else in a row under the wave. */
+@media (min-width: 900px) {
+  .wavebox ol {
+    position: absolute;
+    inset: 0 2.3%;
+  }
+
+  .wavebox li:nth-child(odd) {
+    padding-top: 14%;
+  }
+
+  .wavebox li:nth-child(even) {
+    padding-bottom: 14%;
+  }
+}
+
+@media (max-width: 899px) {
+  .wavebox ol {
+    margin-top: 10px;
+    padding-inline: 2.3%;
+  }
+
+  .wavebox li,
+  .wavebox li a {
+    justify-content: flex-start;
+  }
+
+  .wavebox li a {
+    min-width: 40px;
+    min-height: 44px;
+  }
+
+  .dayname {
+    font-size: 13px;
+  }
+
+  .daytotal {
+    font-size: 12px;
+  }
+
+  .daysports svg.i {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.todaypage .hero .weekline {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  font-size: 18px;
+}
+
+.weekwave .weekline span {
+  color: var(--field-muted);
+}
+
+/* --- the three columns --- */
+.todaybody {
+  padding-block: 56px;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 48px 56px;
+}
+
+.todaypage .col {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.todaypage .soft {
+  color: var(--muted);
+}
+
+.todaypage .golink {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.todaypage .golink:hover {
+  text-decoration: underline;
+}
+
+.todaypage .col .route,
+.todaypage .col .noroute {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 400 / 260;
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.todaypage .col .route polyline {
+  fill: none;
+  stroke: var(--sport);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.todaypage .col .noroute {
+  display: grid;
+  place-items: center;
+  color: var(--sport);
+}
+
+.todaypage .col .noroute svg.i {
+  width: 88px;
+  height: 88px;
+}
+
+.todaypage .dayfigs {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.todaypage .dayfigs > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.todaypage .dayfigs dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.todaypage .dayfigs dd {
+  margin: 0;
+  font-size: 21px;
+  white-space: nowrap;
+}
+
+/* The night is dark on every theme, so its stages keep one set of colours. */
+.nightbox {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  aspect-ratio: 400 / 260;
+  padding: 24px 20px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--field) 65%, #000);
+  color: var(--field-fg);
+}
+
+.nightbox p {
+  display: flex;
+  justify-content: space-between;
+  color: var(--field-muted);
+  font-size: 14px;
+}
+
+.nightbox p b {
+  color: var(--field-fg);
+}
+
+.hypnogram {
+  position: relative;
+  flex: 1;
+}
+
+.hypnogram i {
+  position: absolute;
+  min-width: 2px;
+  height: 19%;
+  border-radius: 3px;
+}
+
+.hypnogram .awake {
+  background: #ffb45c;
+}
+
+.hypnogram .rem {
+  background: #c3a6ff;
+}
+
+.hypnogram .light {
+  background: #7cc8ff;
+}
+
+.hypnogram .deep {
+  background: #5b7cfa;
+}
+
+.goalscol ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 22px;
+}
+
+.goalscol li {
+  display: grid;
+  gap: 8px;
+}
+
+.goalscol li p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 12px;
+}
+
+.goalscol li b {
+  font-weight: 600;
+}
+
+.goalscol li span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.goalscol small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.goalscol .late .todaybar i {
+  background: var(--run);
+}
+
+/* --- the band at the foot --- */
+.band {
+  flex: 1;
+  background: var(--bg);
+  padding-block: 48px 56px;
+}
+
+.bandgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 40px 72px;
+}
+
+.asks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.asks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.asks a:hover {
+  border-color: var(--accent);
+}
+
+.notices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notices li + li {
+  border-top: 1px solid var(--line);
+}
+
+.notices a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.notices a:hover b {
+  text-decoration: underline;
+}
+
+.notices a > span {
+  flex: 1;
+  display: grid;
+}
+
+.notices small {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.notices svg.i {
+  width: 24px;
+  height: 24px;
+}
+
+.notices svg.i:first-child {
+  color: var(--accent);
+}
+
+/* A phone: the day's number under its name, so seven fit in a row. */
+@media (max-width: 599px) {
+  .dayname {
+    display: grid;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 759px) {
+  .todaypage .wrap {
+    padding-inline: 16px;
+  }
+
+  .main:has(> .todaypage) > .crumbrow {
+    padding-inline: 16px;
+  }
+
+  .hero {
+    padding-block: 28px;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
+
+  .hero .lead,
+  .weekline {
+    font-size: 16px;
+  }
+
+  .herotext {
+    flex-basis: 100%;
+    gap: 10px;
+  }
+
+  .readiness {
+    flex-basis: 100%;
+    gap: 20px;
+  }
+
+  .readiness .score b {
+    font-size: 72px;
+  }
+
+  .weekwave {
+    margin-top: 28px;
+  }
+
+  .todaypage .hero .weekline {
+    margin-top: 20px;
+  }
+
+  .todaybody {
+    padding-block: 36px;
+  }
+
+  .band {
+    padding-block: 36px;
+  }
+}

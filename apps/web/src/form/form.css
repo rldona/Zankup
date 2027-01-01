@@ -1,0 +1,413 @@
+/* Fitness: on Today's frame (home.css), its band with the line of the range, the four questions in two
+   columns and, under a rule each, the thresholds and the rest of the training. */
+.fithero .herotop {
+  align-items: flex-end;
+}
+
+.fithero .herotext {
+  max-width: 900px;
+}
+
+.fithero .lead {
+  color: var(--field-muted);
+}
+
+.fitranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fitranges button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--field-fg);
+  font: inherit;
+  font-weight: 600;
+}
+
+.fitranges button:hover {
+  background: color-mix(in srgb, var(--field-fg) 12%, transparent);
+  color: var(--field-fg);
+}
+
+.fitranges button[aria-pressed='true'] {
+  background: var(--field-accent);
+  color: var(--field);
+}
+
+.fithero :is(button, input, a):focus-visible {
+  outline-color: var(--field-accent);
+}
+
+.todaypage .fithero .fitday {
+  margin-top: 28px;
+  color: var(--field-muted);
+}
+
+.fitfigs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 4px 0 12px;
+}
+
+.fitfigs > div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.fitfigs dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.fitfigs .ctl dd {
+  color: var(--field-accent);
+}
+
+/* The lines' key: the fitness's is thick, the fatigue's thin. */
+.fitfigs .ctl dt,
+.fitfigs .atl dt {
+  text-decoration: underline;
+  text-decoration-color: var(--field-accent);
+  text-decoration-thickness: 4px;
+  text-underline-offset: 6px;
+}
+
+.fitfigs .atl dt {
+  text-decoration-color: var(--field-fg);
+  text-decoration-thickness: 1.5px;
+}
+
+.fitplot,
+.fitwait {
+  position: relative;
+  height: 280px;
+}
+
+.fitwait {
+  margin-top: 40px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--field-fg) 7%, transparent);
+}
+
+.todaypage .fithero .fitnone {
+  margin-top: 28px;
+  font-size: 18px;
+}
+
+.fitplot {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.fitplot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fitplot polygon {
+  fill: var(--field-accent);
+  opacity: 0.18;
+}
+
+.fitplot polyline {
+  fill: none;
+  stroke: var(--field-accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.fitplot polyline.atl {
+  stroke: var(--field-fg);
+  stroke-width: 1.5;
+}
+
+.fitplot > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--field-fg);
+  pointer-events: none;
+}
+
+.fithero input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--field-accent);
+}
+
+.todaypage .fithero .golink {
+  color: var(--field-accent);
+}
+
+/* --- the questions --- */
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 56px 72px;
+}
+
+.questions h2,
+.formpart > h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.questions p {
+  margin: 0;
+}
+
+.weekbars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 220px;
+  border-bottom: 1px solid var(--line);
+}
+
+.weekbars > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 100%;
+  padding-inline: 2px;
+}
+
+.weekbars i {
+  flex: none;
+  border-radius: 3px;
+}
+
+/* The week under way, still short of its days. */
+.weekbars .now {
+  opacity: 0.6;
+}
+
+.weekbars .on {
+  opacity: 1;
+  background: var(--bg);
+}
+
+.weekbars > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--fg);
+  pointer-events: none;
+}
+
+.questions .ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.sportkey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: -8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.sportkey a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sportkey a:hover {
+  text-decoration: underline;
+}
+
+.sportkey i {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.raceslist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.raceslist li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 0;
+}
+
+.raceslist li + li {
+  border-top: 1px solid var(--line);
+}
+
+.raceslist span {
+  display: grid;
+}
+
+.raceslist small,
+.zonebars small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.raceslist strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 30px;
+}
+
+.zonebars {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zonebars li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 52px 84px;
+  gap: 12px;
+  align-items: center;
+}
+
+.zonebars li > span {
+  display: grid;
+  gap: 3px;
+}
+
+.zonebars i {
+  height: 14px;
+  min-width: 2px;
+  border-radius: 7px;
+}
+
+.zonebars i.old {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+}
+
+.zonebars li > :nth-child(n + 3) {
+  text-align: right;
+}
+
+/* --- the thresholds and the rest --- */
+.formpart {
+  display: grid;
+  gap: 20px;
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.thresholds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 24px;
+  margin: 0;
+}
+
+.thresholds > div {
+  display: grid;
+  align-content: start;
+}
+
+.thresholds dt {
+  order: 1;
+  font-weight: 600;
+}
+
+.thresholds dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+}
+
+.thresholds dd.soft {
+  order: 2;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.formrest {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 40px 72px;
+}
+
+/* Parts of the page, not cards. */
+.formrest .panel {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (max-width: 759px) {
+  .fitplot,
+  .fitwait {
+    height: 220px;
+  }
+
+  .fitranges {
+    margin-inline: -12px;
+    gap: 0;
+  }
+
+  .fitranges button {
+    padding-inline: 12px;
+  }
+
+  .fitfigs {
+    gap: 4px 20px;
+  }
+
+  .fitfigs dd {
+    font-size: 30px;
+  }
+
+  .questions,
+  .formrest {
+    gap: 44px;
+  }
+
+  .zonebars li {
+    grid-template-columns: 26px minmax(0, 1fr) 44px 78px;
+    gap: 8px;
+  }
+}

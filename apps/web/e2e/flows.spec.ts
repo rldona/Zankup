@@ -37,11 +37,25 @@ test('open an activity: figures, route, zones and laps', async ({ page }, info) 
   await expect(page).toHaveURL(/\/activities\/7/);
   const detail = page.getByRole('article');
   await expect(detail.getByRole('heading', { name: 'Morning run' })).toBeVisible();
-  await expect(detail.getByRole('heading', { name: w('activity.zones') })).toBeVisible();
-  await expect(detail.getByRole('heading', { name: w('activity.laps') })).toBeVisible();
-  // What the route is coloured by lives in the options on the map (OS-908).
-  await detail.getByRole('button', { name: w('activity.mapOptions') }).click();
+  // The metric chosen beside the map colours the route and draws the profile.
   await expect(detail.getByRole('group', { name: w('activity.colourBy') })).toBeVisible();
+  // Dragging over the profile picks a section.
+  await detail.getByRole('button', { name: w('activity.pickSection') }).click();
+  const plot = detail.locator('.aplot');
+  await plot.scrollIntoViewIfNeeded();
+  const box = await plot.boundingBox();
+  if (!box) throw new Error('no profile');
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(detail.getByText(w('activity.section'), { exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: w('segments.save') })).toBeVisible();
+  // Each part in its tab.
+  await detail.getByRole('tab', { name: w('activity.laps') }).click();
+  await expect(detail.getByRole('heading', { name: w('activity.laps') })).toBeVisible();
+  await detail.getByRole('tab', { name: w('metric.hr') }).click();
+  await expect(detail.getByRole('heading', { name: w('activity.zones') })).toBeVisible();
   // Charts load when they come near the screen (OS-215), one card each (OS-907).
   await detail.locator('.chartcard').first().scrollIntoViewIfNeeded();
   await expect(detail.locator('.chartcard svg').first()).toBeVisible();
@@ -51,7 +65,7 @@ test('open an activity: figures, route, zones and laps', async ({ page }, info) 
   await expect(detail.locator('.chartcard svg').first()).toBeVisible();
   await page.emulateMedia({ colorScheme: 'light' });
   // On a phone the activity is pushed over the feed, as on the app: no tab bar, and back, edit, share
-  // and photos float over the map.
+  // and photos float over the page.
   if ((page.viewportSize()?.width ?? 0) < 600) {
     await expect(page.locator('nav.tabbar')).toBeHidden();
     const bar = page.locator('.floatbar');
@@ -65,32 +79,33 @@ test('open an activity: figures, route, zones and laps', async ({ page }, info) 
   // Leaving the detail inside the app takes the charts down with them: the app must carry on (this
   // crashed in production on 9 Nov 2026).
   await page
-    .getByRole('link', { name: w('nav.home'), exact: true })
+    .getByRole('link', { name: w('nav.today'), exact: true })
     .filter({ visible: true })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: w('week.title'), exact: true })).toBeVisible();
 });
 
-test('the frame: tab bar on a phone, the rail from 600 px, one header, no sideways scroll', async ({
+test('the frame: tab bar on a phone, the sections in the header from 600 px, one header, no sideways scroll', async ({
   page,
 }, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
   await signIn(page, lang(info.project.name));
   const width = page.viewportSize()?.width ?? 0;
   const tabbar = page.locator('nav.tabbar');
-  const rail = page.locator('aside.rail');
+  const sections = page.locator('header.topbar nav');
+  await expect(page.locator('header.topbar')).toBeVisible();
   for (const path of ['/', '/activities', '/health', '/goals', '/profile', '/stats']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     if (width < 600) {
       await expect(tabbar).toBeVisible();
-      await expect(rail).toBeHidden();
+      await expect(sections).toBeHidden();
     } else {
-      await expect(rail).toBeVisible();
+      await expect(sections).toBeVisible();
       await expect(tabbar).toBeHidden();
     }
-    // One title per screen: no top bar of the frame's own above it.
+    // One title per screen: the frame's header has none.
     await expect(page.locator('h1').filter({ visible: true })).toHaveCount(1);
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main');
@@ -106,35 +121,61 @@ test('the frame: tab bar on a phone, the rail from 600 px, one header, no sidewa
   await page.locator('.crumb').click();
   await expect(page).toHaveURL(/\/profile$/);
   if (width >= 1200) {
-    const profile = page.locator('main .page').first();
+    const profile = page.locator('.youpage .wrap').first();
     await expect(profile).toBeVisible();
     const box = await profile.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(1320);
+    expect(box?.width).toBeLessThanOrEqual(1360);
   }
 });
 
-test("Home in the app's order at every size, with This week as the app's", async ({ page }, info) => {
+test('Activities: figures in columns where they fit, a preview on a desktop, and the calendar', async ({
+  page,
+}, info) => {
+  const w = (key: string) => word(lang(info.project.name), key);
+  const width = page.viewportSize()?.width ?? 0;
+  await signIn(page, lang(info.project.name));
+  await page.goto('/activities');
+  const row = page.locator('.feedrow', { hasText: 'Morning run' }).first();
+  await expect(row).toBeVisible();
+  // The distance always; the pace only where there is a column for it.
+  await expect(row.locator('.fdist')).toBeVisible();
+  await expect(row.locator('.frate')).toBeVisible({ visible: width >= 834 });
+  const preview = page.getByRole('complementary', { name: w('feed.preview') });
+  await expect(preview).toBeVisible({ visible: width >= 1200 });
+  if (width >= 1200) {
+    await page.locator('.feedrow', { hasText: 'Hill ride' }).first().hover();
+    await expect(preview.getByRole('heading', { name: 'Hill ride' })).toBeVisible();
+  }
+  await page
+    .getByRole('navigation', { name: w('feed.view') })
+    .getByRole('link', { name: w('stats.calendar') })
+    .click();
+  await expect(page).toHaveURL(/\/stats\/calendar$/);
+  await expect(page.getByRole('heading', { name: w('calendar.title') })).toBeVisible();
+});
+
+test('Today: the day in one sentence, the week and the three columns at every size', async ({
+  page,
+}, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
   await signIn(page, lang(info.project.name));
   await page.goto('/');
-  const top = async (key: string) =>
-    (await page.getByRole('heading', { name: w(key), exact: true }).boundingBox())?.y ?? -1;
-  await expect(page.getByRole('heading', { name: w('home.last7'), exact: true })).toBeVisible();
-  const [week, last7, metrics] = [
-    await top('week.title'),
-    await top('home.last7'),
-    await top('home.metrics'),
-  ];
-  // The last seven days close the page, below the metrics.
-  expect(week).toBeLessThan(metrics);
-  expect(metrics).toBeLessThan(last7);
-  // Monday's run with a dot for the ride, Tuesday's ride, then the days' numbers.
-  const days = page.locator('.week .days');
-  await expect(days.getByRole('link', { name: /Morning run, Hill ride/ }).locator('.second')).toBeVisible();
-  // The days still to come without an activity show their number (on a Monday, Tuesday has the ride);
-  // on a Sunday none is left.
-  if (new Date().getDay() !== 0) await expect(days.locator('li.future span.dot').first()).toHaveText(/^\d+$/);
-  await expect(page.getByRole('progressbar', { name: w('home.vsUsual') })).toBeVisible();
+  const readiness = page.getByRole('region', { name: w('health.readiness') });
+  await expect(readiness.locator('.score b')).toHaveText('73');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(w('today.ready.good'));
+  await expect(page.getByRole('heading', { name: w('today.goals') })).toBeVisible();
+  // Monday's run and ride, then the days still to come; on a Sunday none is left.
+  const days = page.locator('.weekwave ol');
+  await expect(days.getByRole('link', { name: /Morning run, Hill ride/ })).toBeVisible();
+  await expect(days.locator('li')).toHaveCount(7);
+  if (new Date().getDay() !== 0) await expect(days.locator('li.future').last()).toContainText(/\d/);
+  // No day's name runs into the next one's, whatever the width.
+  const boxes = await days
+    .locator('.dayname')
+    .evaluateAll((names) =>
+      names.map((n) => n.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+    );
+  boxes.slice(1).forEach((box, i) => expect(box.left).toBeGreaterThan(boxes[i]?.right ?? 0));
 });
 
 test('Health, Goals and You: the period segmented, labelled buttons, open charts, hidden data', async ({
@@ -144,13 +185,17 @@ test('Health, Goals and You: the period segmented, labelled buttons, open charts
   const width = page.viewportSize()?.width ?? 0;
   await signIn(page, lang(info.project.name));
 
-  // Health: the period in a segmented control, last night and today, the three trends.
+  // Health: last night in the band, the period and the figures over it, read with the arrow keys.
   await page.goto('/health');
   const periods = page.getByRole('group', { name: w('stats.period') });
   await periods.getByRole('button', { name: w('health.period.90') }).click();
   await expect(page).toHaveURL(/days=90/);
-  await expect(page.getByRole('heading', { name: w('health.lastNight') })).toBeVisible();
-  await expect(page.getByRole('heading', { name: w('health.readinessAndForm') })).toBeVisible();
+  await expect(page.getByRole('img', { name: w('health.stagesLabel') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: w('health.hrv'), exact: true })).toBeVisible();
+  const hrv = page.getByRole('slider', { name: `${w('health.hrv')}, ${w('form.day')}` });
+  const latest = await hrv.getAttribute('aria-valuetext');
+  await hrv.press('ArrowLeft');
+  await expect(hrv).not.toHaveAttribute('aria-valuetext', latest ?? '');
 
   // Goals: labelled buttons from 600 px; the chart open on a desktop.
   await page.goto('/goals');
@@ -167,7 +212,7 @@ test('Health, Goals and You: the period segmented, labelled buttons, open charts
   });
   await expect(eye).toBeVisible();
   const wraps = await page
-    .locator('.page.profile .tablescroll td')
+    .locator('.youpage .tablescroll td')
     .evaluateAll((cells) => cells.filter((c) => c.getClientRects().length > 1).length);
   expect(wraps).toBe(0);
 });
@@ -196,7 +241,7 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
     expect(a?.height).toBe(b?.height);
   }
 
-  // The Coach: the weekly report inside the conversation, the page's own top margin.
+  // The Coach: the weekly report on top, the conversation under it.
   await page.route('**/api/ai/status', (route) =>
     route.fulfill({
       json: {
@@ -213,13 +258,12 @@ test('Stats, the Coach and Settings at every size', async ({ page }, info) => {
   );
   await page.route('**/api/ai/weekly', (route) => route.fulfill({ json: [] }));
   await page.goto('/coach');
-  const weekly = page.getByRole('heading', { name: w('weekly.title') });
+  const weekly = page.getByText(w('weekly.none'));
   const chat = page.getByRole('textbox', { name: w('coach.placeholder') });
   await expect(chat).toBeVisible();
   const [top, bottom] = [await weekly.boundingBox(), await chat.boundingBox()];
   expect(bottom?.y ?? 0).toBeGreaterThan(top?.y ?? 0);
-  const title = await page.getByRole('heading', { name: w('coach.title'), level: 1 }).boundingBox();
-  expect(title?.y ?? 0).toBeGreaterThan(8);
+  await expect(page.getByRole('heading', { name: w('coach.title'), level: 1 })).toBeVisible();
 
   // Settings: notifications arrive in this browser.
   await page.goto('/settings');
@@ -235,7 +279,7 @@ test('the rest of the screens: one way back each, and the heatmap filling the sc
   for (const [path, parent] of [
     ['/review/month/2026-11', 'nav.stats'],
     ['/settings/import', 'nav.settings'],
-    ['/routes', 'nav.stats'],
+    ['/routes', 'nav.feed'],
     ['/estimates', 'nav.you'],
     ['/gear', 'nav.you'],
   ] as const) {
@@ -286,14 +330,17 @@ test('a screen opens at its top, and going back returns to where it was left', a
   await page.goto('/progress');
   const main = page.locator('main');
   await expect(page.locator('main a.tap').first()).toBeVisible();
+  // Everything above in place, its fonts too: what arrives later moves the page under the scroll.
+  await expect(page.locator('main .skeleton, main [aria-busy="true"]')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const top = () => main.evaluate((m) => m.scrollTop);
   const target = await main.evaluate((m) => {
     m.scrollTop = Math.min(400, m.scrollHeight - m.clientHeight);
     return m.scrollTop;
   });
   expect(target).toBeGreaterThan(0);
-  // A card lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
-  const card = page.locator('main a.tap[href="/progress/zones"]');
+  // A link lower down, then the browser's back. Clicked in place: Playwright would scroll it in view.
+  const card = page.locator('main a[href="/progress/zones"]');
   const open = () => card.evaluate((a: HTMLElement) => a.click());
   await open();
   await expect(page).toHaveURL(/\/progress\/zones$/);
@@ -356,10 +403,16 @@ test('no serious accessibility problems on the main screens', async ({ page }, i
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await scan(path);
+    // An activity shows one of its parts at a time: the others too.
+    if (path === '/activities/7')
+      for (const tab of await page.getByRole('tab').all()) {
+        await tab.click();
+        await scan(`${path} ${await tab.textContent()}`);
+      }
   }
 });
 
-test('a new account sees samples with a way to turn each on (OS-809)', async ({ page }, info) => {
+test('a new account sees how to start, and samples in Stats (OS-809)', async ({ page }, info) => {
   const w = (key: string) => word(lang(info.project.name), key);
   const nothing = { activities: false, importing: false, garmin: false, health: false, goal: false };
   await page.route('**/api/welcome', (route) =>
@@ -367,17 +420,19 @@ test('a new account sees samples with a way to turn each on (OS-809)', async ({ 
   );
   await page.goto('/sign-in');
   await signIn(page, lang(info.project.name));
-  for (const [path, samples] of [
-    ['/', 4],
-    ['/progress', 4],
-    ['/stats', 3],
+  for (const [path, title] of [
+    ['/', 'first.title'],
+    ['/progress', 'empty.form.title'],
+    ['/nowhere', 'notFound.title'],
+    ['/stats', 'nav.stats'],
   ] as const) {
     await page.goto(path);
-    await expect(page.getByRole('button', { name: w('sample.enable') })).toHaveCount(samples);
+    await expect(page.getByRole('heading', { name: w(title) })).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();
     const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${path}: ${v.id}`)).toEqual([]);
   }
+  await expect(page.getByRole('button', { name: w('sample.enable') })).toHaveCount(3);
   await page
     .getByRole('button', { name: w('sample.enable') })
     .first()

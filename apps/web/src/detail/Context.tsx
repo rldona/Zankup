@@ -8,6 +8,7 @@
 import {
   bestValue,
   formatDuration,
+  formatHoursMinutes,
   metricValues,
   paceRange,
   paceZoneSeconds,
@@ -15,7 +16,6 @@ import {
   type ActivityContext,
   type ActivityDetail,
   type GoalMetric,
-  type GoalPeriod,
   type MessageKey,
   type Series,
   type StrengthSet,
@@ -24,12 +24,12 @@ import {
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { neat } from '../home/neat';
 import { locale, t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
 import { usePrefs } from '../prefs';
 import { CardLine } from '../progress/fitness/parts';
-import { GoalRing } from '../progress/more/GoalsCard';
-import { goalValue, useFormat } from '../progress/more/data';
+import { asSport, goalValue, useFormat } from '../progress/more/data';
 import { Medal } from '../progress/zones/Bests';
 import { bestName } from '../progress/zones/data';
 import { CardTitle } from '../ui';
@@ -141,75 +141,64 @@ export function MatchesBlock({
   );
 }
 
-const EFFORT_BANDS = [
-  { key: 'above', label: 'detail.effortAbove', colour: 'var(--zone-4)' },
-  { key: 'in', label: 'detail.effortIn', colour: 'var(--accent)' },
-  { key: 'below', label: 'detail.effortBelow', colour: 'var(--fitness)' },
-] as const;
-
-/** The relative effort against the average of the three weeks before, on three bands. */
+/** The relative effort in a bar, with a mark at the average of the three weeks before. */
 export function EffortBlock({ context }: { context: ActivityContext }) {
   const e = context.effort;
   if (!e) return null;
-  const status = e.status ?? 'in';
   const score = Math.round(e.score);
+  // Room for half as much again, so the larger of the two never fills the bar.
+  const full = Math.max(e.score, e.average ?? 0, 1) * 1.5;
   return (
     <Block title={t('detail.effort')} link={t('detail.effortLink')} to="/progress/effort">
-      <div className="ctxsays">
-        <span className="note">{t(`detail.effortSays.${status}`)}</span>
-        <b className="num">{score}</b>
+      <p>{t(`detail.effortSays.${e.status ?? 'in'}`)}</p>
+      <div className="ctxbar">
+        <p>
+          <b className="num">{t('feed.effort', { load: score })}</b>
+          {e.average ? (
+            <span className="num">
+              {t('detail.effortIn')}: {Math.round(e.average)}
+            </span>
+          ) : null}
+        </p>
+        <div className="ctxtrack effort" aria-hidden="true">
+          <i style={{ width: `${(e.score / full) * 100}%` }} />
+          {e.average ? <em style={{ left: `${(e.average / full) * 100}%` }} /> : null}
+        </div>
       </div>
-      <ol className="ctxbands">
-        {EFFORT_BANDS.map((b) => {
-          const on = b.key === status;
-          return (
-            <li
-              key={b.key}
-              className={on ? 'on' : undefined}
-              style={on ? ({ '--band': b.colour } as CSSProperties) : undefined}
-              aria-current={on || undefined}
-            >
-              <span>{t(b.label)}</span>
-              {on && <b className="num">{score}</b>}
-            </li>
-          );
-        })}
-      </ol>
-      {e.average ? (
-        <p className="note">{t('detail.effortAverage', { value: Math.round(e.average) })}</p>
-      ) : null}
     </Block>
   );
 }
 
-/** The goals the activity counts for, each with its ring and what is left. */
+/** The goals the activity counts for: how far each is, and what is left. */
 export function GoalsBlock({ context }: { context: ActivityContext }) {
   const format = useFormat();
   if (!context.goals.length) return null;
   return (
     <Block title={t('detail.goals')} link={t('detail.goalsLink')} to="/goals">
-      <ul className="ctxlist">
-        {context.goals.map((g, i) => {
-          const left = g.target - g.current;
-          const metric = g.metric as GoalMetric;
-          return (
-            <li key={i}>
-              <GoalRing goal={g} size={48} />
-              <span>
-                <b>
-                  {t(`detail.goalPeriod.${g.period as GoalPeriod}`)} ·{' '}
-                  {left > 0
-                    ? t('detail.goalLeft', { value: goalValue(metric, left, format) })
-                    : t('detail.goalDone')}
-                </b>
-                <small className="note num">
-                  {goalValue(metric, g.current, format)} / {goalValue(metric, g.target, format)}
-                </small>
+      {context.goals.map((g, i) => {
+        const left = g.target - g.current;
+        const metric = g.metric as GoalMetric;
+        const value = (n: number) =>
+          neat(metric === 'time' ? formatHoursMinutes(n) : goalValue(metric, n, format));
+        const what = g.sport ? t(`sport.${asSport(g.sport)}`) : t(`goals.metric.${g.metric}` as MessageKey);
+        return (
+          <div className="ctxbar" key={i}>
+            <p>
+              <b>{t(`today.goal.${g.period}` as MessageKey, { what })}</b>
+              <span className="num">
+                {t('today.goalOf', {
+                  current: value(g.current),
+                  target: value(g.target),
+                })}
               </span>
-            </li>
-          );
-        })}
-      </ul>
+            </p>
+            <div className="ctxtrack" aria-hidden="true">
+              <i style={{ width: `${Math.min(100, (g.current / g.target) * 100)}%` }} />
+            </div>
+            <small>{left > 0 ? t('detail.goalLeft', { value: value(left) }) : t('detail.goalDone')}</small>
+          </div>
+        );
+      })}
     </Block>
   );
 }

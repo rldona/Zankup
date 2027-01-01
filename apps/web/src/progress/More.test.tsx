@@ -132,7 +132,7 @@ describe('Monthly activities, Data sources and Goals on Progress (OS-1005)', () 
     localStorage.clear();
   });
 
-  it("shows this month's time, the devices and the goals' rings, and opens the month's page", async () => {
+  it("shows this month's time, the devices and the goals, and opens the month's page", async () => {
     mockApi();
     const router = open('/progress');
 
@@ -145,11 +145,12 @@ describe('Monthly activities, Data sources and Goals on Progress (OS-1005)', () 
     expect(screen.getByText('Health Connect')).toBeInTheDocument();
     expect(screen.getByText('Last used: today')).toBeInTheDocument();
 
-    const goals = await screen.findByRole('link', { name: /^Goals.*\/week/ });
-    expect(within(goals).getByText('600 m')).toBeInTheDocument();
-    expect(within(goals).getByText(/2,000 m\/month/)).toBeInTheDocument();
-    expect(within(goals).getByText(/km\/week/)).toBeInTheDocument();
-    expect(goals).toHaveAttribute('href', '/goals');
+    const goals = (await screen.findByRole('heading', { name: 'Will you meet your goals?' })).closest(
+      'article',
+    );
+    expect(goals).toHaveTextContent('5 km of 20 km');
+    expect(goals).toHaveTextContent('600 m of 2,000 m');
+    expect(within(goals as HTMLElement).getByRole('link')).toHaveAttribute('href', '/goals');
 
     await userEvent.click(monthly);
     await waitFor(() => expect(router.state.location.pathname).toBe('/progress/monthly'));

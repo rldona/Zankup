@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/momo-trust-sans';
+import '@fontsource/momo-trust-display';
 
 import { queryClient } from './api';
 import { App } from './App';

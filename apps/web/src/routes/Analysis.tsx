@@ -5,6 +5,7 @@
  * on top ("Split 1 · 5:29 /km · Zone 3 · Tempo") and highlighted in the list of splits below.
  */
 import {
+  ApiError,
   activityQuery,
   elevationProfile,
   formatDuration,
@@ -22,11 +23,13 @@ import { api } from '../api';
 import { ActivityCrumb } from '../detail/ActivityCrumb';
 import { speedText, useActivityContext } from '../detail/activityContext';
 import { SplitsChart } from '../detail/Splits';
+import { Failed } from '../empty/Failed';
 import { t } from '../i18n';
 import { usePrefs } from '../prefs';
 import { asSport } from '../progress/more/data';
 import { ChartSkeleton, Pulse } from '../Skeleton';
 import '../detail/activity.css';
+import { NotFound } from './NotFound';
 
 export function Analysis() {
   const id = Number(useParams().id);
@@ -52,18 +55,22 @@ export function Analysis() {
     if (selected != null) rows.current[selected]?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
 
+  if (!a && activity.error)
+    return activity.error instanceof ApiError && activity.error.status === 404 ? (
+      <NotFound />
+    ) : (
+      <div className="todaypage">
+        <Failed retry={() => void activity.refetch()} busy={activity.isFetching} />
+      </div>
+    );
   if (!a) {
     return (
       <>
         <ActivityCrumb id={id} activity={undefined} />
         <section className="page">
-          {activity.isError ? (
-            <p className="state">{t('activity.notFound')}</p>
-          ) : (
-            <Pulse>
-              <ChartSkeleton height={300} />
-            </Pulse>
-          )}
+          <Pulse>
+            <ChartSkeleton height={300} />
+          </Pulse>
         </section>
       </>
     );

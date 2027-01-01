@@ -1,19 +1,13 @@
 /**
- * What a new account still has to do (OS-810), at the top of Home: each step ticks itself off as it
- * happens, and the card goes once everything required is done.
+ * What a new account still has to do (OS-810), on Today: each step ticks itself off as it happens, and
+ * the list goes once everything required is done.
  */
-import {
-  firstSteps,
-  type FirstStep,
-  type FirstStepPlace,
-  type MaterialIcon as MaterialIconName,
-  type Welcome,
-} from '@zankup/core';
+import { firstSteps, type FirstStep, type FirstStepPlace, type Welcome } from '@zankup/core';
 import { Link } from 'react-router';
 
+import '../empty/empty.css';
 import { t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
-import { CardTitle } from '../ui';
 
 const PLACES: Record<FirstStepPlace, string> = {
   profile: '/profile',
@@ -23,28 +17,15 @@ const PLACES: Record<FirstStepPlace, string> = {
   goals: '/goals',
 };
 
-const ICONS: Record<FirstStep['key'], MaterialIconName> = {
-  you: 'person',
-  activity: 'directions_run',
-  health: 'favorite',
-  goal: 'flag',
-};
-
 export function FirstSteps({ state }: { state: Welcome | undefined }) {
   const steps = state && firstSteps(state);
   if (!steps) return null;
   return (
-    <section className="panel firststeps" aria-labelledby="first-steps">
-      <CardTitle
-        id="first-steps"
-        right={
-          <span className="note">
-            {t('first.count', { done: steps.filter((s) => s.done).length, total: steps.length })}
-          </span>
-        }
-      >
-        {t('first.title')}
-      </CardTitle>
+    <section className="todo firststeps" aria-labelledby="first-steps">
+      <h2>
+        <span id="first-steps">{t(state.importing ? 'first.meanwhile' : 'first.title')}</span>
+        <small>{t('first.count', { done: steps.filter((s) => s.done).length, total: steps.length })}</small>
+      </h2>
       <ul>
         {steps.map((step) => (
           <li key={step.key}>
@@ -52,31 +33,37 @@ export function FirstSteps({ state }: { state: Welcome | undefined }) {
           </li>
         ))}
       </ul>
-      <p className="note">{t('first.help')}</p>
     </section>
   );
 }
 
 function Step({ step }: { step: FirstStep }) {
+  const words = (
+    <span>
+      <b>{t(`first.${step.key}`)}</b>
+      <small>
+        {t(step.key === 'activity' && step.coming ? 'first.activity.coming' : `first.${step.key}.note`)}
+        {step.optional && !step.done && ` ${t('first.optional')}.`}
+      </small>
+    </span>
+  );
   if (step.done)
     return (
       <div className="done">
-        <MaterialIcon name="check" />
-        <span>
-          <b>{t(`first.${step.key}`)}</b>
+        <span className="mark">
+          <MaterialIcon name="check" />
         </span>
+        {words}
         <small>{t('first.done')}</small>
       </div>
     );
   return (
     <Link to={PLACES[step.place]}>
-      <MaterialIcon name={ICONS[step.key]} />
-      <span>
-        <b>{t(`first.${step.key}`)}</b>
-        <small>{t(step.coming ? 'first.coming' : `first.${step.key}.note`)}</small>
+      <span className="mark" aria-hidden="true">
+        {step.coming && <MaterialIcon name="sync" />}
       </span>
-      {step.optional && <small>{t('first.optional')}</small>}
-      <i aria-hidden="true">›</i>
+      {words}
+      {step.coming ? <small>{t('first.coming')}</small> : <i className="go">{t(`first.${step.key}.go`)}</i>}
     </Link>
   );
 }

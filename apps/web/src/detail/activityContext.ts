@@ -9,7 +9,6 @@ import {
   type GoalMetric,
   type GoalPeriod,
   type ReachedGoal,
-  type Sport,
 } from '@zankup/core';
 import { useQuery } from '@tanstack/react-query';
 
@@ -82,12 +81,7 @@ export function powerFigures(context: ActivityContext | null): [string, string][
   ];
 }
 
-/** Whether any of the sport's context blocks has something to say (they sit beside the charts). */
-export function contextHasBlocks(c: ActivityContext | null, sport: Sport): boolean {
-  if (!c) return false;
-  const effortOrGoals = !!c.effort || c.goals.length > 0;
-  if (sport === 'strength') return effortOrGoals;
-  if (sport !== 'ride' && sport !== 'run') return false;
-  const matches = c.matches.length > 1 && c.matches.some((m) => m.this);
-  return !!c.fitness || matches || effortOrGoals || c.medals.length > 0 || c.segments.length > 0;
+/** Whether there are other efforts on the same route to set this one against. */
+export function hasMatches(c: ActivityContext | null): boolean {
+  return !!c && c.matches.length > 1 && c.matches.some((m) => m.this);
 }

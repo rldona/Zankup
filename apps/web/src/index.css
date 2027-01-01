@@ -124,7 +124,7 @@ button {
   color: var(--run);
 }
 
-/* Flat: cards, panels and the rail stand apart by their surface on the background, with no edge or
+/* Flat: cards, panels and the header stand apart by their surface on the background, with no edge or
    shadow. High contrast keeps the line, as its surface is the background's white. Menus, dialogs and
    what floats over a map keep their edge and shadow, as do fields and buttons. */
 :root {
@@ -141,18 +141,20 @@ button {
   }
 }
 
-/* The signed-in frame (OS-202, docs/prototypes/web), in three sizes as the app: below 600 px the bottom
-   tab bar and one header per screen; from 600 px a rail of 88 px; from 1200 px the content centred at one
-   width shared by every screen. The phone's safe areas are respected. */
+/* The signed-in frame (OS-202): a header at every size, the bottom tab bar below 600 px, and the content
+   centred at one width shared by every screen but Today. The phone's safe areas are respected. */
 :root {
-  --rail: 88px;
-  --tabbar-h: 76px;
+  --font-text: 'Momo Trust Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Momo Trust Display', var(--font-text);
+  --header-h: 72px;
+  --tabbar-h: 68px;
   --page-max: 1200px;
   --gutter: 24px;
 }
 
 @media (max-width: 599px) {
   :root {
+    --header-h: 56px;
     --gutter: 16px;
   }
 }
@@ -198,89 +200,161 @@ svg.i.m {
 }
 
 .app {
-  display: grid;
-  grid-template-columns: var(--rail) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
 }
 
-.rail {
-  background: var(--surface);
-  border-right: 1px solid var(--card-line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: calc(18px + env(safe-area-inset-top)) 6px calc(14px + env(safe-area-inset-bottom));
-  padding-left: calc(6px + env(safe-area-inset-left));
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.rail::-webkit-scrollbar {
-  display: none;
-}
-
-.rail .brand {
-  color: var(--fg);
-  text-decoration: none;
-  padding: 4px 0 14px;
-}
-
-.rail nav,
-.railfoot {
-  display: grid;
-  gap: 6px;
-  justify-items: center;
-}
-
-.rail nav a {
+.topbar {
+  flex: none;
   box-sizing: border-box;
-  width: 76px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 0;
-  border-radius: 12px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 550;
-  text-align: center;
+  gap: 24px;
+  min-height: calc(var(--header-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(24px, env(safe-area-inset-right)) 0
+    max(24px, env(safe-area-inset-left));
+  background: var(--surface);
+  border-bottom: 1px solid var(--card-line);
+  font-family: var(--font-text);
+}
+
+.topbar a {
   text-decoration: none;
+}
+
+.topbar .brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fg);
+}
+
+.topbar .brand svg {
+  align-self: center;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 4px;
+}
+
+.topbar nav a {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.railfoot a {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+.topbar nav a:hover,
+.topend > a:not(.me):hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.topbar nav a.on,
+.topend > a.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.topend {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topend > a {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
   display: grid;
   place-items: center;
   color: var(--fg);
 }
 
-.rail nav a svg.i,
-.railfoot a svg.i {
+.topend > a svg.i {
   width: 24px;
   height: 24px;
 }
 
-.rail nav a:hover,
-.railfoot a:hover {
-  background: var(--surface-2);
-  color: var(--fg);
+.topend > .syncstatus {
+  display: none;
+  width: auto;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
 }
 
-.rail nav a.on,
-.railfoot a.on {
-  background: var(--accent-soft);
+.topend > .syncstatus.stopped {
   color: var(--accent);
-  font-weight: 650;
+  font-weight: 600;
 }
 
-.grow {
-  flex: 1;
+.topend > .syncstatus svg.i {
+  width: 18px;
+  height: 18px;
+}
+
+.topend > .me {
+  position: relative;
+  margin-left: 8px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.topend > .me img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.topend > .me[aria-current] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 759px) {
+  .topbar {
+    gap: 12px;
+    padding-inline: 16px;
+  }
+
+  .topbar nav {
+    gap: 0;
+  }
+
+  .topbar nav a {
+    padding: 0 10px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .topbar {
+    gap: 32px;
+    padding-inline: 40px;
+  }
+
+  .topbar nav a {
+    padding: 0 16px;
+    font-size: 16px;
+  }
+
+  .topend > .syncstatus {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 }
 
 .main {
@@ -288,7 +362,9 @@ svg.i.m {
      column's scroll instead of making the document taller than the screen. */
   position: relative;
   overflow: auto;
+  flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -344,26 +420,15 @@ svg.i.m {
 
 /* The list is the screen, centred at the width of the cards; an activity takes its place when opened. */
 .feedcol {
-  /* Its top padding, which the month headers rise over when they stick (see .mhead). */
-  --feed-top: 20px;
   position: relative;
   overflow: auto;
-  padding: 20px;
-}
-
-.feedinner {
-  max-width: 720px;
-  margin: 0 auto;
 }
 
 .detailcol {
-  --detailnav-h: 56px;
   position: relative;
   overflow: auto;
   min-width: 0;
   display: none;
-  /* The activity's map spans this column, beyond the page's width (see .page.detail > .mapblock). */
-  container-type: inline-size;
 }
 
 .feedwrap.detail .feedcol {
@@ -372,97 +437,6 @@ svg.i.m {
 
 .feedwrap.detail .detailcol {
   display: block;
-}
-
-/* Above an open activity: back to the list, and the previous and next ones. A phone has its own
-   floating buttons over the map. */
-.detailnav {
-  /* In its place at the top: it scrolls away with the page instead of following it. */
-  position: relative;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  height: var(--detailnav-h);
-  /* The bar spans the column, its links line up with the page's content below (100% is the column). */
-  padding: 0 max(var(--gutter), calc((100% - var(--page-max)) / 2 + var(--gutter)));
-  /* Transparent: only its buttons float over the map and the page; the map takes the rest. */
-  background: transparent;
-  pointer-events: none;
-}
-
-.detailnav > * {
-  pointer-events: auto;
-}
-
-/* With a map, the map starts under the bar, which floats over it; the map grows by the bar's height
-   and its controls move down by it, so what shows below the bar is as before. */
-@media (min-width: 600px) {
-  .detailnav + .page.detail.withmap {
-    margin-top: calc(-1 * var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .map {
-    height: calc(400px + var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .mapopts {
-    top: calc(12px + var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .mappanel {
-    top: calc(60px + var(--detailnav-h));
-  }
-
-  .detailnav + .page.detail > .mapblock .maplibregl-ctrl-top-right {
-    top: calc(52px + var(--detailnav-h));
-  }
-}
-
-@media (min-width: 1024px) {
-  .detailnav + .page.detail > .mapblock .map {
-    height: calc(480px + var(--detailnav-h));
-  }
-}
-
-.detailnav .steps {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
-.stepbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 34px;
-  padding: 0 12px 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.steps .stepbtn:last-child {
-  padding: 0 8px 0 12px;
-}
-
-a.stepbtn:hover {
-  border-color: var(--accent);
-}
-
-.stepbtn[aria-disabled='true'] {
-  opacity: 0.4;
-}
-
-@media (max-width: 599px) {
-  .detailnav {
-    display: none;
-  }
 }
 
 .actions {
@@ -499,19 +473,9 @@ a.stepbtn:hover {
   place-items: center;
 }
 
-/* What only a phone shows (the way back on screens the rail already names, Home's wordmark). */
-.phone-only {
-  display: none;
-}
-
-/* The way back shows where nothing else on screen leads back: on a phone only (the rail names the
-   Coach, the notifications and Settings), or below 1024 px (Settings' list sits beside its sections
-   from there). */
+/* The way back shows where nothing else on screen leads back: below 1024 px for Settings, whose list
+   sits beside its sections from there. */
 @media (min-width: 600px) {
-  .crumbrow.show-phone {
-    display: none;
-  }
-
   .crumbrow.show-compact + .page {
     padding-top: 0;
   }
@@ -527,34 +491,23 @@ a.stepbtn:hover {
   }
 }
 
-/* The phone: the app's bottom tab bar (76 px, 28 px icons), no rail. */
+/* The phone: the sections go to the bottom tab bar. */
 @media (max-width: 599px) {
-  .app {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .rail,
-  .rail-only {
+  .topbar nav {
     display: none;
-  }
-
-  .phone-only {
-    display: revert;
-  }
-
-  .main {
-    padding-top: env(safe-area-inset-top);
   }
 
   .tabbar {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    flex: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
     box-sizing: border-box;
     min-height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--line);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    font-family: var(--font-text);
   }
 
   .tabbar a {
@@ -562,30 +515,27 @@ a.stepbtn:hover {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     font-size: 12px;
+    font-weight: 600;
     color: var(--muted);
+    border-radius: 14px;
     padding: 4px;
     text-decoration: none;
   }
 
   .tabbar a.on {
     color: var(--accent);
-    font-weight: 650;
+    background: var(--accent-soft);
   }
 
   .tabbar a svg.i {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
 
-  .feedcol,
   .page {
     padding: 14px var(--gutter);
-  }
-
-  .feedcol {
-    --feed-top: 14px;
   }
 
   .crumbrow + .page {
@@ -598,20 +548,6 @@ a.stepbtn:hover {
   }
 }
 
-/* Feed (OS-204), from the prototype: sport chips, month headers with their totals, and cards with the
-   route drawn in the sport's colour. */
-.feedcol h1 {
-  font-size: 22px;
-  margin: 0 0 12px;
-  letter-spacing: -0.3px;
-}
-
-.since {
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 13px;
-}
-
 .chips {
   display: flex;
   gap: 6px;
@@ -619,15 +555,6 @@ a.stepbtn:hover {
   margin: 0 -20px 10px;
   padding: 0 20px;
   scrollbar-width: none;
-}
-
-/* From 600 px the list is wide enough for every sport: the chips wrap instead of scrolling sideways. */
-@media (min-width: 600px) {
-  .feedcol .chips {
-    flex-wrap: wrap;
-    margin-inline: 0;
-    padding-inline: 0;
-  }
 }
 
 /* Chips that wrap onto more lines instead of scrolling sideways: in a dialog every choice shows. */
@@ -889,59 +816,6 @@ a.stepbtn:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.mhead {
-  /* Held at the top of the list while its month scrolls under it; the next month's takes its place. */
-  position: sticky;
-  /* Up over the list's top padding, so no card shows above it; as tall again, so its words stay put. */
-  top: calc(-1 * var(--feed-top, 0px));
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin: calc(10px - var(--feed-top, 0px)) -2px 0;
-  padding: calc(10px + var(--feed-top, 0px)) 4px 8px;
-  background: var(--bg);
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.mhead b {
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.mhead b::first-letter {
-  text-transform: uppercase;
-}
-
-.mhead span {
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.card {
-  display: block;
-  background: var(--surface);
-  border: 1px solid var(--card-line);
-  border-radius: var(--radius);
-  padding: 14px;
-  margin-bottom: 10px;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.card.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.chead {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
 .sp {
   width: 34px;
   height: 34px;
@@ -953,57 +827,9 @@ a.stepbtn:hover {
   background: color-mix(in srgb, var(--sport) 16%, var(--surface));
 }
 
-.ctext {
-  min-width: 0;
-  flex: 1;
-}
-
-.ctitle {
-  font-weight: 650;
-  font-size: 15px;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .csub {
   font-size: 12px;
   color: var(--muted);
-}
-
-.cbody {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  margin-top: 10px;
-}
-
-.cstats {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 4px 14px;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-.cstats dd {
-  margin: 0;
-  white-space: nowrap;
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.cstats dt {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.cstats div {
-  display: flex;
-  flex-direction: column-reverse;
 }
 
 .thumb {
@@ -1101,20 +927,6 @@ a.stepbtn:hover {
 .kpi dt {
   font-size: 12px;
   color: var(--muted);
-}
-
-/* The year's figures in a card of their own (You), headed by the year: four figures in a row, no box
-   around each. */
-.yearcard .kpis {
-  margin: 0;
-}
-
-.yearcard .kpi {
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  gap: 2px;
 }
 
 .panel {
@@ -1469,9 +1281,8 @@ input[type='checkbox']:disabled {
   margin-top: 16px;
 }
 
-/* Actions breathe above and below, inside panels and settings sections. */
-.panel > .actions,
-.settingsmain .actions {
+/* Actions breathe above and below, inside panels. */
+.panel > .actions {
   margin: 12px 0;
 }
 
@@ -1545,12 +1356,6 @@ input[type='checkbox']:disabled {
   white-space: nowrap;
 }
 
-.badge.streak {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: transparent;
-}
-
 .ok {
   color: var(--accent);
   margin: 0 0 4px;
@@ -1559,23 +1364,6 @@ input[type='checkbox']:disabled {
 .warn {
   color: var(--run);
   margin: 0 0 4px;
-}
-
-.phead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 8px;
-}
-
-.phead h1 {
-  margin: 0;
-  font-size: 22px;
-}
-
-.phead .note {
-  margin: 2px 0 6px;
 }
 
 .avatar {
@@ -1620,51 +1408,6 @@ img.avatar {
   font-weight: 600;
 }
 
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 0 14px;
-}
-
-.grid2 .panel th,
-.grid2 .panel td {
-  white-space: normal;
-}
-
-.pairs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.pairs dt {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pairs dd {
-  margin: 0;
-  font-weight: 650;
-}
-
-.cell-sport {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cell-sport .sp {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.cell-sport .sp svg.i {
-  width: 15px;
-  height: 15px;
-}
-
 /* Sync (OS-209, OS-226): a sheet with the run's progress, over the page. */
 .spinning {
   display: inline-grid;
@@ -1683,8 +1426,8 @@ img.avatar {
   }
 }
 
-/* A notice (the sync's progress and result): at the bottom right, out of the way of the rail's
-   buttons; on a phone across the width, over the tab bar. */
+/* A notice (the sync's progress and result): at the bottom right, on a phone
+   across the width, over the tab bar. */
 .sheet {
   position: fixed;
   right: calc(20px + env(safe-area-inset-right, 0px));
@@ -1748,7 +1491,7 @@ img.avatar {
   color: var(--muted);
 }
 
-/* Offline (OS-211). */
+/* A notice across the page, as Stats' while it recomputes. */
 .offline {
   margin: 0;
   padding: 8px 16px;
@@ -1779,135 +1522,6 @@ a.button.block {
   padding: 10px 12px;
 }
 
-/* This week (OS-217): above the feed, and the "Now" cards in Stats. */
-.week {
-  background: var(--surface);
-  border: 1px solid var(--card-line);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-  margin-bottom: 16px;
-}
-
-.weekhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.weekhead h2 {
-  font-size: 15px;
-  margin: 0;
-}
-
-.days {
-  display: flex;
-  justify-content: space-between;
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 10px;
-  text-align: center;
-}
-
-.days li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.dot {
-  box-sizing: border-box;
-  position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* A day with an activity: the sport's icon in white on its colour, as the app. */
-.dot.on {
-  border-color: var(--sport);
-  background: var(--sport);
-  color: #fff;
-}
-
-.dot svg.i {
-  width: 18px;
-  height: 18px;
-}
-
-/* A second sport that day: a dot in its colour on the circle's top right. */
-.dot .second {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--sport);
-  border: 2px solid var(--surface);
-}
-
-.days .today .dot {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.days .today .dot.on {
-  color: #fff;
-}
-
-.days .today .dlabel {
-  color: var(--accent);
-  font-weight: 650;
-}
-
-/* The days still to come, faded as the app's; their number and initial stay readable (WCAG AA). */
-.days .future .dot {
-  border-color: color-mix(in srgb, var(--line) 45%, transparent);
-}
-
-.dlabel {
-  font-size: 11px;
-  color: var(--muted);
-  text-transform: capitalize;
-}
-
-.weeknums {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin: 0;
-  /* The days, then the week's numbers, set apart as the comparison under them. */
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.weeknums div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.weeknums dd {
-  margin: 0;
-  font-weight: 650;
-}
-
-.weeknums dt {
-  font-size: 11px;
-  color: var(--muted);
-}
-
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -1923,28 +1537,6 @@ a.button.block {
   font-size: 28px;
   font-weight: 700;
   margin: 4px 0 8px;
-}
-
-.meterbar {
-  position: relative;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--surface-2);
-}
-
-.meterbar i {
-  display: block;
-  height: 100%;
-  border-radius: 5px;
-  background: var(--accent);
-}
-
-.meterbar b {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  background: var(--fg);
 }
 
 .bars {
@@ -2356,93 +1948,6 @@ a.button.block {
 
 .glow-edge {
   stop-color: var(--strength);
-}
-
-/* A strength workout's cover, where a route has its map: the body map across the top of the detail. */
-.musclecover {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-sizing: border-box;
-  height: 480px;
-  padding: 24px 16px 16px;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
-}
-
-.musclecover .bodymap {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  gap: clamp(12px, 6vw, 48px);
-}
-
-.musclecover .bodymap figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
-}
-
-.musclecover .bodymap svg {
-  flex: 1;
-  min-height: 0;
-  width: auto;
-  height: 100%;
-  aspect-ratio: 1 / 2;
-}
-
-.musclecover .bodymap .body {
-  fill: var(--bg);
-}
-
-.coverlegend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
-.coverlegend .swatch {
-  flex: none;
-  width: 24px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--strength) 45%, transparent), var(--strength));
-}
-
-@media (max-width: 1023px) {
-  .musclecover {
-    height: 400px;
-  }
-}
-
-@media (max-width: 599px) {
-  .musclecover {
-    height: 320px;
-  }
-
-  /* Under the floating buttons. */
-  .floatbar + .musclecover {
-    padding-top: 64px;
-  }
-}
-
-@media (min-width: 600px) {
-  .detailnav + .page.detail > .musclecover {
-    height: calc(400px + var(--detailnav-h));
-    padding-top: calc(24px + var(--detailnav-h));
-  }
-}
-
-@media (min-width: 1024px) {
-  .detailnav + .page.detail > .musclecover {
-    height: calc(480px + var(--detailnav-h));
-  }
 }
 
 .bodythumb {
@@ -2880,72 +2385,6 @@ button.panel.estimate.on {
   flex-shrink: 0;
 }
 
-.routerow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--fg);
-  text-decoration: none;
-  min-width: 0;
-}
-
-.routerow > span:not(.sp) {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* Your routes and segments: one card, each row a link from edge to edge, its icon, text and route
-   (or arrow) centred on one line however long the name. */
-.linkrows li {
-  padding: 0;
-}
-
-.linkrows .routerow {
-  flex: 1;
-  gap: 12px;
-  padding: 12px 0;
-}
-
-.linkrows .rtext {
-  flex: 1;
-  gap: 2px;
-}
-
-.linkrows .rtext b {
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-@media (max-width: 599px) {
-  .linkrows .routerow > .thumb {
-    width: 72px;
-    height: 52px;
-  }
-}
-
-.linkrows .rtext .note {
-  margin: 0;
-}
-
-.linkrows .routerow > .sp,
-.linkrows .routerow > .thumb,
-.linkrows .routerow > svg.i {
-  flex: none;
-}
-
-.linkrows .routerow > svg.i {
-  color: var(--muted);
-}
-
-.linkrows .routerow:hover b {
-  color: var(--accent);
-}
-
 .savesegment {
   display: inline-flex;
   gap: 6px;
@@ -3023,80 +2462,40 @@ button.panel.estimate.on {
 }
 
 .tprev {
-  position: relative;
-  display: block;
-  height: 68px;
+  display: flex;
+  height: 60px;
   border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--line);
   overflow: hidden;
 }
 
-.tprev .tbar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 22%;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+/* The theme's band over its page, with a line of its accent on each. */
+.tprev > span {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 36px 1fr;
+  align-items: center;
+  padding-inline: 10px;
+  background: linear-gradient(var(--field) 36px, var(--surface) 36px);
 }
 
-.tprev .tcard {
-  position: absolute;
-  left: 30%;
-  right: 8%;
-  top: 12px;
-  height: 40px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 7px;
+.tprev i {
+  width: 60%;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--field-accent);
 }
 
-.tprev .tcard b {
-  display: block;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--fg);
-  opacity: 0.75;
-  width: 70%;
-}
-
-.tprev .tcard b + b {
-  background: var(--muted);
-  width: 45%;
-  opacity: 0.6;
-}
-
-.tprev .tdot {
-  position: absolute;
-  right: 12%;
-  bottom: 20px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
+.tprev i + i {
+  width: 40%;
   background: var(--accent);
 }
 
-/* "System": half light, half dark, drawn from those two themes. */
-.tprev:not([data-theme]) {
-  background: linear-gradient(135deg, var(--light-bg) 50%, var(--dark-bg) 50%);
-}
-
-.tprev:not([data-theme]) > i {
-  display: none;
-}
-
 /* High contrast: thicker borders where the prototype has them. */
-[data-theme='highContrast'] .card,
 [data-theme='highContrast'] .theme {
   border-width: 2px;
 }
 
 @media (prefers-contrast: more) {
-  :root:not([data-theme]) .card,
   :root:not([data-theme]) .theme {
     border-width: 2px;
   }
@@ -3116,167 +2515,6 @@ button.panel.estimate.on {
   display: block;
   width: auto;
   flex: none;
-}
-
-/* Sign-in (OS-203), from the prototype: brand panel on the accent with waves, form on the right;
-   one column on narrow screens. */
-.login {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  background: var(--bg);
-}
-
-.lart {
-  position: relative;
-  overflow: hidden;
-  background: var(--accent);
-  color: var(--accent-fg);
-  padding: 44px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.lart > * {
-  position: relative;
-}
-
-.lart canvas.waves {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.lart h2 {
-  font-size: 24px;
-  line-height: 1.15;
-  margin: 0 0 10px;
-  max-width: 420px;
-  letter-spacing: -0.5px;
-}
-
-.lart p {
-  margin: 0;
-  max-width: 400px;
-  opacity: 0.85;
-}
-
-.lform {
-  display: grid;
-  place-items: center;
-  padding: 32px 20px;
-}
-
-.lcard {
-  width: 100%;
-  max-width: 380px;
-}
-
-/* The mark above the greeting: the theme's text colour, centred and sized for the card. */
-.lcard .brand-mark {
-  display: block;
-  width: auto;
-  height: 64px;
-  margin: 0 auto 46px;
-  color: var(--fg);
-  stroke-width: 260;
-}
-
-.lcard h1 {
-  font-size: 24px;
-  margin: 0 0 4px;
-}
-
-.lcard .policy {
-  display: block;
-  margin-top: 22px;
-  text-align: center;
-  font-size: 13px;
-}
-
-.lcard .sub {
-  color: var(--muted);
-  margin-bottom: 22px;
-}
-
-.fld {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.fld input,
-.otp input {
-  font: inherit;
-  font-weight: 400;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--fg);
-}
-
-.fld input {
-  font-size: 15px;
-  padding: 11px 12px;
-}
-
-.fld input:focus,
-.otp input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  border-color: transparent;
-}
-
-.pw {
-  position: relative;
-}
-
-.pw input {
-  width: 100%;
-  box-sizing: border-box;
-  padding-right: 44px;
-}
-
-.pw button {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  border: 0;
-  background: none;
-  color: var(--muted);
-  padding: 6px;
-}
-
-.lcard svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.lrow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 4px 0 18px;
-  font-size: 13px;
-}
-
-.lrow label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--muted);
-  cursor: pointer;
 }
 
 button.block {
@@ -3318,71 +2556,6 @@ button:disabled {
   cursor: progress;
 }
 
-.or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 12px;
-  margin: 16px 0;
-}
-
-.or::before,
-.or::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-
-.lerr {
-  display: none;
-  background: color-mix(in srgb, var(--run) 14%, transparent);
-  color: var(--run);
-  border-radius: 10px;
-  padding: 9px 12px;
-  font-size: 13px;
-  margin-bottom: 14px;
-}
-
-.lerr.show {
-  display: block;
-}
-
-.otp {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin: 6px 0 18px;
-}
-
-.otp input {
-  font-size: 22px;
-  font-weight: 700;
-  text-align: center;
-  padding: 12px 0;
-  width: 100%;
-  min-width: 0;
-}
-
-/* "Continue with Google": the same button as "Sign in", with Google's G and the label in white. */
-a.button.google {
-  box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 8px;
-  padding: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-}
-
 .spin {
   width: 16px;
   height: 16px;
@@ -3396,120 +2569,6 @@ a.button.google {
   to {
     transform: rotate(360deg);
   }
-}
-
-@media (max-width: 1023px) {
-  .login {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-
-  .lart {
-    padding: 22px 20px 26px;
-  }
-
-  .lart h2 {
-    font-size: 20px;
-    margin-top: 18px;
-  }
-
-  .lart p {
-    display: none;
-  }
-
-  .lform {
-    align-items: start;
-    padding: 26px 20px;
-  }
-
-  .lcard .brand-mark {
-    height: 52px;
-  }
-}
-
-/* Sign-up (OS-221) */
-.help {
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.meter {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-}
-
-.meter i {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.meter.s1 i:nth-child(-n + 1),
-.meter.s2 i:nth-child(-n + 2) {
-  background: var(--run);
-}
-
-.meter.s3 i:nth-child(-n + 3),
-.meter.s4 i {
-  background: var(--accent);
-}
-
-.qr {
-  width: 200px;
-  margin: 0 auto 12px;
-  padding: 8px;
-  background: #fff; /* a QR code needs white around it in every theme */
-  border-radius: 12px;
-}
-
-.qr svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.key {
-  margin-bottom: 16px;
-  font-size: 13px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.key code {
-  display: block;
-  margin-top: 6px;
-  font-size: 15px;
-  color: var(--fg);
-  letter-spacing: 1px;
-  word-break: break-all;
-}
-
-.codes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 24px;
-  margin: 0 0 16px;
-  padding: 14px 18px 14px 36px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 15px;
-}
-
-.row2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.next {
-  color: var(--muted);
-  padding-left: 18px;
-  margin: 0 0 20px;
-  line-height: 1.5;
 }
 
 /* Phase 4: editing, sharing, photos, replay, gear, imports, review (OS-401 to OS-414). */
@@ -3651,79 +2710,6 @@ a.button {
   border-radius: 8px;
 }
 
-.gearlist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  /* Side by side where there is room, now that every screen is as wide as the others. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: 10px;
-}
-
-.gearlist > li {
-  background: var(--surface);
-  border: 1px solid var(--card-line);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* A gear card: name and Edit, the mileage, its bar and the details, each a step apart. */
-.gearlist > li > .ph {
-  margin: 0;
-}
-
-.gearlist > li > .gearkm,
-.gearlist > li > .note,
-.gearlist > li > .warn {
-  margin: 0;
-}
-
-.gearlist > li > .gearbar {
-  margin: 2px 0 4px;
-}
-
-.gearlist > li.retired {
-  opacity: 0.7;
-}
-
-.gearlist > li.over {
-  border-color: var(--warn, var(--accent));
-}
-
-.gearlist h2 .badge {
-  margin-left: 8px;
-}
-
-.gearkm {
-  font-size: 18px;
-  margin: 4px 0 8px;
-}
-
-.gearbar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.gearbar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.over .gearbar i {
-  background: var(--warn, var(--accent));
-}
-
-.bullets {
-  padding-left: 18px;
-}
-
 .imports progress,
 .panel progress {
   width: 100%;
@@ -3829,16 +2815,6 @@ a.button {
   margin-left: auto;
 }
 
-.sleeptiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.sleeptile p {
-  margin: 0 0 4px;
-}
-
 .pill {
   display: inline-block;
   padding: 3px 10px;
@@ -3847,69 +2823,6 @@ a.button {
   font-weight: 600;
   background: color-mix(in srgb, var(--tone) 25%, transparent);
 }
-.tone-good {
-  --tone: var(--sleep-light);
-}
-.tone-fair {
-  --tone: var(--sleep-awake);
-}
-.tone-poor {
-  --tone: var(--zone-5);
-}
-
-/* The night's stages: a lane each, blocks joined by thin lines, the names above the lines. */
-.lanebox {
-  position: relative;
-  margin-bottom: 8px;
-}
-.lanebox > span {
-  position: absolute;
-  display: block;
-}
-.lanebox .lanetrack {
-  left: 0;
-  right: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.lanebox .lanelink {
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--muted);
-  opacity: 0.45;
-}
-.lanebox .lanename {
-  position: absolute;
-  left: 0;
-  padding-right: 8px;
-  background: var(--surface);
-  font-size: 15px;
-  line-height: 22px;
-}
-.laneclock {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.stage-deep {
-  --stage: var(--sleep-deep);
-}
-.stage-light {
-  --stage: var(--sleep-light);
-}
-.stage-rem {
-  --stage: var(--sleep-rem);
-}
-.stage-awake {
-  --stage: var(--sleep-awake);
-}
-
-.lanebox .laneblock {
-  background: var(--stage);
-}
-
 .rows li > .actions {
   flex-direction: row;
   gap: 8px;
@@ -3975,102 +2888,6 @@ a.button {
   margin-top: 16px;
 }
 
-.weekly h3 {
-  margin: 4px 0 8px;
-  font-size: 17px;
-}
-
-.weekly .recommendation {
-  margin: 10px 0 0;
-}
-
-.chat {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.chat .weekly {
-  margin: 0;
-}
-
-.chat .intro p {
-  margin: 0 0 10px;
-  color: var(--muted);
-}
-
-.suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.suggestions button {
-  border-radius: 999px;
-}
-
-.turns {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.turns li {
-  max-width: 85%;
-  padding: 10px 14px;
-  border-radius: 16px;
-  line-height: 1.45;
-}
-
-.turns li p,
-.turns li ul {
-  margin: 0;
-}
-
-.turns li p + p,
-.turns li p + ul,
-.turns li ul + p {
-  margin-top: 8px;
-}
-
-.turns li.user {
-  align-self: flex-end;
-  background: var(--accent);
-  color: var(--accent-fg);
-  border-bottom-right-radius: 4px;
-}
-
-.turns li.assistant {
-  align-self: flex-start;
-  background: var(--surface-2);
-  border-bottom-left-radius: 4px;
-}
-
-.turns li.working {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.composer {
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.composer textarea {
-  flex: 1 1 240px;
-  min-height: 48px;
-}
-
-.chat .disclaimer {
-  margin: 0;
-  font-size: 12px;
-}
-
 .aiprivacy {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -4078,7 +2895,6 @@ a.button {
   margin-top: 12px;
 }
 
-.settingsmain .aiprivacy h3,
 .aiprivacy h3 {
   margin: 0 0 8px;
   font-size: 14px;
@@ -4094,11 +2910,7 @@ a.button {
   line-height: 1.4;
 }
 
-/* A health figure's source (Garmin, Google Health, Health Connect) in its panel's top-right corner. */
-.health .panel {
-  position: relative;
-}
-
+/* Whose a health figure is: Zankup's mark on those it works out. */
 svg.source {
   position: absolute;
   top: 14px;
@@ -4278,19 +3090,8 @@ textarea {
 }
 
 .page.health .titlebar h1,
-.page.goals .titlebar h1,
-.page.notifications > h1,
-.page.coach .titlebar h1,
-.page.coach > h1 {
+.page.goals .titlebar h1 {
   font-size: 28px;
-}
-
-.page.coach .titlebar {
-  margin-bottom: 34px;
-}
-
-.page.notifications .panel.events {
-  max-width: none;
 }
 
 .titlebar .iconbtn {
@@ -4354,441 +3155,6 @@ textarea {
 .panel.menu svg.i {
   width: 22px;
   height: 22px;
-}
-
-/* Home (OS-904), as the app's: one column at every size. The title stays for screen readers only;
-   on a phone the header is the wordmark. */
-.homemark {
-  flex: 1;
-  color: var(--fg);
-}
-
-.page.home .titlebar {
-  margin-top: 10px;
-  margin-bottom: 30px;
-}
-
-.page.home .titlebar h1 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* A header's icon button shown only on a phone keeps its centred icon (Home's, the feed's calendar). */
-@media (max-width: 599px) {
-  .titlebar .iconbtn.phone-only {
-    display: grid;
-  }
-}
-
-@media (min-width: 600px) {
-  /* The wordmark centred over the page; the title stays for screen readers only. */
-  .page.home .titlebar {
-    justify-content: center;
-  }
-
-  .page.home .homemark {
-    flex: none;
-  }
-}
-
-.homegrid {
-  display: grid;
-  grid-template-areas: 'week' 'day' 'metrics' 'last';
-  gap: 24px 20px;
-  align-items: start;
-}
-
-.h-week {
-  grid-area: week;
-}
-
-/* The grid's gap is the only space between the widgets: none of their own margin below them. */
-.homegrid > * > :last-child {
-  margin-bottom: 0;
-}
-
-.h-day {
-  grid-area: day;
-}
-
-.h-metrics {
-  grid-area: metrics;
-}
-
-.h-last {
-  grid-area: last;
-}
-
-/* The metrics spread out across the row where there is room; every other widget keeps one column. */
-@media (min-width: 1200px) {
-  .h-metrics .tiles {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  }
-}
-
-/* The last seven days in one card: two rows on a tablet and a single line on a desktop; the rows
-   stack on a phone. The cells draw their own hairlines, so the card keeps the theme's colour. */
-.h-last .hrow.empty {
-  display: none;
-}
-
-@media (min-width: 600px) {
-  .h-last .rowsbox {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 0;
-    background: var(--surface);
-    overflow: hidden;
-  }
-
-  .h-last .hrow {
-    gap: 8px;
-    padding: 14px 16px;
-    background: var(--surface);
-    border: 0;
-    box-shadow:
-      inset 1px 0 var(--line),
-      inset 0 1px var(--line);
-  }
-
-  .h-last .hrow:nth-child(3n + 1) {
-    box-shadow: inset 0 1px var(--line);
-  }
-
-  .h-last .hrow:nth-child(-n + 3) {
-    box-shadow: inset 1px 0 var(--line);
-  }
-
-  .h-last .hrow:first-child {
-    box-shadow: none;
-  }
-
-  /* Each label sits next to its own figure, not pushed to the cell's far edge. */
-  .h-last .hlabel {
-    flex: none;
-  }
-}
-
-@media (min-width: 600px) and (max-width: 1199px) {
-  .h-last .hrow.empty {
-    display: block;
-  }
-}
-
-@media (min-width: 1200px) {
-  .h-last .rowsbox {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-
-  .h-last .hrow,
-  .h-last .hrow:nth-child(n) {
-    box-shadow: inset 1px 0 var(--line);
-  }
-
-  .h-last .hrow:first-child {
-    box-shadow: none;
-  }
-
-  .h-last .hrow {
-    gap: 8px;
-    font-size: 14px;
-  }
-
-  .h-last .hrow svg.i {
-    width: 20px;
-    height: 20px;
-  }
-
-  .h-last .hlabel {
-    flex: none;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .h-last .hrow .num {
-    white-space: nowrap;
-  }
-}
-
-.week {
-  border-radius: var(--radius);
-}
-
-/* Every card the same padding inside, 14 px above and below and 16 px at the sides: the week, the
-   Activities list's cards and the activity's figures (below) had their own, and the week's title the margins
-   of the page's headings (22 px above it). */
-.week,
-.card {
-  padding: 14px 16px;
-}
-
-.page .week .weekhead h2 {
-  margin: 0;
-}
-
-.hblock {
-  margin-bottom: 0;
-}
-
-.hblock > h2 {
-  margin: 4px 0 20px;
-}
-
-/* The last day: the activities on the left and the vitals on the right, half each from 600 px and
-   full width on a phone. Each keeps its own height. */
-.daygrid {
-  display: grid;
-  gap: 12px;
-  align-items: start;
-}
-
-.daycolumn {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.daycolumn .dayacts {
-  margin-bottom: 0;
-}
-
-@media (min-width: 600px) {
-  .daygrid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  /* With no activities, the vitals take the whole row. */
-  .daygrid > :only-child {
-    grid-column: 1 / -1;
-  }
-}
-
-.dayacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-/* Several activities: one page each, swiped (or with the dots below), as on the app. */
-.dayacts.multiple {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.dayacts.multiple::-webkit-scrollbar {
-  display: none;
-}
-
-.dayacts.multiple > * {
-  flex: 0 0 100%;
-  min-width: 0;
-  scroll-snap-align: start;
-}
-
-.daydots {
-  display: flex;
-  justify-content: center;
-  padding-top: 8px;
-}
-
-.daydots button {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.daydots button::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-.daydots button.on::before {
-  background: var(--fg);
-}
-
-.panel.dayact {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.dayact .dname {
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dayact .dbody {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 64px;
-}
-
-.dayact .dicon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--sport);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.dayact .dicon svg.i {
-  width: 28px;
-  height: 28px;
-}
-
-.dayact .dfig {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-}
-
-.dayact .dfig b {
-  font-size: 26px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.hring {
-  flex: none;
-}
-
-.dayact .dfig small,
-.tile small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.panel.rowsbox {
-  padding: 0 16px;
-}
-
-.hrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 16px;
-}
-
-.hrow:last-child {
-  border-bottom: 0;
-}
-
-.hrow > span:first-child {
-  display: grid;
-}
-
-.hrow svg.i {
-  width: 24px;
-  height: 24px;
-}
-
-.hrow .hlabel {
-  flex: 1;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.panel.tile {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.tile .ph h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.tile .ph svg.i {
-  width: 22px;
-  height: 22px;
-}
-
-.tile .tbody {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  text-align: center;
-}
-
-.tile .tbody.stretch {
-  align-items: stretch;
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.tile .tbody.stretch .big {
-  margin: 0;
-}
-
-.tile .form {
-  font-size: 24px;
-}
-
-.tile .big {
-  font-size: 28px;
-}
-
-.gauge,
-.ringwrap {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.gauge .gvalue,
-.ringwrap > b {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-}
-
-.gauge .gvalue b {
-  font-size: 28px;
-}
-
-.ringwrap > b {
-  font-size: 22px;
 }
 
 @keyframes pulse {
@@ -4959,32 +3325,6 @@ textarea {
   }
 }
 
-/* The activity's charts, one card each (OS-907), as the app's: side by side on a large screen. */
-.profilehead {
-  margin: 20px 0 10px;
-}
-
-.profilehead h2 {
-  flex: 1;
-  margin: 0;
-}
-
-.chartgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.chartgrid .panel {
-  margin: 0;
-}
-
-/* A lone chart (an activity with only heart rate, say) takes the whole row, not half of it. */
-.chartgrid > :only-child {
-  grid-column: 1 / -1;
-}
-
 .chartfoot {
   display: flex;
   flex-wrap: wrap;
@@ -5015,44 +3355,6 @@ textarea {
   margin-top: 12px;
 }
 
-@media (max-width: 600px) {
-  .chartgrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The activity's map with its controls on it (OS-908), as the app's. */
-.mapblock {
-  position: relative;
-  margin: 0 0 16px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--line);
-}
-
-/* The activity's map, taller than the shared preview's 340 px. */
-.page.detail .mapblock .map {
-  height: 480px;
-}
-
-@media (max-width: 1023px) {
-  .page.detail .mapblock .map {
-    height: 400px;
-  }
-}
-
-@media (max-width: 599px) {
-  .page.detail .mapblock .map {
-    height: 320px;
-  }
-}
-
-.mapblock .map {
-  margin: 0;
-  border-radius: 0;
-  border: 0;
-}
-
 .mapbtn {
   width: 40px;
   height: 40px;
@@ -5077,156 +3379,8 @@ textarea {
   height: 22px;
 }
 
-.mapopts {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
-}
-
-.mappanel {
-  position: absolute;
-  top: 60px;
-  right: 12px;
-  z-index: 3;
-  width: min(340px, calc(100% - 24px));
-  box-sizing: border-box;
-  display: grid;
-  gap: 14px;
-  padding: 14px 16px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
-}
-
-.mappanel .ph {
-  margin: 0;
-}
-
-.mappanel .chips {
-  flex-wrap: wrap;
-  margin: 0;
-  padding: 0;
-}
-
-.mappanel .legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.mappanel .legend i {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-}
-
-.mapbar {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.mapbar > * {
-  pointer-events: auto;
-}
-
-.mapbar input[type='range'] {
-  flex: 1;
-  max-width: 320px;
-  padding: 0;
-  accent-color: var(--accent);
-}
-
-.mapbar .num {
-  font-size: 13px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--surface);
-}
-
-/* The figures under the title: label over value, centred, in columns. */
-.figures {
-  display: grid;
-  gap: 12px;
-  margin: 6px 0 16px;
-}
-
-.figs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 8px;
-  margin: 0;
-}
-
-.figs > div {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-}
-
-.figs dt {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.figs dd {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.figmore {
-  justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-}
-
-.figmore svg.i {
-  width: 20px;
-  height: 20px;
-}
-
 .summary .fold {
   margin-left: auto;
-}
-
-/* Desktop: the six figures in one row, in a box, as docs/prototypes/web. */
-@media (min-width: 1200px) {
-  .figures {
-    background: var(--surface);
-    border: 1px solid var(--card-line);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-  }
-
-  .figs {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .figs > div {
-    justify-items: start;
-    text-align: left;
-  }
-
-  .figs dd {
-    font-size: 20px;
-  }
-}
-
-.mapblock .map.fallback {
-  padding-bottom: 64px;
 }
 
 /* A destructive action (deleting an activity, OS-909): red, quiet until hovered. */
@@ -5247,12 +3401,6 @@ button.danger:hover:not(:disabled) {
 button.danger svg.i {
   width: 18px;
   height: 18px;
-}
-
-/* The habitual gear (OS-910), as on the app: first, ringed in the accent, with its badge. */
-.gearlist > li.habitual {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .badge.good {
@@ -5556,153 +3704,26 @@ button.danger svg.i {
   background: var(--surface-2);
 }
 
-/* Settings in the app's sections (OS-914): the list on the left and the open one on the right on a large
-   screen; on a phone the list is a page and each section another. */
-.settingswrap {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.settingslist {
-  position: sticky;
-  top: 16px;
-}
-
-/* The chosen row keeps its rounded background inside the card. The shadow sets the card apart, so it
-   has no border. */
-.panel.menu.settingslist {
-  padding: 8px 10px;
-  overflow: hidden;
-  border: 0;
-}
-
-.panel.menu.settingslist a {
-  padding: 11px 12px;
-  border-radius: 10px;
-}
-
-.panel.menu.settingslist a.on {
-  background: var(--accent-soft);
-  border-radius: 10px;
-}
-
-.settingslist a.on {
-  color: var(--accent);
-}
-
-.settingslist a.on b {
-  color: var(--accent);
-}
-
-.settingsmain .sectiontitle {
-  margin: 0 0 12px;
-  font-size: 20px;
-}
-
-/* Settings (and Import): every group is a card of its own, its title, help, fields and actions inside,
-   with the same rhythm in each. */
-.settingsmain > .panel,
-.settingsmain > section,
-.settingsmain > form.panel {
-  margin-bottom: 14px;
-}
-
-.settingsmain .panel > .note,
 .page > .panel > .note {
   max-width: 72ch;
 }
 
-.settingsmain .panel > .fields,
-.settingsmain .panel > form > .fields {
-  margin: 12px 0;
-}
-
-.settingsmain .panel > .actions:last-child,
-.settingsmain .panel > .rows:last-child,
-.settingsmain .panel > .themes:last-child,
 .page > .panel > .actions:last-child {
   margin-bottom: 0;
 }
 
-.settingsmain .panel > .rows,
 .page > .panel > .rows {
   margin: 4px 0 0;
 }
 
-.settingsmain .panel .rows li:last-child,
 .page > .panel .rows li:last-child {
   border-bottom: 0;
   padding-bottom: 0;
 }
 
 /* A card's title sits close to what it heads, the help keeps its distance from what follows. */
-.settingsmain .panel > .ph,
 .page > .panel > .ph {
   margin-bottom: 10px;
-}
-
-.settingsmain .panel.stack > .ph {
-  margin-bottom: 0;
-}
-
-.settingsmain .panel > .note:not(:last-child) {
-  margin-bottom: 10px;
-}
-
-/* Room between the texts in Settings, which sat on each other: the menu's titles and their lines, the
-   help's lines, the headings and what they head, the checkboxes, a row's name and its detail. */
-.panel.menu.settingslist a > span {
-  gap: 4px;
-}
-
-.panel.menu.settingslist a small {
-  line-height: 1.35;
-}
-
-.settingsmain .note,
-.settingsmain .warn {
-  line-height: 1.5;
-}
-
-.settingsmain .panel h3 {
-  margin: 18px 0 6px;
-  font-size: 15px;
-}
-
-.settingsmain .panel > h3:first-child {
-  margin-top: 0;
-}
-
-.settingsmain fieldset.checks {
-  gap: 10px;
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
-}
-
-.settingsmain .checks legend {
-  margin-bottom: 10px;
-  padding: 0;
-  font-weight: 700;
-}
-
-.settingsmain .checks + :is(.note, .warn) {
-  margin-top: 12px;
-}
-
-.settingsmain .rows li > span:not(.sp) {
-  gap: 3px;
-}
-
-.settingsmain .rows li > span .note {
-  margin: 0;
-}
-
-.settingsmain .panel > .rows + button,
-.settingsmain .panel > .rows + .actions {
-  margin-top: 14px;
 }
 
 /* Signing out ends the sign-in card, apart from the passkeys above it. */
@@ -5733,19 +3754,6 @@ button.danger svg.i {
   margin: 0;
 }
 
-/* Lists in settings: the text takes the room, a badge or button keeps its size. */
-.settingsmain .rows li > span,
-.settingsmain .rows li > div:first-child {
-  min-width: 0;
-  flex: 1;
-}
-
-.settingsmain .rows li > .badge,
-.settingsmain .rows li > button,
-.settingsmain .rows li > .actions {
-  flex: none;
-}
-
 /* Options in a card: no browser frame, the legend as a small heading. */
 .panel fieldset.checks {
   border: 0;
@@ -5771,190 +3779,12 @@ button.danger svg.i {
   font-size: 13px;
 }
 
-.pairs dd.masked {
-  letter-spacing: 2px;
-  color: var(--muted);
-}
-
-@media (max-width: 1023px) {
-  .settingswrap {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .settingslist {
-    position: static;
-  }
-
-  .page.settings.picked .settingslist,
-  .page.settings.picked .settingstitle,
-  .page.settings:not(.picked) .settingsmain {
-    display: none;
-  }
-
-  .page.settings:not(.picked) .settingslist a.on,
-  .page.settings:not(.picked) .settingslist a.on b {
-    color: var(--fg);
-  }
-}
-
-/* The Coach (OS-915), as the app's: a compact report, two examples and a question field that shows. */
-.weekly .weekof {
-  margin: -8px 0 8px;
-}
-
-.weekly .headline {
-  margin: 0 0 4px;
-  font-size: 18px;
-}
-
-.weekly .highlights li {
-  background: var(--surface-2);
-}
-
-.weekly .recommendation {
-  margin: 12px 0 0;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-}
-
-.weekly .recommendation p {
-  margin: 4px 0 0;
-}
-
-.weekly .more {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-top: 10px;
-}
-
-.weekly .more svg.i {
-  width: 20px;
-  height: 20px;
-}
-
-.weekly .quiet {
-  display: block;
-  margin: 8px auto 0;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 13px;
-  text-decoration: underline;
-}
-
-.suggestions {
-  display: grid;
-  gap: 8px;
-}
-
-.suggestions button {
-  border-radius: 12px;
-  border-color: var(--line);
-  text-align: left;
-  font-weight: 400;
-  padding: 12px;
-}
-
-.composer {
-  position: relative;
-  align-items: center;
-}
-
-.composer > svg.i {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 22px;
-  height: 22px;
-  color: var(--accent);
-  pointer-events: none;
-}
-
-.composer textarea {
-  box-sizing: border-box;
-  height: 42px;
-  min-height: 42px;
-  padding: 10px 14px 10px 46px;
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 16px;
-  background: var(--surface);
-  resize: vertical;
-}
-
-.composer > button {
-  box-sizing: border-box;
-  height: 42px;
-  min-height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
 .popmenu.tip {
   width: min(320px, 80vw);
   margin: 0;
   padding: 12px 14px;
   font-size: 14px;
   line-height: 1.45;
-}
-
-/* Notifications (OS-916), as the app's: one row per event, each opening its activity. */
-.panel.events {
-  list-style: none;
-  padding: 0 16px;
-  margin: 0;
-  max-width: 760px;
-}
-
-.panel.events li {
-  border-bottom: 1px solid var(--line);
-}
-
-.panel.events li:last-child {
-  border-bottom: 0;
-}
-
-.panel.events li > a,
-.panel.events li > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.panel.events .eicon {
-  color: var(--accent);
-  display: grid;
-}
-
-.panel.events .eicon.warn {
-  color: var(--zone-5);
-}
-
-.panel.events .etext {
-  flex: 1;
-  display: grid;
-  gap: 2px;
-}
-
-.panel.events small {
-  margin: 0;
-}
-
-.panel.events i {
-  color: var(--muted);
-  font-style: normal;
-  font-size: 20px;
-}
-
-.panel.events a:hover .etext > span {
-  color: var(--accent);
 }
 
 .popmenu button {
@@ -5977,27 +3807,6 @@ button.danger svg.i {
   width: 20px;
   height: 20px;
   color: var(--accent);
-}
-
-/* Sign-in in the app's order (OS-918): the quick ways first, then "or" and the e-mail. */
-h1.greeting {
-  margin-bottom: 24px;
-}
-
-.quick {
-  display: grid;
-  gap: 10px;
-}
-
-.quick:empty,
-.quick:empty + .or {
-  display: none;
-}
-
-.quick > a.button.google,
-.quick > button {
-  margin: 0;
-  border-radius: 999px;
 }
 
 /* On a phone the search's order wraps under the filters instead of running off the side (OS-920). */
@@ -6124,101 +3933,6 @@ h1.greeting {
   width: 12px;
 }
 
-/* The training load's form as a coloured pill (Home, as the app): rested blue, building green. */
-
-.formpill {
-  --tone: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 1px 8px;
-  border-radius: 999px;
-  /* The tone towards the text colour, so it reads on its pale background in any theme. */
-  color: color-mix(in srgb, var(--tone) 60%, var(--fg));
-  background: color-mix(in srgb, var(--tone) 15%, transparent);
-}
-
-.formpill.fresh {
-  --tone: var(--ride);
-}
-
-.formpill.optimal {
-  --tone: var(--form-positive);
-}
-
-.formpill.overreaching {
-  --tone: var(--form-negative);
-}
-
-/* Home's This week against a usual week: the pill ahead or behind, the usual week named under its mark. */
-.usualweek {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.usualweek p {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 14px;
-}
-
-.usualweek p b {
-  flex: 1;
-}
-
-.usualweek .weekbar small {
-  color: var(--muted);
-}
-
-/* As the app's bar: 8 px on the line's colour, the usual week marked across it. */
-.usualweek .meterbar {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
-}
-
-.usualweek .meterbar i {
-  border-radius: 4px;
-}
-
-.formpill.ahead {
-  --tone: var(--form-positive);
-}
-
-.formpill.behind {
-  --tone: var(--form-negative);
-}
-
-.weekbar {
-  position: relative;
-  padding-bottom: 20px;
-}
-
-.weekbar small {
-  position: absolute;
-  top: 16px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-/* The activity (docs/prototypes/web): the map across the top of the detail, edge to edge. */
-.page.detail.withmap {
-  padding-top: 0;
-}
-
-/* Edge to edge of the detail column, not only of the centred page: 100% is the page's content width
-   and 100cqi the column's, so this is minus a gutter until the page stops growing, then all the rest. */
-.page.detail > .mapblock {
-  margin-inline: calc(-1 * var(--gutter));
-  margin-inline: calc((100% - 100cqi) / 2);
-  margin-bottom: 28px;
-  border-radius: 0;
-  border-width: 0;
-}
-
 /* The power and heart-rate zones side by side, each half; the power curve follows at full width. */
 .zonesgrid {
   display: grid;
@@ -6237,39 +3951,6 @@ h1.greeting {
   }
 }
 
-/* The profile charts: one under the other, across the full width, at every size. */
-.page.detail .chartgrid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* The Activities header's search bar, as the app's. */
-.feedsearch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 0 12px;
-  min-height: 44px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--muted);
-}
-
-.feedsearch:focus-within {
-  border-color: var(--accent);
-}
-
-.feedsearch input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-}
-
 /* An activity on a phone, as the app's pushed screen: no tab bar, and back, edit, share and photos as
    round buttons floating over the map. */
 .floatbar {
@@ -6283,10 +3964,6 @@ h1.greeting {
   height: 56px;
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 12px;
-}
-
-.page.detail.withmap > .floatbar {
-  margin-bottom: -56px;
 }
 
 .floatbtn {
@@ -6307,62 +3984,17 @@ h1.greeting {
 }
 
 @media (max-width: 599px) {
+  .app.pushed .topbar,
   .app.pushed .tabbar {
     display: none;
   }
 
-  .app.pushed {
-    grid-template-rows: minmax(0, 1fr);
+  .app.pushed .main {
+    padding-top: env(safe-area-inset-top);
   }
 }
 
-/* The activity's map spans the column: what it gains beyond the page (0 until the page stops growing)
-   moves its controls in, so they line up with the content below instead of the column's edges. */
-.page.detail > .mapblock {
-  --map-edge: max(0px, calc((100cqi - var(--page-max)) / 2 + var(--gutter) - 12px));
-}
-
-.page.detail > .mapblock .mapopts,
-.page.detail > .mapblock .mappanel {
-  right: calc(12px + var(--map-edge));
-}
-
-.page.detail > .mapblock .mapbar {
-  left: calc(12px + var(--map-edge));
-  right: calc(12px + var(--map-edge));
-}
-
-.page.detail > .mapblock .maplibregl-ctrl-top-right {
-  right: calc(7.5px + var(--map-edge));
-}
-
-.page.detail > .mapblock .maplibregl-ctrl-bottom-right {
-  right: var(--map-edge);
-}
-
-/* The map's zoom under its options button, centred on it (the 40 px button 12 px in, the 29 px group
-   with its 10 px margin 7.5 px in), and both under the floating buttons on a phone. */
-.mapblock .maplibregl-ctrl-top-right {
-  top: 52px;
-  right: 7.5px;
-}
-
-.floatbar + .mapblock .mapopts {
-  top: 68px;
-}
-
-.floatbar + .mapblock .mappanel {
-  top: 116px;
-}
-
-.floatbar + .mapblock .maplibregl-ctrl-top-right {
-  top: 108px;
-}
-
-/* Health (docs/prototypes/web): the period as a segmented control in the header; last night beside
-   today on a desktop, today's tiles two by three; the three trends in one row. */
-/* Health's header (the title, the period, sync and settings) held at the top while the figures
-   scroll under it, on the page's background. */
+/* The weight's header held at the top while the page scrolls under it, on the page's background. */
 .page.health > .titlebar {
   position: sticky;
   top: 0;
@@ -6372,49 +4004,9 @@ h1.greeting {
   background: var(--bg);
 }
 
-.page.health .titlebar .periods {
-  margin-right: 6px;
-}
-
-.healthtop {
-  display: grid;
-  gap: 16px 0;
-  align-items: start;
-  margin-bottom: 16px;
-}
-
-.h-today .cards {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-/* The disposition and the steps take the whole width; the vitals go two by two. */
-.h-today .cards > :first-child,
-.h-today .cards > .span {
-  grid-column: 1 / -1;
-}
-
-.page.health .statgrid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 @media (max-width: 599px) {
   .page.health .titlebar {
     flex-wrap: wrap;
-  }
-
-  .page.health .titlebar .periods {
-    order: 3;
-    flex-basis: 100%;
-    margin: 6px 0 0;
-  }
-
-  .page.health .titlebar .periods button {
-    flex: 1;
-  }
-
-  .h-today .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -6457,65 +4049,17 @@ h1.greeting {
   cursor: default;
 }
 
-/* You (docs/prototypes/web): on a desktop the profile and the menu in a fixed column on the left, the
-   year and the tables on the right. Tables scroll sideways instead of wrapping inside their cells. */
-.tablescroll {
-  overflow-x: auto;
-}
-
-.page.profile .tablescroll th,
-.page.profile .tablescroll td {
-  white-space: nowrap;
-}
-
-@media (min-width: 1200px) {
-  .page.profile {
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    gap: 0 24px;
-    align-items: start;
-  }
-
-  .youside {
-    position: sticky;
-    top: 20px;
-  }
-
-  .youside .phead {
-    background: var(--surface);
-    border: 1px solid var(--card-line);
-    border-radius: var(--radius);
-    /* The cards' padding, and its top level with the first card beside it. */
-    padding: 14px 16px;
-    margin-top: 0;
-    margin-bottom: 16px;
-  }
-
-  .youside .phead .actions,
-  .youside .phead .actions button {
-    width: 100%;
-  }
-
-  .youmain > h2:first-child {
-    margin-top: 0;
-  }
-
-  .youmain .kpis {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 /* Stats (docs/prototypes/web): on a desktop the cards in rows of two of equal height, so there are no
    holes; an odd one out across. */
 @media (min-width: 1200px) {
-  .page.stats:not(.health) .statgrid {
+  .page.stats .statgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
 
-  .page.stats:not(.health) .statgrid > .wide,
-  .page.stats:not(.health) .statgrid > :nth-child(odd):has(+ .wide),
-  .page.stats:not(.health) .statgrid > :nth-child(odd):last-child {
+  .page.stats .statgrid > .wide,
+  .page.stats .statgrid > :nth-child(odd):has(+ .wide),
+  .page.stats .statgrid > :nth-child(odd):last-child {
     grid-column: 1 / -1;
   }
 }
@@ -6536,75 +4080,6 @@ h1.greeting {
 
 .page.estimates .ph h2 {
   font-size: 20px;
-}
-.settingslist a.on {
-  background: var(--accent-soft);
-  border-radius: 12px;
-}
-
-/* The Coach (docs/prototypes/web) as wide as the Activities list: on a desktop the weekly report above
-   the conversation, in a card the height of the screen, the suggestions centred in it and the question
-   field held at its foot. */
-.page.coach {
-  max-width: calc(720px + 2 * var(--gutter));
-}
-
-@media (min-width: 1200px) {
-  .coachgrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-
-  .coachgrid > .weekly {
-    margin: 0;
-  }
-
-  .coachgrid > :only-child {
-    grid-column: 1 / -1;
-  }
-
-  .coachgrid > .chat {
-    box-sizing: border-box;
-    min-height: calc(100dvh - 160px);
-    background: var(--surface);
-    border: 1px solid var(--card-line);
-    border-radius: var(--radius);
-    padding: 20px 24px;
-  }
-
-  .coachgrid > .chat .intro {
-    flex: 1;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    text-align: center;
-  }
-
-  .coachgrid > .chat .suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .coachgrid > .chat .turns {
-    flex: 1;
-  }
-
-  .coachgrid > .chat .composer {
-    position: sticky;
-    bottom: 0;
-    margin-top: auto;
-    padding-top: 8px;
-    background: var(--surface);
-  }
-}
-
-@media (min-width: 1200px) {
-  .coachgrid > .chat .turns:empty {
-    display: none;
-  }
 }
 
 /* The heatmap, full screen: the map fills all of the content area, edge to edge, with the way back
@@ -6752,18 +4227,6 @@ h1.greeting {
   margin: 6px 0 0;
 }
 
-/* Progress (OS-1001): its cards in one column on a phone, a grid from the desktop; Volume across the
-   top and Series beside the Training log, as the app. */
-.progress .pgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.progress .ppair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
 /* A card that opens something (Progress's, Home's activities, the Activities list): the same light
    shade under the pointer, and Android's ripple from where it is pressed (routes/Shell.tsx). */
 .tap {
@@ -6802,193 +4265,6 @@ h1.greeting {
   .ripple {
     animation-duration: 1ms;
   }
-}
-
-.progress .pgrid > .panel,
-.progress .pgrid > * > .panel,
-.progress .ppair > .panel {
-  /* Its padding and border inside the cell's height, or it overflows onto the card below. */
-  box-sizing: border-box;
-  height: 100%;
-  margin: 0;
-}
-@media (min-width: 1024px) {
-  .progress .pgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .progress .pwide {
-    grid-column: 1 / -1;
-  }
-}
-
-/* The Welcome (OS-808): a new account's first run, one column outside the app's frame. */
-.welcome {
-  box-sizing: border-box;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 20px 16px 48px;
-}
-
-.welcome > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.welcome h1 {
-  margin: 0 0 16px;
-  font-size: 26px;
-}
-
-.welcome h2 {
-  margin: 20px 0 8px;
-  outline: none;
-}
-
-.welcomesteps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.welcomesteps li {
-  padding-top: 8px;
-  border-top: 4px solid var(--line);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.welcomesteps li.done {
-  border-color: var(--accent);
-}
-
-.welcomesteps li.on {
-  border-color: var(--accent);
-  color: var(--fg);
-  font-weight: 700;
-}
-
-.welcomephoto {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.choice {
-  margin-bottom: 12px;
-}
-
-.choice > summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.choice > summary::-webkit-details-marker {
-  display: none;
-}
-
-.choice > summary > span:first-child {
-  display: grid;
-  gap: 2px;
-  flex: 1;
-}
-
-.choice > summary::after {
-  content: '›';
-  color: var(--muted);
-  font-size: 20px;
-  transition: transform 0.15s;
-}
-
-.choice[open] > summary::after {
-  transform: rotate(90deg);
-}
-
-.choicebody {
-  margin-top: 12px;
-}
-
-.choicebody > :is(ol, ul) {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding-left: 20px;
-}
-
-.choicebody .bring {
-  margin-top: 16px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .choice > summary::after {
-    transition: none;
-  }
-}
-
-/* Home's first steps (OS-810): what is left, as a menu; what is done, ticked and quiet. */
-.firststeps {
-  margin-bottom: 24px;
-}
-
-.firststeps ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.firststeps li > * {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.firststeps li span {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-}
-
-.firststeps li small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.firststeps li i {
-  color: var(--muted);
-  font-size: 20px;
-  font-style: normal;
-}
-
-.firststeps li svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-
-.firststeps .done b {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.firststeps .done svg {
-  color: var(--accent);
-}
-
-.firststeps > .note {
-  margin: 12px 0 0;
 }
 
 /* Settings › Your data, for the admin (OS-811): each person's room, the size on the right. */

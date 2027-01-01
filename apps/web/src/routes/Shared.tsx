@@ -12,6 +12,10 @@ import { useMemo } from 'react';
 import { useParams } from 'react-router';
 
 import { api } from '../api';
+import { Broken } from '../empty/art';
+import { EmptyBand } from '../empty/EmptyBand';
+import { Failed } from '../empty/Failed';
+import { Lone } from '../empty/Lone';
 import { Wordmark } from '../Wordmark';
 import { locale, t } from '../i18n';
 import { usePrefs } from '../prefs';
@@ -27,16 +31,21 @@ export function Shared() {
   const shared = useQuery(sharedActivityQuery(api, token));
   if (shared.error instanceof ApiError && shared.error.status === 404) {
     return (
-      <main className="placeholder">
-        <Wordmark />
-        <p>{t('shared.gone')}</p>
-      </main>
+      <Lone>
+        <EmptyBand tall title={t('shared.goneTitle')} lead={t('shared.goneBody')} art={<Broken />} />
+      </Lone>
     );
   }
+  if (shared.isError && !shared.data)
+    return (
+      <Lone>
+        <Failed retry={() => void shared.refetch()} busy={shared.isFetching} />
+      </Lone>
+    );
   if (!shared.data) {
     return (
       <main className="placeholder">
-        <p>{shared.isError ? t('common.error') : t('common.loading')}</p>
+        <p>{t('common.loading')}</p>
       </main>
     );
   }

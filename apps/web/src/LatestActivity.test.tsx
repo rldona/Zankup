@@ -99,7 +99,7 @@ describe('the latest activity on arrival (OS-906)', () => {
     localStorage.setItem('zankup-latest-seen', '1');
     mockApi([ride(2, 24 * 4)]);
     renderAt('/');
-    await screen.findByRole('heading', { name: 'Home' });
+    await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
   });
 });

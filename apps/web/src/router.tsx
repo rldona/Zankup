@@ -39,7 +39,9 @@ const files = {
   privacy: () => import('./routes/Privacy'),
   search: () => import('./routes/Search'),
   settings: () => import('./routes/Settings'),
-  library: () => import('./routes/Library'),
+  garminKey: () => import('./routes/GarminKey'),
+  gear: () => import('./routes/Gear'),
+  import: () => import('./routes/Import'),
   review: () => import('./routes/Review'),
   shared: () => import('./routes/Shared'),
   stats: () => import('./routes/Stats'),
@@ -47,6 +49,7 @@ const files = {
   years: () => import('./routes/Years'),
   sync: () => import('./routes/Sync'),
   training: () => import('./routes/Training'),
+  repeats: () => import('./routes/Repeats'),
 };
 
 /** A screen from one of those files, by the name it is exported with. */
@@ -95,15 +98,16 @@ const screens: RouteObject[] = [
   { path: 'health', ...screen(files.health, 'Health') },
   { path: 'health/weight', ...screen(files.weight, 'WeightPage') },
   { path: 'coach', ...screen(files.coach, 'Coach') },
-  { path: 'routes', ...screen(files.training, 'RoutesList') },
-  { path: 'routes/:id', ...screen(files.training, 'RouteView') },
-  { path: 'segments', ...screen(files.training, 'SegmentsList') },
-  { path: 'segments/:id', ...screen(files.training, 'SegmentView') },
+  { path: 'routes', ...screen(files.repeats, 'Routes') },
+  { path: 'routes/:id', ...screen(files.repeats, 'Routes') },
+  { path: 'segments', ...screen(files.repeats, 'Segments') },
+  { path: 'segments/:id', ...screen(files.repeats, 'Segments') },
   { path: 'sync', ...screen(files.sync, 'Sync') },
+  { path: 'garmin-key', ...screen(files.garminKey, 'GarminKey') },
   { path: 'settings', ...screen(files.settings, 'Settings') },
   { path: 'settings/:section', ...screen(files.settings, 'Settings') },
-  { path: 'settings/import', ...screen(files.library, 'Import') },
-  { path: 'gear', ...screen(files.library, 'Gear') },
+  { path: 'settings/import', ...screen(files.import, 'Import') },
+  { path: 'gear', ...screen(files.gear, 'Gear') },
   { path: 'review/:period', ...screen(files.review, 'Review') },
   { path: 'review/:period/:value', ...screen(files.review, 'Review') },
   { path: 'catalogue', ...screen(files.catalogue, 'Catalogue') },
@@ -113,7 +117,7 @@ const screens: RouteObject[] = [
 
 export const routes: RouteObject[] = [
   {
-    errorElement: <AppError />,
+    errorElement: <AppError lone />,
     children: [
       { path: '/sign-in', element: <SignIn /> },
       { path: '/setup', ...screen(files.setup, 'Setup') },

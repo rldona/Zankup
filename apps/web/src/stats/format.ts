@@ -1,4 +1,4 @@
-import { formatDuration, formatters, type MessageKey } from '@zankup/core';
+import { formatDuration, formatters, type EstimateOut, type MessageKey } from '@zankup/core';
 
 import { locale, t } from '../i18n';
 
@@ -28,6 +28,7 @@ const EFFORT_KEYS: Record<string, MessageKey> = {
   '5k': 'effort.5k',
   '10k': 'effort.10k',
   '15k': 'effort.15k',
+  '20k': 'effort.20k',
   '10mile': 'effort.10mile',
   half_marathon: 'effort.half_marathon',
   marathon: 'effort.marathon',
@@ -41,4 +42,48 @@ export function methodText(method: string): string {
   const id = `method.${key}`;
   const text = t(id as MessageKey, { km: km ? Number(km).toLocaleString(locale) : '' });
   return text === id ? method : text;
+}
+
+/** Higher is better for these; for race times lower is; the heart rates are neither. */
+const HIGHER_BETTER = new Set(['ftp', 'critical_speed', 'vdot']);
+const MINUS = '\u2212';
+const DAY_MS = 86_400_000;
+
+export type Change = { text: string; tone: 'good' | 'bad' | null };
+
+/**
+ * How much an estimate moved in the last three months (or since its first value, when it is younger),
+ * in its own unit, and whether that is good news: +6 W, −0:08 /km, −1:12.
+ */
+export function changeOf(e: EstimateOut, format: Format): Change | null {
+  const history = e.history ?? [];
+  if (history.length < 2) return null;
+  const cutoff = new Date(Date.now() - 90 * DAY_MS).toISOString().slice(0, 10);
+  const older = history.filter((h) => h.day <= cutoff).at(-1);
+  const before = older ?? history[0];
+  if (!before) return null;
+  const since = older ? null : before.day;
+  let diff = e.value - before.value;
+  let text: string;
+  if (e.kind === 'critical_speed') {
+    const metres = format.unit === 'km' ? 1000 : 1609.344;
+    diff = metres / e.value - metres / before.value; // seconds per km (or mile): negative is faster
+    text = `${formatDuration(Math.abs(diff))} /${format.unit}`;
+  } else if (e.kind.startsWith('race_')) text = formatDuration(Math.abs(diff));
+  else if (e.kind === 'vdot') text = Math.abs(diff).toFixed(1);
+  else if (e.kind === 'ftp') text = `${Math.round(Math.abs(diff))} W`;
+  else text = `${Math.round(Math.abs(diff))} bpm`;
+  const still = e.kind === 'vdot' ? Math.abs(diff) < 0.05 : Math.abs(diff) < 0.5;
+  if (still) return { text: t('estimate.unchanged'), tone: null };
+  const delta = `${diff > 0 ? '+' : MINUS}${text}`;
+  const better =
+    e.kind === 'critical_speed' || e.kind.startsWith('race_')
+      ? diff < 0
+      : HIGHER_BETTER.has(e.kind)
+        ? diff > 0
+        : null;
+  return {
+    text: since ? t('estimate.since', { delta, date: day(since) }) : t('estimate.in3m', { delta }),
+    tone: better === null ? null : better ? 'good' : 'bad',
+  };
 }

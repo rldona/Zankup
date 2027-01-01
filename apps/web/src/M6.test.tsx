@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -118,6 +118,10 @@ function renderAt(path: string) {
   return router;
 }
 
+/** A figure over the period, by its title. */
+const trend = (name: string) =>
+  screen.getByRole('heading', { name, level: 2 }).closest('section') as HTMLElement;
+
 describe('phase 6: health', () => {
   afterEach(() => {
     server.events.removeAllListeners();
@@ -131,22 +135,74 @@ describe('phase 6: health', () => {
     vi.setSystemTime(new Date('2026-11-08T12:00:00'));
     useFixtures();
     renderAt('/health');
-    expect(await screen.findByRole('heading', { name: 'Last night' })).toBeInTheDocument();
-    expect(screen.getAllByText(/November 8/).length).toBeGreaterThan(0);
-    // The source is a mark in the corner, named in full for screen readers.
     expect(
-      screen.getAllByRole('img', { name: /From Google Health · also recorded by Garmin/ })[0],
+      await screen.findByRole('heading', { level: 1, name: 'You slept well: 7 h 0 min' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Score of 86. You reached the recommended 7 h.')).toBeInTheDocument();
     expect(await screen.findByRole('img', { name: 'Sleep stages through the night' })).toBeInTheDocument();
-    expect(screen.getByText('86')).toBeInTheDocument();
-    const readiness = screen.getByRole('heading', { name: 'Readiness' }).closest('article');
-    expect(readiness && within(readiness).getByText('74')).toBeInTheDocument();
-    const hrv = screen.getByRole('heading', { name: 'HRV' }).closest('article');
-    expect(hrv && within(hrv).getByText('58 ms')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Readiness and form' })).toBeInTheDocument();
+    // Whose each figure is, in full.
+    expect(
+      screen.getByText('From Google Health · also recorded by Garmin · Score worked out by Zankup'),
+    ).toBeInTheDocument();
+    const readiness = screen.getByRole('region', { name: 'Readiness' });
+    expect(within(readiness).getByText('74')).toBeInTheDocument();
+    expect(within(readiness).getByText(/^Your weak spot today is freshness/)).toBeInTheDocument();
+    const hrv = trend('HRV');
+    expect(hrv).toHaveTextContent('58 ms');
+    expect(hrv).toHaveTextContent('6 above your average of 52 ms');
+    expect(within(hrv).getByText('From Google Health · also recorded by Garmin')).toBeInTheDocument();
+    // Today's steps, still under way, stay out of the average.
+    expect(trend('Steps')).toHaveTextContent('Your average is 9,000');
+    expect(screen.getByText('96 %')).toBeInTheDocument();
   });
 
-  it('picks the period from a segmented control in the header', async () => {
+  it('reads any day of a figure with the arrow keys', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-08T12:00:00'));
+    useFixtures();
+    renderAt('/health');
+    await screen.findByRole('heading', { name: 'Sleep' });
+    const sleep = trend('Sleep');
+    const day = within(sleep).getByRole('slider', { name: 'Sleep, Day' });
+    expect(day).toHaveAttribute('aria-valuetext', 'Today: 7 h 0 min');
+    fireEvent.change(day, { target: { value: '0' } });
+    expect(day).toHaveAttribute('aria-valuetext', 'November 7: 7 h 0 min');
+    expect(sleep).toHaveTextContent(
+      'Score of 86. Deep 1 h 0 min, Light 4 h 0 min, REM 2 h 0 min, Awake 30 min',
+    );
+    // Leaving it goes back to the latest.
+    fireEvent.blur(day);
+    expect(day).toHaveAttribute('aria-valuetext', 'Today: 7 h 0 min');
+  });
+
+  it('keeps the day a finger picked once it lifts, and lets go of a mouse’s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-08T12:00:00'));
+    useFixtures();
+    renderAt('/health');
+    await screen.findByRole('heading', { name: 'Sleep' });
+    const day = within(trend('Sleep')).getByRole('slider', { name: 'Sleep, Day' });
+    const plot = day.parentElement as HTMLElement;
+    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 130));
+    fireEvent.click(plot, { clientX: 0 });
+    fireEvent.pointerLeave(plot, { pointerType: 'touch' });
+    expect(day).toHaveAttribute('aria-valuetext', 'November 7: 7 h 0 min');
+    fireEvent.pointerLeave(plot, { pointerType: 'mouse' });
+    expect(day).toHaveAttribute('aria-valuetext', 'Today: 7 h 0 min');
+  });
+
+  it('says the day of a night that is not the last one, without judging it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T12:00:00'));
+    useFixtures();
+    renderAt('/health');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'The night of November 8: 7 h 0 min' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('From November 8, the last day with data')).toBeInTheDocument();
+  });
+
+  it('picks the period of the figures', async () => {
     const starts: string[] = [];
     useFixtures();
     server.use(
@@ -170,6 +226,8 @@ describe('phase 6: health', () => {
   });
 
   it('keeps its charts on screen while another period loads, so they slide to it (OS-1012)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-08T12:00:00'));
     let release = () => {};
     const later = new Promise<void>((resolve) => (release = resolve));
     let asked = 0;
@@ -182,8 +240,8 @@ describe('phase 6: health', () => {
       }),
     );
     renderAt('/health');
-    const sleep = (await screen.findByRole('heading', { name: 'Sleep' })).closest('section');
-    const chart = sleep?.querySelector('[role="img"]');
+    await screen.findByRole('heading', { name: 'Sleep' });
+    const chart = trend('Sleep').querySelector('svg');
     expect(chart).toBeTruthy();
     await userEvent.click(
       within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name: '90 days' }),
@@ -194,9 +252,7 @@ describe('phase 6: health', () => {
     expect(document.querySelector('.skeleton, [aria-busy="true"]')).toBeNull();
     release();
     await waitFor(() => expect(chart).toBeInTheDocument());
-    expect(
-      screen.getByRole('heading', { name: 'Sleep' }).closest('section')?.querySelector('[role="img"]'),
-    ).toBe(chart);
+    expect(trend('Sleep').querySelector('svg')).toBe(chart);
   });
 
   it('without data, it points to connecting a source', async () => {

@@ -1,0 +1,633 @@
+/* An activity: a deep band with its name, its figures and its route beside the profile, then its parts
+   in tabs on the surface. As on Today and in Activities, no cards: space and type set things apart. */
+.feedwrap.detail .detailcol:has(> .activitypage) {
+  background: var(--surface);
+}
+
+.activitypage {
+  font-family: var(--font-text);
+  line-height: 1.5;
+}
+
+.awrap {
+  box-sizing: border-box;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 40px;
+}
+
+.aband {
+  background: var(--field);
+  color: var(--field-fg);
+}
+
+.aband > .awrap {
+  padding-block: 8px 40px;
+}
+
+/* --- the way back and the activities either side, on the band --- */
+.detailnav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: none;
+  min-height: 60px;
+  padding: 12px max(28px, calc((100% - 1360px) / 2 + 28px)) 0;
+  background: var(--field);
+  font-family: var(--font-text);
+}
+
+.detailnav .steps {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.stepbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  color: var(--field-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.stepbtn:hover {
+  color: var(--field-fg);
+  background: color-mix(in srgb, var(--field-fg) 10%, transparent);
+}
+
+.stepbtn[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+/* --- the name and the actions --- */
+.ahead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px 32px;
+}
+
+.ahead > div:first-child {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.ahead h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 52px;
+  line-height: 1.08;
+  letter-spacing: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.aband .csub {
+  margin: 8px 0 0;
+  color: var(--field-muted);
+  font-size: 16px;
+}
+
+.aband .csub.meta {
+  margin-top: 0;
+}
+
+.aband .dactions {
+  gap: 8px;
+}
+
+/* Everything pressable on the band, but not in the dialogs its actions open. */
+.dactions > button,
+.dactions > label,
+.apick > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--field-muted);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--field-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dactions > button:hover:not(:disabled),
+.dactions > label:hover,
+.apick > button:hover {
+  background: color-mix(in srgb, var(--field-fg) 12%, transparent);
+  color: var(--field-fg);
+}
+
+.aband :is(button, input, a):focus-visible {
+  outline-color: var(--field-accent);
+}
+
+/* --- the figures --- */
+.figures {
+  margin: 24px 0 28px;
+  display: grid;
+  gap: 16px;
+}
+
+.figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 0;
+}
+
+.figs > div,
+.areading > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.figs dt,
+.areading dt {
+  color: var(--field-muted);
+  font-size: 14px;
+}
+
+.figs dd,
+.areading dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.25;
+}
+
+.figmore.link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--field-accent);
+  font-size: 15px;
+}
+
+.figmore svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- the route beside the profile --- */
+.aexplore {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 28px 48px;
+  align-items: start;
+}
+
+.mapblock {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.mapblock .map {
+  height: 480px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.await {
+  height: 480px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--field-fg) 7%, transparent);
+}
+
+.aprofile {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.asegment,
+.speeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.asegment button,
+.speeds button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--field-fg);
+  font: inherit;
+  font-weight: 600;
+}
+
+.speeds button {
+  min-width: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+.asegment button:hover,
+.speeds button:hover {
+  background: color-mix(in srgb, var(--field-fg) 12%, transparent);
+  color: var(--field-fg);
+}
+
+.asegment button[aria-pressed='true'] {
+  background: var(--field-accent);
+  color: var(--field);
+}
+
+.speeds button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--field-fg) 18%, transparent);
+}
+
+.areading {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.areading dd {
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.aplot {
+  position: relative;
+  height: 190px;
+  /* A finger still scrolls the page up and down over it. */
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.aplot.picking {
+  touch-action: none;
+  user-select: none;
+}
+
+.aplot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.aplot .fill {
+  fill: var(--field-accent);
+  opacity: 0.22;
+}
+
+.aplot .line {
+  fill: none;
+  stroke: var(--field-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.aplot > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.aplot .band {
+  background: color-mix(in srgb, var(--field-fg) 26%, transparent);
+}
+
+.aplot .here {
+  width: 3px;
+  margin-left: -1px;
+  background: var(--field-fg);
+}
+
+.areplay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.areplay .play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--field-accent);
+  color: var(--field);
+}
+
+.areplay .play svg.i {
+  width: 24px;
+  height: 24px;
+}
+
+.areplay input {
+  flex: 1;
+  min-width: 80px;
+  height: 44px;
+  padding: 0;
+  accent-color: var(--field-accent);
+}
+
+.alegend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--field-muted);
+  font-size: 14px;
+}
+
+.alegend i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.apick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.apick > button svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.apick > button.plain {
+  border-color: transparent;
+}
+
+.apick p {
+  flex: 1 1 240px;
+  margin: 0;
+  color: var(--field-muted);
+  font-size: 15px;
+}
+
+/* Surfaces over the band write in the theme's own colour again. */
+.aband .sectionfigs,
+.aband dialog {
+  color: var(--fg);
+}
+
+.aband .sectionfigs {
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 16px;
+}
+
+/* A strength workout's muscles, where a route has its map. */
+.musclecover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 440px;
+}
+
+.musclecover .bodymap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  gap: clamp(12px, 6vw, 48px);
+}
+
+.musclecover .bodymap figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.musclecover .bodymap svg {
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1 / 2;
+}
+
+.musclecover .bodymap .note,
+.coverlegend {
+  color: var(--field-muted);
+}
+
+.coverlegend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.coverlegend .swatch {
+  flex: none;
+  width: 24px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--strength) 45%, transparent), var(--strength));
+}
+
+/* --- its parts, in tabs --- */
+.abody {
+  padding-block: 28px 56px;
+}
+
+.abody > .goalbanner {
+  margin-bottom: 20px;
+}
+
+.atabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 32px;
+}
+
+.atabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+}
+
+.atabs button:hover {
+  background: var(--surface-2);
+}
+
+.atabs button[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.apanel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 44px 72px;
+}
+
+.acol {
+  display: grid;
+  gap: 44px;
+  align-content: start;
+  min-width: 0;
+}
+
+.acol:empty {
+  display: none;
+}
+
+.acol .panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.acol .panel h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: normal;
+  color: var(--fg);
+  text-wrap: balance;
+}
+
+.acol .desc {
+  max-width: 64ch;
+  font-size: 17px;
+  text-wrap: pretty;
+}
+
+.abody .origin {
+  margin-top: 48px;
+}
+
+@media (max-width: 899px) {
+  .awrap {
+    padding-inline: var(--gutter);
+  }
+
+  .detailnav {
+    padding-inline: calc(var(--gutter) - 12px);
+  }
+
+  .ahead h1 {
+    font-size: 36px;
+  }
+
+  .mapblock .map,
+  .await {
+    height: 380px;
+  }
+}
+
+@media (max-width: 599px) {
+  .detailnav {
+    display: none;
+  }
+
+  .aband .floatbar {
+    margin: 0;
+    background: var(--field);
+  }
+
+  .aband .floatbar .grow {
+    flex: 1;
+  }
+
+  .aband .floatbtn {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--field-fg) 12%, transparent);
+    color: var(--field-fg);
+  }
+
+  .aband > .awrap {
+    padding-block: 4px 28px;
+  }
+
+  .ahead h1 {
+    font-size: 32px;
+  }
+
+  .figs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+
+  .figs dd,
+  .areading dd {
+    font-size: 19px;
+  }
+
+  .areading {
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  }
+
+  .figs dt,
+  .areading dt {
+    font-size: 13px;
+  }
+
+  .mapblock .map,
+  .await {
+    height: 300px;
+  }
+
+  .musclecover {
+    height: 320px;
+  }
+
+  .areplay {
+    flex-wrap: wrap;
+  }
+
+  .areplay input {
+    flex-basis: 140px;
+  }
+
+  /* One line that scrolls sideways, to the edges of the screen. */
+  .atabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+}

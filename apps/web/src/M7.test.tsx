@@ -1,5 +1,6 @@
+import { isoDay, weekAt } from '@zankup/core';
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -117,18 +118,19 @@ describe('phase 7: the AI assistant', () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the Coach in Home's header only when this server has a model and the switch is on", async () => {
+  it('shows the Coach in the header and on Today only when this server has a model and the switch is on', async () => {
     useFixtures();
     renderAt('/');
-    // In Home's header (on a phone) and at the foot of the rail.
-    const header = within(await screen.findByRole('main'));
+    const header = within(await screen.findByRole('banner'));
     expect(await header.findByRole('link', { name: 'Coach' })).toHaveAttribute('href', '/coach');
-    expect(await screen.findAllByRole('link', { name: 'Coach' })).toHaveLength(2);
+    // A question picked on Today arrives at the Coach written, ready to send.
+    await userEvent.click(await screen.findByRole('link', { name: 'Should I rest tomorrow?' }));
+    expect(await screen.findByRole('textbox')).toHaveValue('Should I rest tomorrow?');
+    expect(screen.getByRole('textbox')).toHaveFocus();
     server.use(statusIs({ ...STATUS, available: false, model: null, budget: null }));
     renderAt('/coach');
-    expect(
-      await screen.findByText('Zankup Coach turns on as soon as you save an Anthropic key above.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'The Coach is off' })).toBeInTheDocument();
+    expect(screen.getByText(/It needs an Anthropic key/)).toBeInTheDocument();
   });
 
   it('answers a question as it streams, with the tools it used and links to activities', async () => {
@@ -149,14 +151,14 @@ describe('phase 7: the AI assistant', () => {
     );
     const calls = record();
     renderAt('/coach');
-    expect(await screen.findByRole('heading', { name: "Coach's weekly report" })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'A solid week' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'A solid week' })).toBeInTheDocument();
     expect(screen.getByText(/Keep the volume/)).toBeInTheDocument();
     const box = screen.getByRole('textbox', { name: 'Ask the coach…' });
     await userEvent.type(box, 'How much did I run this month?{Enter}');
     expect(await screen.findByText(/You ran 16.0 km in two runs/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Activity 7' })).toHaveAttribute('href', '/activities/7');
     expect(screen.getByText('10.0 km on Wednesday')).toBeInTheDocument();
+    expect(screen.getByText(/Data used:/)).toHaveTextContent('Feed');
     const sent = calls.find((c) => c.path === '/api/ai/coach');
     expect(sent?.body).toEqual({ messages: [{ role: 'user', content: 'How much did I run this month?' }] });
     await userEvent.click(screen.getByRole('button', { name: 'New conversation' }));
@@ -290,19 +292,71 @@ describe('phase 7: the AI assistant', () => {
     expect(await screen.findByText('No tokens yet.')).toBeInTheDocument();
   });
 
-  it('the Coach as on the app: two examples, and its note behind the (i) (OS-915)', async () => {
+  it('reads the report of any of the last weeks, with what was trained in it', async () => {
     useFixtures();
+    const monday = (back: number) => weekAt(back, isoDay(new Date()));
+    const totals = { count: 3, distance_m: 32000, moving_s: 10800, ascent_m: 0 };
+    server.use(
+      route('get', '/api/ai/weekly', () =>
+        json('/api/ai/weekly', 'get', [
+          { ...REPORT, id: 2, week_start: monday(1), headline: 'A lighter week' },
+          { ...REPORT, id: 1, week_start: monday(2) },
+        ]),
+      ),
+      route('get', '/api/stats/volume', () =>
+        json('/api/stats/volume', 'get', [
+          { start: monday(3), totals, by_sport: { run: totals } },
+          { start: monday(2), totals, by_sport: { run: totals } },
+          { start: monday(1), totals: { ...totals, count: 1 }, by_sport: {} },
+        ] as Res<'/api/stats/volume', 'get'>),
+      ),
+    );
     renderAt('/coach');
-    expect(await screen.findByText('Questions you could ask:')).toBeInTheDocument();
-    const chat = screen.getByRole('region', { name: 'Zankup Coach' });
-    expect(
-      within(chat)
-        .getAllByRole('button')
-        .filter((b) => b.textContent?.endsWith('?')),
-    ).toHaveLength(2);
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'About the coach' }));
-    expect(screen.getByRole('note')).toHaveTextContent(/can be wrong/);
+    expect(await screen.findByRole('heading', { level: 1, name: 'A lighter week' })).toBeInTheDocument();
+    const weeks = within(await screen.findByRole('group', { name: 'Pick a week' })).getAllByRole('button');
+    expect(weeks).toHaveLength(8);
+    expect(weeks[7]).toHaveAttribute('aria-pressed', 'true');
+    expect(weeks[5]).toBeDisabled(); // trained, but with no report
+    await userEvent.click(weeks[6] as HTMLElement);
+    expect(screen.getByRole('heading', { level: 1, name: 'A solid week' })).toBeInTheDocument();
+    expect(screen.getByText('Running').nextSibling).toHaveTextContent('32 km');
+    expect(screen.getByText('Activities', { selector: 'dt' }).nextSibling).toHaveTextContent('3');
+  });
+
+  it('offers to write the first report, and says when one failed', async () => {
+    useFixtures();
+    server.use(route('get', '/api/ai/weekly', () => json('/api/ai/weekly', 'get', [])));
+    renderAt('/coach');
+    expect(await screen.findByRole('button', { name: "Write last week's report now" })).toBeInTheDocument();
+    cleanup();
+    server.use(
+      route('get', '/api/ai/weekly', () =>
+        json('/api/ai/weekly', 'get', [{ ...REPORT, status: 'failed', headline: null, summary: null }]),
+      ),
+    );
+    renderAt('/coach');
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be written');
+  });
+
+  it('suggests questions until they are asked, and says what the Coach is not', async () => {
+    useFixtures();
+    server.use(
+      route('post', '/api/ai/coach', () =>
+        ndjson([
+          { type: 'text', text: 'Take it easy.' },
+          { type: 'done', tools: ['daily_health', 'fitness_stats'], usage: {} },
+        ]),
+      ),
+    );
+    renderAt('/coach');
+    const asks = within(await screen.findByRole('group', { name: 'Questions you could ask:' }));
+    expect(asks.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getByText(/can be wrong/)).toBeInTheDocument();
+    await userEvent.click(asks.getByRole('button', { name: 'Should I rest tomorrow?' }));
+    expect(await screen.findByText('Take it easy.')).toBeInTheDocument();
+    expect(asks.getAllByRole('button')).toHaveLength(3);
+    const used = within((await screen.findByText(/Data used:/)) as HTMLElement);
+    expect(used.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/health', '/stats']);
   });
 });
 

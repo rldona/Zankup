@@ -1,7 +1,6 @@
 /* Training zones, Skills and Best times on Progress (OS-1004): pz- zones, pk- skills, pb- bests. */
 
 /* --- cards ------------------------------------------------------------------------------------ */
-.pz-card,
 .pk-card,
 .pb-card {
   display: block;
@@ -9,7 +8,6 @@
   text-decoration: none;
 }
 
-.pz-card .ph h2,
 .pk-card .ph h2,
 .pb-card .ph h2 {
   display: flex;
@@ -17,7 +15,6 @@
   gap: 8px;
 }
 
-.pz-card .ph h2 > svg.i,
 .pk-card .ph h2 > svg.i,
 .pb-card .ph h2 > svg.i {
   color: var(--accent);
@@ -25,29 +22,17 @@
   height: 24px;
 }
 
-.pz-card .ph > svg.i,
 .pk-card .ph > svg.i,
-.pb-card .ph > svg.i,
-.pz-more svg.i {
+.pb-card .ph > svg.i {
   color: var(--muted);
 }
 
-.pz-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.pz-cardbody,
 .pk-cardbody {
   display: flex;
   align-items: flex-end;
   gap: 12px;
 }
 
-.pz-cardbody > div,
 .pk-cardbody > div {
   flex: 1;
   min-width: 0;
@@ -56,14 +41,6 @@
   font-size: 14px;
 }
 
-.pz-figure {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.pz-figure > b,
 .pk-figure {
   font-size: 30px;
   font-weight: 800;
@@ -83,33 +60,6 @@
   color: var(--muted);
   font-size: 11px;
   font-style: normal;
-}
-
-.pz-mini {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 120px;
-  display: grid;
-  gap: 4px;
-}
-
-.pz-mini li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.pz-mini small {
-  width: 18px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.pz-mini i {
-  height: 7px;
-  border-radius: 4px;
-  background: var(--line);
 }
 
 /* --- Training zones' page ------------------------------------------------------------------------ */

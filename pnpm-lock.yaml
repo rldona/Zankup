@@ -223,6 +223,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/momo-trust-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/momo-trust-display':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tanstack/query-async-storage-persister':
         specifier: ^5.104.5
         version: 5.104.5
@@ -1406,6 +1412,12 @@ packages:
   '@expo/xcpretty@4.4.7':
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
+
+  '@fontsource-variable/momo-trust-sans@5.3.1':
+    resolution: {integrity: sha512-3NWNiqLjg8g9rc6QPeEPcupv/3Xhe1Dk85+o+wXjBne91I2h/PPVMaUBlragIpJAC1ywj8m+aHRycFAZEeALzA==}
+
+  '@fontsource/momo-trust-display@5.3.1':
+    resolution: {integrity: sha512-WJdTCTequevHMTpzVzTfHB1JCjG/vqktvIE4S4v2G1pU3c8Y3KVodaUn0xy6pQAWuMt5T8rtly/rXPltrH/WGA==}
 
   '@formatjs/ecma402-abstract@2.3.6':
     resolution: {integrity: sha512-HJnTFeRM2kVFVr5gr5kH1XP6K0JcJtE7Lzvtr3FS/so5f1kpsqqqxy5JF+FRaO6H2qmcMfAUIox7AJteieRtVw==}
@@ -7392,6 +7404,10 @@ snapshots:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
       js-yaml: 4.3.2
+
+  '@fontsource-variable/momo-trust-sans@5.3.1': {}
+
+  '@fontsource/momo-trust-display@5.3.1': {}
 
   '@formatjs/ecma402-abstract@2.3.6':
     dependencies:

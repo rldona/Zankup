@@ -83,35 +83,19 @@ export function PageSkeleton({ cards = 3 }: { cards?: number }) {
   );
 }
 
-/** One activity in the feed: the sport tile, the name and date, three figures and the route. */
-function ActivityBone() {
-  return (
-    <CardBox gap={14}>
-      <Row>
-        <Bone width={36} height={36} radius={10} />
-        <Col style={{ flex: 1 }}>
-          <Bone width="60%" height={14} />
-          <Bone width="35%" height={10} />
-        </Col>
-      </Row>
-      <Row gap={16} style={{ alignItems: 'flex-end' }}>
-        {[0, 1, 2].map((i) => (
-          <Col key={i}>
-            <Bone width={48} height={9} />
-            <Bone width={60} height={16} />
-          </Col>
-        ))}
-        <Bone width={84} height={56} radius={10} style={{ marginLeft: 'auto' }} />
-      </Row>
-    </CardBox>
-  );
-}
-
+/** The list of activities before it loads: the sport, the name with its day, and a figure. */
 export function FeedSkeleton() {
   return (
     <Pulse>
-      {[0, 1, 2, 3].map((i) => (
-        <ActivityBone key={i} />
+      {Array.from({ length: 8 }, (_, i) => (
+        <Row key={i} gap={16} style={{ minHeight: 56 }}>
+          <Bone width={40} height={40} radius={20} />
+          <Col style={{ flex: 1 }}>
+            <Bone width="40%" height={14} />
+            <Bone width="25%" height={10} />
+          </Col>
+          <Bone width={72} height={14} />
+        </Row>
       ))}
     </Pulse>
   );
@@ -149,19 +133,5 @@ export function ChartSkeleton({ height = 160 }: { height?: number }) {
       <Bone width="50%" height={16} />
       <Bone height={height} radius={10} />
     </CardBox>
-  );
-}
-
-/** Health before it loads: last night, the day's figures and a chart. */
-export function HealthSkeleton() {
-  return (
-    <Pulse>
-      <CardSkeleton lines={3} />
-      <div className="bonepair">
-        <CardSkeleton lines={1} />
-        <CardSkeleton lines={1} />
-      </div>
-      <ChartSkeleton />
-    </Pulse>
   );
 }

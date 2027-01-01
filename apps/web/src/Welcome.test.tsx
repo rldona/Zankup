@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +17,7 @@ function open(path = '/') {
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const step = (name: string) => screen.findByRole('heading', { level: 2, name });
+const step = (name: string) => screen.findByRole('heading', { level: 1, name });
 const about = () =>
   Object.assign(db.user, { birth_date: '1990-05-01', weight_kg: 68, sports: ['run'] }) && setHr();
 const setHr = () =>
@@ -35,11 +35,18 @@ describe('the Welcome (OS-808)', () => {
 
   it('takes a new account to the app through its three steps', async () => {
     const router = open('/stats');
-    await step('You');
+    await step('Tell us who trains');
     expect(router.state.location.pathname).toBe('/welcome');
 
     await userEvent.click(button('Continue'));
-    expect(screen.getByRole('alert')).toHaveTextContent(/Fill in every field/);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We still need your date of birth, your weight, your max HR, and at least one sport.',
+    );
+    expect(screen.getByLabelText('Date of birth')).toHaveFocus();
+    await userEvent.type(screen.getByLabelText('Weight (kg)'), '7');
+    await userEvent.click(button('Continue'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Check your date of birth, your weight/);
+    await userEvent.clear(screen.getByLabelText('Weight (kg)'));
 
     await userEvent.type(screen.getByLabelText('Date of birth'), '1986-01-15');
     await userEvent.type(screen.getByLabelText('Weight (kg)'), '70.5');
@@ -49,22 +56,23 @@ describe('the Welcome (OS-808)', () => {
     await userEvent.click(button('Swim'));
     await userEvent.click(button('Continue'));
 
-    await step('Your activities');
+    await step('Where are your activities?');
     expect(db.user).toMatchObject({ birth_date: '1986-01-15', weight_kg: 70.5, sports: ['run', 'swim'] });
     expect(screen.getByText(/Zankup will be empty until/)).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Garmin, automatically'));
-    const garmin = screen.getByText('Garmin, automatically').closest('details') as HTMLElement;
-    expect(within(garmin).getByRole('link', { name: /Personal API page/ })).toHaveAttribute(
+    expect(screen.getByRole('radio', { name: /^Garmin, automatic/ })).toBeChecked();
+    expect(screen.getByRole('link', { name: /Personal API page/ })).toHaveAttribute(
       'href',
       'https://connect.garmin.com/app/settings/personalApiToken',
     );
-    await userEvent.type(within(garmin).getByLabelText('Paste the key'), 'a-garmin-key-1234');
-    await userEvent.click(within(garmin).getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Done: your activities are on their way.')).toBeInTheDocument();
-    expect(await within(garmin).findByRole('button', { name: 'My whole history' })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Garmin key'), 'a-garmin-key-1234');
+    await userEvent.click(button('Connect Garmin'));
+    expect(await screen.findByRole('button', { name: 'My whole history' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Garmin key')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /^All your Strava/ }));
+    expect(button('Choose files')).toBeInTheDocument();
     await userEvent.click(button('Continue'));
 
-    await step('Optional');
+    await step('The rest can wait');
     expect(db.user.welcomed).toBe(false);
     await userEvent.click(button('Enter Zankup'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
@@ -74,17 +82,17 @@ describe('the Welcome (OS-808)', () => {
   it('opens at the first step with something left, and activities can wait', async () => {
     await about();
     open();
-    await step('Your activities');
+    await step('Where are your activities?');
     await userEvent.click(button('Do it later'));
-    await step('Optional');
+    await step('The rest can wait');
     await userEvent.click(button('Back'));
-    await step('Your activities');
+    await step('Where are your activities?');
   });
 
   it('says how connecting Google Health went', async () => {
     await about();
     const router = open('/settings?health=cancelled#health');
-    await step('Optional');
+    await step('The rest can wait');
     expect(router.state.location.pathname).toBe('/welcome');
     expect(await screen.findByText('Google Health was not connected.')).toBeInTheDocument();
   });

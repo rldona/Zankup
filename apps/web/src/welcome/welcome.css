@@ -1,0 +1,319 @@
+/* The Welcome: the step on the deep band, with the stride drawn as far as it goes, and its questions
+   in one column under it. */
+.welcomepage {
+  min-height: 100dvh;
+}
+
+.welcomepage .hero {
+  padding-block: 32px 44px;
+}
+
+.welcometop,
+.welcomeband,
+.welcomefoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.welcometop {
+  margin-bottom: 36px;
+}
+
+.welcometop a {
+  margin-block: -8px;
+  padding-block: 8px;
+  font-weight: 700;
+}
+
+.welcomeband {
+  gap: 32px 72px;
+}
+
+.welcomepage .hero h1 {
+  outline: none;
+}
+
+.welcomepage .hero .lead {
+  color: var(--field-muted);
+}
+
+.welcomeband .stride {
+  flex: none;
+  width: 360px;
+}
+
+.welcomebody {
+  padding-block: 48px 64px;
+}
+
+.welcomebody > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  max-width: 760px;
+  margin-inline: auto;
+  font-size: 16px;
+}
+
+.welcomebody form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+
+.welcomebody :is(p, ol, ul, h2, fieldset) {
+  margin: 0;
+}
+
+.welcomebody h2 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.welcomebody form > h2 {
+  margin-bottom: -12px;
+}
+
+.welcomebody button.link {
+  padding-block: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: start;
+}
+
+.welcomebody :is(button, a.button):not(.link, .chip) {
+  min-height: 48px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.welcomebody a.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+}
+
+.welcomebody :is(button, a.button):not(.primary, .link, .chip) {
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: var(--fg);
+}
+
+.welcomefields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 24px;
+}
+
+.welcomephoto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.welcomebody .chips.wrap {
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.welcomebody .chip {
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.welcomebody .chip svg.i {
+  width: 22px;
+  height: 22px;
+}
+
+.welcomebody .chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.welcomefoot {
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.welcomefoot > :last-child {
+  margin-left: auto;
+}
+
+/* --- step 2: one way in at a time --- */
+.extra summary > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.welcomebody small {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.way {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.way :is(ol, ul) {
+  display: grid;
+  gap: 10px;
+  padding-left: 24px;
+}
+
+.way .golink,
+.way button.primary {
+  justify-self: start;
+}
+
+.way .actions {
+  margin: 0;
+}
+
+.welcomebody .welcomekey {
+  gap: 18px;
+}
+
+.welcomekey .withdate {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+.bring {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.coming {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+
+.coming .note,
+.coming small {
+  color: inherit;
+}
+
+.coming progress {
+  width: 100%;
+}
+
+.coming .rows:empty {
+  display: none;
+}
+
+/* --- step 3: what can wait --- */
+.extra {
+  border-bottom: 1px solid var(--line);
+}
+
+.extra + .extra {
+  margin-top: -26px;
+}
+
+.extra:last-of-type {
+  border-bottom: 0;
+}
+
+.extra summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding-block: 16px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.extra summary::-webkit-details-marker {
+  display: none;
+}
+
+.extra summary > span:first-child {
+  flex: 1;
+}
+
+.extra summary svg.i {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.extra[open] summary svg.i {
+  transform: rotate(180deg);
+}
+
+.extra .way {
+  padding-block: 4px 24px;
+}
+
+@media (max-width: 1023px) {
+  .welcomeband .stride {
+    width: 220px;
+  }
+}
+
+@media (max-width: 720px) {
+  .welcomepage .hero {
+    padding-block: 20px;
+  }
+
+  .welcometop {
+    margin-bottom: 14px;
+  }
+
+  .welcomeband {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .welcomeband .herotext {
+    flex: none;
+    gap: 8px;
+  }
+
+  .welcomeband .stride {
+    width: 190px;
+  }
+
+  .welcomebody {
+    padding-block: 28px 40px;
+  }
+
+  .welcomefields,
+  .welcomekey .withdate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extra summary svg.i {
+    transition: none;
+  }
+}

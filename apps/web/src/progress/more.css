@@ -200,65 +200,6 @@
   height: 24px;
 }
 
-/* Goals: up to three rings, each with what is done and its target. */
-.goalrings {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-}
-
-.goalrings li {
-  flex: 1;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.goalrings b {
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.goalrings small {
-  font-size: 13px;
-}
-
-.goalring {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-}
-
-.goalring svg {
-  position: absolute;
-  inset: 0;
-}
-
-.goalring circle {
-  fill: none;
-}
-
-.goalring .track {
-  stroke: var(--muted);
-  opacity: 0.35;
-}
-
-.goalring .fill {
-  stroke: var(--accent);
-  stroke-linecap: round;
-}
-
-.goalring > svg.i {
-  position: static;
-  width: 40%;
-  height: 40%;
-  color: var(--fg);
-}
-
 /* The Goals page: what is left (or extra) and the pace, then the goal over its weeks or months. */
 .goalstats {
   display: flex;

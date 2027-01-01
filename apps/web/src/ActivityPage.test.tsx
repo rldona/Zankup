@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -17,7 +17,7 @@ import { server } from './mocks/node';
 import { fail, json, route, type Res } from './mocks/route';
 import { routes } from './router';
 
-/** The activity's page in Strava's order (OS-1006 to OS-1008), as the app's. */
+/** The activity's page: the band, then one tab for each part it has (OS-1006 to OS-1008). */
 
 type Streams = Res<'/api/activities/{activity_id}/streams', 'get'>;
 
@@ -141,8 +141,15 @@ function expectInOrder(actual: string[], expected: string[]) {
   expect([...at].sort((a, b) => a - b)).toEqual(at);
 }
 
-describe('the activity page in Strava order (OS-1006)', () => {
-  it('lays a ride out: the context blocks, then each chart with its zones, and no splits', async () => {
+/** Opens one of the activity's tabs. */
+const open = (page: HTMLElement, name: string) => userEvent.click(within(page).getByRole('tab', { name }));
+const tabNames = (page: HTMLElement) =>
+  within(page)
+    .getAllByRole('tab')
+    .map((tab) => tab.textContent);
+
+describe('the activity page (OS-1006)', () => {
+  it('lays a ride out: a tab for each part, the power with its zones, and no splits', async () => {
     const calls = mockActivity(RIDE, {
       streams: { ...STREAMS, power: Array.from({ length: n }, (_, i) => 150 + i) },
       context: context({
@@ -156,29 +163,22 @@ describe('the activity page in Strava order (OS-1006)', () => {
     });
     renderAt('/activities/5');
     const page = await screen.findByRole('article');
-    await within(page).findByRole('heading', { name: 'Power' });
+    await within(page).findByRole('tab', { name: 'Power' });
     await within(page).findByRole('heading', { name: 'Fitness up' });
     // Fetched beside the activity, not after it.
     expect(calls).toContain('/api/activities/5/context');
-    const order = titles(page);
-    expectInOrder(order, [
-      'Fitness up',
-      'Relative effort',
-      'Goals',
-      'Results',
-      'Power',
-      'Power zones',
-      'Heart rate',
-      'Heart rate zones',
-      'Speed',
-      'Altitude',
-    ]);
-    expect(order).not.toContain('Splits');
-    expect(order).not.toContain('Training analysis');
-    // Its blocks sit together, beside the charts on a large screen.
-    const side = within(page).getByRole('complementary', { name: 'How it compares' });
-    expect(within(side).getByText('+3')).toBeInTheDocument();
-    expect(within(side).getByText('The climb')).toBeInTheDocument();
+    // No laps, so no tab for them.
+    expect(tabNames(page)).toEqual(['Summary', 'Power', 'Speed', 'Heart rate', 'Compare']);
+    expectInOrder(titles(page), ['Relative effort', 'Goals', 'Fitness up']);
+    expect(within(page).getByText('+3')).toBeInTheDocument();
+    expect(within(page).getByText('150 km of 200 km')).toBeInTheDocument();
+    await open(page, 'Compare');
+    expect(within(page).getByText('The climb')).toBeInTheDocument();
+    await open(page, 'Speed');
+    expectInOrder(titles(page), ['Speed', 'Altitude']);
+    expect(titles(page)).not.toContain('Splits');
+    expect(titles(page)).not.toContain('Training analysis');
+    await open(page, 'Power');
     // The power chart carries its work, intensity and load.
     const power = within(page).getByRole('heading', { name: 'Power' }).closest('article');
     expect(power).toHaveTextContent('Total work820 kJ');
@@ -188,7 +188,7 @@ describe('the activity page in Strava order (OS-1006)', () => {
     expect(zones).toHaveTextContent('Z33:20190–229 W');
   });
 
-  it('lays a run out: the blocks, the training analysis and splits, pace and its zones', async () => {
+  it('lays a run out: the summary, the splits and the pace, the heart and how it compares', async () => {
     mockActivity(RUN, {
       streams: STREAMS,
       context: context({
@@ -197,20 +197,18 @@ describe('the activity page in Strava order (OS-1006)', () => {
     });
     renderAt('/activities/7');
     const page = await screen.findByRole('article');
-    await within(page).findByRole('heading', { name: 'Pace zones' });
+    await within(page).findByRole('tab', { name: 'Compare' });
+    expect(tabNames(page)).toEqual(['Summary', 'Pace', 'Heart rate', 'Compare']);
+    expectInOrder(titles(page), ['Relative effort', 'Goals', 'Fitness up']);
+    await open(page, 'Heart rate');
+    expectInOrder(titles(page), ['Heart rate', 'Heart rate zones']);
+    await open(page, 'Pace');
     expectInOrder(titles(page), [
-      'Fitness up',
-      'Matched runs',
-      'Relative effort',
-      'Goals',
-      'Results',
       'Training analysis',
       'Splits',
+      'Pace zones',
       'Pace',
       'Grade-adjusted pace',
-      'Pace zones',
-      'Heart rate',
-      'Heart rate zones',
       'Elevation',
     ]);
     // Pace with its moving and elapsed time and the fastest split.
@@ -227,14 +225,74 @@ describe('the activity page in Strava order (OS-1006)', () => {
     ).toEqual(['Km', 'Pace', 'Elev.', 'HR']);
     expect(within(splits).getByRole('row', { name: '2 5:00 -3 150' })).toBeInTheDocument();
     // The matched runs and the analysis have their own pages.
-    expect(within(page).getByRole('link', { name: 'See 1 matched activity' })).toHaveAttribute(
-      'href',
-      '/activities/7/matches',
-    );
     expect(within(page).getByRole('link', { name: 'View workout' })).toHaveAttribute(
       'href',
       '/activities/7/analysis',
     );
+    await open(page, 'Compare');
+    expectInOrder(titles(page), ['Matched runs', 'Results']);
+    expect(within(page).getByRole('link', { name: 'See 1 matched activity' })).toHaveAttribute(
+      'href',
+      '/activities/7/matches',
+    );
+  });
+
+  it('walks the tabs with the arrow keys', async () => {
+    mockActivity(RUN, { streams: STREAMS });
+    renderAt('/activities/7');
+    const summary = await screen.findByRole('tab', { name: 'Summary' });
+    await screen.findByRole('tab', { name: 'Compare' });
+    act(() => summary.focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Pace' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Pace' })).toBeInTheDocument();
+    await userEvent.keyboard('{End}{ArrowRight}');
+    expect(summary).toHaveFocus();
+    expect(summary).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('reads the profile at the position, and picks a section with the slider or by dragging', async () => {
+    mockActivity(RUN, { streams: STREAMS });
+    renderAt('/activities/7');
+    const profile = within(await screen.findByRole('region', { name: 'Profile' }));
+    const seek = profile.getByRole('slider', { name: 'Position in the activity' });
+    // Without a position, the metric's own figures; at one, what each metric reads there.
+    expect(profile.queryByText('Distance')).not.toBeInTheDocument();
+    fireEvent.change(seek, { target: { value: '100' } });
+    expect(profile.getByText('Distance').nextElementSibling).toHaveTextContent('0.50 km');
+    expect(profile.getByText('120 bpm')).toBeInTheDocument();
+    await userEvent.click(profile.getByRole('button', { name: 'Heart rate' }));
+    expect(profile.getByRole('button', { name: 'Heart rate' })).toHaveAttribute('aria-pressed', 'true');
+
+    // From here to there with the slider alone, as the keyboard does.
+    await userEvent.click(profile.getByRole('button', { name: 'Pick a section' }));
+    expect(profile.getByRole('status')).toHaveTextContent('End here');
+    fireEvent.change(seek, { target: { value: '300' } });
+    await userEvent.click(profile.getByRole('button', { name: 'End here' }));
+    expect(profile.getByText('1.00 km')).toBeInTheDocument();
+    await userEvent.click(profile.getByRole('button', { name: 'Clear' }));
+    expect(profile.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+
+    // Dragging, backwards too.
+    const plot = document.querySelector('.aplot');
+    if (!plot) throw new Error('no profile');
+    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 190));
+    await userEvent.click(profile.getByRole('button', { name: 'Pick a section' }));
+    fireEvent.pointerDown(plot, { clientX: 400 });
+    fireEvent.pointerMove(plot, { clientX: 100 });
+    fireEvent.pointerUp(plot, { clientX: 100 });
+    expect(profile.getByText('1.50 km')).toBeInTheDocument();
+    expect(profile.getByRole('button', { name: 'Pick a section' })).toBeInTheDocument();
+    await userEvent.click(profile.getByRole('button', { name: 'Clear' }));
+
+    // From the position to where the profile is clicked, however unsteady the hand.
+    fireEvent.change(seek, { target: { value: '100' } });
+    await userEvent.click(profile.getByRole('button', { name: 'Pick a section' }));
+    fireEvent.pointerDown(plot, { clientX: 400 });
+    fireEvent.pointerMove(plot, { clientX: 402 });
+    fireEvent.pointerUp(plot, { clientX: 402 });
+    expect(profile.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+    expect(profile.getByText('1.50 km')).toBeInTheDocument();
   });
 
   it('lists the matched activities by year, each opening its activity', async () => {
@@ -293,8 +351,8 @@ describe('goals reached (OS-1008)', () => {
     const banner = await screen.findByRole('link', { name: /Well done! You reached your goal/ });
     expect(banner).toHaveTextContent('Yearly: Distance goal · 1,000 km · Run');
     expect(banner).toHaveAttribute('href', '/goals');
-    // Above the Coach: right after the figures.
-    expect(banner.previousElementSibling).toHaveClass('figures');
+    // Above the tabs, whichever is open.
+    expect(banner.nextElementSibling).toHaveRole('tablist');
     expect(router.state.location.pathname).toBe('/activities/7');
   });
 });

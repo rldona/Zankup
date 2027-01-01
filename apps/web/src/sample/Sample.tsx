@@ -5,25 +5,16 @@
  * asks the API for nothing.
  */
 import {
-  formatHoursMinutes,
   formatters,
-  SAMPLE_ACTIVITIES,
   SAMPLE_FATIGUE,
   SAMPLE_FITNESS,
   SAMPLE_FTP,
   SAMPLE_GOAL,
-  SAMPLE_HRV,
-  SAMPLE_READINESS,
   SAMPLE_VO2,
   SAMPLE_VOLUME,
-  SAMPLE_WEEK,
-  sampleAsleep,
-  sampleLanes,
   sampleNeed,
-  SPORT_ICONS,
   type SampleNeed,
   type SampleSection,
-  type SampleStage,
   type Welcome,
 } from '@zankup/core';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -31,9 +22,11 @@ import { Link } from 'react-router';
 
 import { Modal } from '../detail/Tools';
 import { t } from '../i18n';
-import { MaterialIcon } from '../MaterialIcon';
 import { usePrefs } from '../prefs';
 import './sample.css';
+
+/** The sections that still have one on the web: Stats' and the goals'. */
+type Section = Extract<SampleSection, 'volume' | 'fitness' | 'estimates' | 'goal'>;
 
 const PLACES: Record<SampleNeed, string> = {
   activities: '/welcome?step=activities',
@@ -44,7 +37,7 @@ const PLACES: Record<SampleNeed, string> = {
 
 const STEPS = ['step1', 'step2', 'step3'] as const;
 
-export function Sample({ section, state }: { section: SampleSection; state?: Welcome }) {
+export function Sample({ section, state }: { section: Section; state?: Welcome }) {
   const [open, setOpen] = useState(false);
   const need = sampleNeed(section);
   const title = t(`sample.${section}`);
@@ -88,9 +81,7 @@ export function Sample({ section, state }: { section: SampleSection; state?: Wel
 
 // --- the pictures -------------------------------------------------------------------------------------
 
-const PICTURES: Record<SampleSection, () => ReactNode> = {
-  week: WeekPicture,
-  activities: ActivitiesPicture,
+const PICTURES: Record<Section, () => ReactNode> = {
   volume: () => <Bars values={SAMPLE_VOLUME} colour="var(--run)" />,
   fitness: () => (
     <>
@@ -104,8 +95,6 @@ const PICTURES: Record<SampleSection, () => ReactNode> = {
     </>
   ),
   estimates: EstimatesPicture,
-  sleep: SleepPicture,
-  heart: HeartPicture,
   goal: GoalPicture,
 };
 
@@ -179,73 +168,6 @@ function Key({ items }: { items: (readonly [string, string])[] }) {
   );
 }
 
-function Figures({ items }: { items: [string, string][] }) {
-  return (
-    <p className="samplefigures">
-      {items.map(([label, value]) => (
-        <span key={label}>
-          <small>{label}</small>
-          <b className="num">{value}</b>
-        </span>
-      ))}
-    </p>
-  );
-}
-
-const total = (key: 'distance_m' | 'moving_s') => SAMPLE_ACTIVITIES.reduce((sum, a) => sum + a[key], 0);
-
-function WeekPicture() {
-  const format = useFormat();
-  return (
-    <>
-      <Figures
-        items={[
-          [t('feed.title'), String(SAMPLE_ACTIVITIES.length)],
-          [t('feed.stat.distance'), format.distance(total('distance_m'))],
-          [t('feed.stat.time'), formatHoursMinutes(total('moving_s'))],
-        ]}
-      />
-      <Bars
-        values={SAMPLE_WEEK.map((d) => d.minutes)}
-        colour={(i) => `var(--${SAMPLE_WEEK[i]?.sport ?? 'run'})`}
-      />
-    </>
-  );
-}
-
-const ROUTES = [
-  '6,50 18,30 34,36 46,14 66,10 80,26 72,46 52,54 30,58',
-  '4,56 20,44 28,20 48,8 62,22 84,18 78,42 58,50 40,40',
-  '8,14 24,8 40,20 60,12 82,30 70,52 46,48 26,58 12,38',
-];
-
-function ActivitiesPicture() {
-  const format = useFormat();
-  return (
-    <ul className="sampleacts">
-      {SAMPLE_ACTIVITIES.map((a, i) => (
-        <li key={i} style={{ color: `var(--${a.sport})` }}>
-          <MaterialIcon name={SPORT_ICONS[a.sport]} />
-          <span>
-            <small>{t(`sport.${a.sport}`)}</small>
-            <b className="num">{format.distance(a.distance_m)}</b>
-            <small className="num">{formatHoursMinutes(a.moving_s)}</small>
-          </span>
-          <svg viewBox="0 0 88 64" className="route">
-            <polygon
-              points={ROUTES[i]}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={3}
-              strokeLinejoin="round"
-            />
-          </svg>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function Ring({ share, colour, children }: { share: number; colour: string; children: ReactNode }) {
   const r = 42;
   const length = 2 * Math.PI * r;
@@ -286,59 +208,6 @@ function EstimatesPicture() {
         <small>{t('home.ftp')}</small>
       </span>
     </div>
-  );
-}
-
-const LANES: [SampleStage, string][] = [
-  ['awake', '#ffa94d'],
-  ['rem', '#9775fa'],
-  ['light', '#74c0fc'],
-  ['deep', '#364fc7'],
-];
-
-function SleepPicture() {
-  const lane = H / LANES.length;
-  return (
-    <>
-      <Figures items={[[t('health.asleep'), formatHoursMinutes(sampleAsleep() * 60)]]} />
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        {sampleLanes().map(({ stage, from, to }, i) => {
-          const row = LANES.findIndex(([s]) => s === stage);
-          return (
-            <rect
-              key={i}
-              x={from * W}
-              y={row * lane + lane * 0.15}
-              width={(to - from) * W}
-              height={lane * 0.7}
-              rx={2}
-              fill={LANES[row]?.[1]}
-            />
-          );
-        })}
-      </svg>
-      <Key items={LANES.map(([stage, colour]) => [t(`health.stage.${stage}`), colour] as const)} />
-    </>
-  );
-}
-
-function HeartPicture() {
-  return (
-    <>
-      <Figures
-        items={[
-          [t('health.hrv'), `${SAMPLE_HRV.at(-1)} ms`],
-          [t('health.readiness'), String(SAMPLE_READINESS.at(-1))],
-        ]}
-      />
-      <Lines
-        lines={[
-          { values: SAMPLE_HRV, colour: '#12b886' },
-          { values: SAMPLE_READINESS, colour: '#1c7ed6' },
-        ]}
-      />
-      <Key items={[[t('health.hrv'), '#12b886'] as const, [t('health.readiness'), '#1c7ed6'] as const]} />
-    </>
   );
 }
 

@@ -87,6 +87,9 @@ function renderAt(path: string) {
 
 describe('phase 4 screens', () => {
   it('gear: mileage against its limit, and a warning past it', async () => {
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
     const posted: unknown[] = [];
     server.use(
       route('get', '/api/gear', () => json('/api/gear', 'get', GEAR)),
@@ -154,17 +157,24 @@ describe('phase 4 screens', () => {
       }),
     );
     renderAt('/settings/import');
-    expect(await screen.findByRole('heading', { name: 'Import' })).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Choose files' });
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
     await userEvent.upload(input, new File(['abcdef'], 'export.zip', { type: 'application/zip' }));
-    expect(await screen.findByText(/1609 new · 207 merged/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /^Your last import: 1,?609 new activities$/ }),
+    ).toBeInTheDocument();
     expect(parts).toEqual(['tok']);
     expect(created[0]).toEqual({
       filename: 'export.zip',
       size: 6,
     });
-    expect(screen.getByText(/108 photos/)).toBeInTheDocument();
-    expect(screen.getByText('1 file could not be read')).toBeInTheDocument();
+    const became = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(became).toEqual(
+      expect.arrayContaining(['1,609 new', '207 merged with ones you had', '1 could not be read']),
+    );
+    expect(screen.getByText('108 photos came too.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 file could not be read' })).toBeInTheDocument();
+    expect(screen.getByText('The GPX file has no times')).toBeInTheDocument();
   });
 
   it('settings: notifications per kind and the privacy zones', async () => {
@@ -186,10 +196,7 @@ describe('phase 4 screens', () => {
       notifications: { ...NOTIFICATIONS, estimate: true },
     });
     await userEvent.click(screen.getByRole('link', { name: /^Privacy zones/ }));
-    const zones = (await screen.findAllByRole('heading', { name: 'Privacy zones' }))
-      .map((h) => h.closest('section'))
-      .find((section) => section?.textContent?.includes('Home'));
-    if (!zones) throw new Error('no privacy zones section');
+    const zones = await screen.findByRole('region', { name: 'Privacy zones' });
     expect(within(zones).getByText('Home')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(patches.at(-1)).toEqual({ privacy_zones: [] }));
@@ -241,7 +248,7 @@ describe('phase 4 screens', () => {
   it('an expired link says so', async () => {
     // No link has this token: the mock API's share links answer 404, as the server.
     renderAt('/s/old');
-    expect(await screen.findByText('This link has expired or does not exist.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'This link no longer works' })).toBeInTheDocument();
   });
 
   it('a month in review: totals against the month before, records and gear', async () => {

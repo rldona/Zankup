@@ -1,49 +1,48 @@
 import {
-  ageOn,
   aiStatusQuery,
-  formatHoursMinutes,
   formatters,
   meQuery,
   passkeysQuery,
   profileSummaryQuery,
   providersQuery,
   queryKeys,
-  SPORTS,
   weightQuery,
+  type MaterialIcon as MaterialIconName,
   type Me,
-  type MessageKey,
   type ProfileSummary,
   type Sport,
-  effortShown,
 } from '@zankup/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { api } from '../api';
 import { Modal } from '../detail/Tools';
-import { forgetOfflineData } from '../offline';
+import '../form/form.css';
+import '../home/home.css';
 import { locale, t } from '../i18n';
-import { usePrefs } from '../prefs';
-import { deviceName } from '../signin/device';
-import { attestationJson, creationOptions, passkeysSupported } from '../signin/webauthn';
-import { SportIcon } from '../SportIcon';
-import { SportPicker } from '../SportPicker';
-import { CardTitle, Menu } from '../ui';
 import { MaterialIcon } from '../MaterialIcon';
-import { DESKTOP } from '../media';
+import { usePrefs } from '../prefs';
+import { ThemePicker } from '../settings/ThemePicker';
+import { deviceName } from '../signin/device';
+import { useSignOut } from '../signin/useSignOut';
+import { attestationJson, creationOptions, passkeysSupported } from '../signin/webauthn';
 import { CardSkeleton, PageSkeleton, Pulse } from '../Skeleton';
-
-const asSport = (value: string): Sport =>
-  (SPORTS as readonly string[]).includes(value) ? (value as Sport) : 'other';
+import { SportPicker } from '../SportPicker';
+import { CardTitle } from '../ui';
+import { Physical, Preferences } from '../you/Data';
+import { GearInUse } from '../you/GearInUse';
+import { BySport, Records } from '../you/Numbers';
+import { useWhole } from '../you/whole';
+import '../you/you.css';
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
- * Profile (OS-218): header with name, location, streak and watch; the year's numbers; tabs for the
- * summary, goals, estimates, gear and the account (sources, sign-in methods with passkeys). On
- * mobile it is the "You" tab and leads to Settings.
+ * You (OS-218): the year in one sentence, the way to the screens under it, and then the time by sport,
+ * the gear, the records, the physical data, the look and the preferences. The account (sign-in methods
+ * with passkeys) is in Settings.
  */
 export function Profile() {
   const me = useQuery(meQuery(api));
@@ -63,79 +62,65 @@ export function Profile() {
   if (tab && moved[tab]) return <Navigate to={moved[tab]} replace />;
   if (!me.data) return <PageSkeleton />;
 
+  const links: { to: string; icon: MaterialIconName; label: string }[] = [
+    { to: '/stats', icon: 'bar_chart', label: t('nav.stats') },
+    { to: '/estimates', icon: 'speed', label: t('stats.estimates') },
+    ...(ai.data?.available && ai.data.enabled
+      ? [{ to: '/coach', icon: 'wand_stars' as const, label: t('coach.title') }]
+      : []),
+    { to: '/gear', icon: 'footprint', label: t('gear.title') },
+    { to: '/settings/import', icon: 'upload', label: t('import.title') },
+    { to: '/settings/account', icon: 'account_circle', label: t('profile.tab.account') },
+    { to: '/settings', icon: 'settings', label: t('nav.settings') },
+  ];
   return (
-    <section className="page profile">
-      {/* Desktop: the profile and the menu in a fixed column on the left, the numbers on the right. */}
-      <div className="youside">
-        <Header me={me.data} summary={summary.data} onEdit={() => setEditing(true)} />
-        {editing && (
-          <Modal title={t('profile.edit')} onClose={() => setEditing(false)}>
-            <EditProfile me={me.data} onDone={() => setEditing(false)} />
-          </Modal>
-        )}
-        <Menu
-          label={t('nav.you')}
-          items={[
-            { to: '/stats', icon: 'bar_chart', label: t('nav.stats') },
-            { to: '/estimates', icon: 'speed', label: t('stats.estimates') },
-            ...(ai.data?.available && ai.data.enabled
-              ? [{ to: '/coach', icon: 'wand_stars' as const, label: t('coach.title') }]
-              : []),
-            { to: '/gear', icon: 'footprint', label: t('gear.title') },
-            { to: '/settings/import', icon: 'upload', label: t('import.title') },
-            { to: '/settings/account', icon: 'account_circle', label: t('profile.tab.account') },
-            { to: '/settings', icon: 'settings', label: t('nav.settings') },
-          ]}
-        />
+    <>
+      <div className="todaypage youpage">
+        <div className="wrap">
+          <Header me={me.data} summary={summary.data} onEdit={() => setEditing(true)} />
+          <nav className="asks" aria-label={t('nav.you')}>
+            {links.map((link) => (
+              <Link key={link.to} to={link.to}>
+                <MaterialIcon name={link.icon} />
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="questions">
+            {summary.data ? (
+              <BySport summary={summary.data} />
+            ) : (
+              summary.isPending && (
+                <Pulse>
+                  <CardSkeleton lines={5} />
+                </Pulse>
+              )
+            )}
+            <GearInUse />
+            {summary.data && <Records summary={summary.data} />}
+            <Physical me={me.data} onEdit={() => setEditing(true)} />
+            <section className="col">
+              <h2>{t('settings.appearance')}</h2>
+              <ThemePicker />
+            </section>
+            <Preferences />
+          </div>
+        </div>
       </div>
-      <div className="youmain">
-        {summary.data && <YearNumbers summary={summary.data} />}
-        <Summary me={me.data} summary={summary.data} />
-      </div>
-    </section>
-  );
-}
-
-function initials(me: Me): string {
-  const name = me.display_name ?? me.email;
-  return name
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
-}
-
-function Header({ me, summary, onEdit }: { me: Me; summary?: ProfileSummary; onEdit: () => void }) {
-  return (
-    <header className="phead">
-      {me.avatar_url ? (
-        <img className="avatar" src={me.avatar_url} alt="" referrerPolicy="no-referrer" />
-      ) : (
-        <span className="avatar" aria-hidden="true">
-          {initials(me)}
-        </span>
+      {editing && (
+        <Modal title={t('profile.edit')} onClose={() => setEditing(false)}>
+          <EditProfile me={me.data} onDone={() => setEditing(false)} />
+        </Modal>
       )}
-      <div className="grow">
-        <h1>{me.display_name ?? me.email}</h1>
-        {me.location && <p className="note">{me.location}</p>}
-        {summary && (
-          <span className="badge streak">{t('profile.streak', { count: summary.streak_weeks })}</span>
-        )}
-      </div>
-      <div className="actions">
-        <button type="button" onClick={onEdit}>
-          {t('profile.edit')}
-        </button>
-      </div>
-    </header>
+    </>
   );
 }
 
-function YearNumbers({ summary }: { summary: ProfileSummary }) {
+/** The year in hours; without an hour of it yet, the name. */
+function Header({ me, summary, onEdit }: { me: Me; summary?: ProfileSummary; onEdit: () => void }) {
   const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  const total = summary.this_year.reduce(
+  const whole = useWhole();
+  const total = (summary?.this_year ?? []).reduce(
     (sum, s) => ({
       count: sum.count + s.count,
       distance: sum.distance + s.distance_m,
@@ -144,218 +129,30 @@ function YearNumbers({ summary }: { summary: ProfileSummary }) {
     }),
     { count: 0, distance: 0, time: 0, ascent: 0 },
   );
+  const name = me.display_name ?? me.email;
+  const hours = Math.floor(total.time / 3600);
+  const who = hours > 0 ? [name, me.location].filter(Boolean).join(', ') : me.location;
+  const lead = [
+    who && `${who}.`,
+    total.count > 0 &&
+      t('you.year', {
+        count: total.count,
+        distance: whole(total.distance),
+        ascent: formatters(prefs).elevation(total.ascent),
+      }),
+    summary && summary.streak_weeks > 0 && t('today.streak', { count: summary.streak_weeks }),
+  ].filter(Boolean);
   return (
-    <section className="panel yearcard" aria-labelledby="year-title">
-      <div className="ph">
-        <h2 id="year-title">{summary.year}</h2>
+    <header className="youtop">
+      <div>
+        <h1>{summary && hours > 0 ? t('you.title', { hours, year: summary.year }) : name}</h1>
+        {lead.length > 0 && <p>{lead.join(' ')}</p>}
       </div>
-      <dl className="kpis num">
-        <div className="kpi">
-          <dd>{total.count.toLocaleString(locale)}</dd>
-          <dt>{t('feed.title')}</dt>
-        </div>
-        <div className="kpi">
-          <dd>{format.distance(total.distance)}</dd>
-          <dt>{t('feed.stat.distance')}</dt>
-        </div>
-        <div className="kpi">
-          <dd>{formatHoursMinutes(total.time)}</dd>
-          <dt>{t('feed.stat.time')}</dt>
-        </div>
-        <div className="kpi">
-          <dd>{format.elevation(total.ascent)}</dd>
-          <dt>{t('feed.stat.ascent')}</dt>
-        </div>
-      </dl>
-    </section>
+      <button type="button" onClick={onEdit}>
+        {t('profile.edit')}
+      </button>
+    </header>
   );
-}
-
-/**
- * A table that scrolls sideways on a narrow screen instead of wrapping inside its cells; reachable with
- * the keyboard, so it can be scrolled without a mouse.
- */
-function TableScroll({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="tablescroll" role="region" aria-label={label} tabIndex={0}>
-      {children}
-    </div>
-  );
-}
-
-function SportTable({ rows, label }: { rows: ProfileSummary['this_year']; label: string }) {
-  const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  return (
-    <TableScroll label={label}>
-      <table className="num">
-        <tbody>
-          {rows.map((s) => {
-            const sport = asSport(s.sport);
-            return (
-              <tr key={s.sport}>
-                <th scope="row">
-                  <span className="cell-sport">
-                    <SportIcon sport={sport} />
-                    {t(`sport.${sport}`)}
-                  </span>
-                </th>
-                <td>{t('profile.activities', { count: s.count })}</td>
-                <td>{s.distance_m ? format.distance(s.distance_m) : '—'}</td>
-                <td>{formatHoursMinutes(s.moving_s)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </TableScroll>
-  );
-}
-
-const EFFORTS: Record<string, MessageKey> = {
-  '400m': 'effort.400m',
-  half_mile: 'effort.half_mile',
-  '1k': 'effort.1k',
-  '1mile': 'effort.1mile',
-  '2mile': 'effort.2mile',
-  '5k': 'effort.5k',
-  '10k': 'effort.10k',
-  '15k': 'effort.15k',
-  '10mile': 'effort.10mile',
-  half_marathon: 'effort.half_marathon',
-  marathon: 'effort.marathon',
-};
-
-function effortLabel(key: string): string | null {
-  const label = EFFORTS[key];
-  return label ? t(label) : null;
-}
-
-const HIDDEN_KEY = 'zankup-physical-hidden';
-
-/**
- * Whether the physical data start hidden: as left in this browser, else hidden on a large screen (where
- * others may see it, docs/prototypes/web) and shown on a phone, as the app.
- */
-function readHidden(): boolean {
-  const large = typeof matchMedia !== 'undefined' && matchMedia(DESKTOP).matches;
-  try {
-    const stored = localStorage.getItem(HIDDEN_KEY);
-    return stored === null ? large : stored === '1';
-  } catch {
-    return large;
-  }
-}
-
-function writeHidden(hidden: boolean) {
-  try {
-    localStorage.setItem(HIDDEN_KEY, hidden ? '1' : '0');
-  } catch {
-    // Storage blocked: hidden for this page only.
-  }
-}
-
-function Summary({ me, summary }: { me: Me; summary?: ProfileSummary }) {
-  const [today] = useState(() => new Date());
-  const [hidden, setHidden] = useState(readHidden);
-  const prefs = usePrefs();
-  const format = useMemo(() => formatters(prefs), [prefs]);
-  if (!summary)
-    return (
-      <Pulse>
-        <CardSkeleton />
-        <CardSkeleton />
-      </Pulse>
-    );
-  const age = me.birth_date ? ageOn(me.birth_date, today) : null;
-  const physical: [MessageKey, string][] = [];
-  if (age != null) physical.push(['profile.age', t('profile.years', { count: age })]);
-  if (me.sex) physical.push(['profile.sex', t(`profile.sex.${me.sex}`)]);
-  if (me.weight_kg) physical.push(['profile.weight', me.weight_kg.toLocaleString(locale)]);
-  if (me.height_cm) physical.push(['profile.height', String(me.height_cm)]);
-  if (prefs.hrMax) physical.push(['settings.hrMax', `${prefs.hrMax} bpm`]);
-  return (
-    <div className="grid2">
-      <section className="panel">
-        <div className="ph">
-          <h2>{t('profile.byYear')}</h2>
-        </div>
-        <SportTable rows={summary.this_year} label={t('profile.byYear')} />
-      </section>
-      <section className="panel">
-        <div className="ph">
-          <h2>{t('profile.allTime')}</h2>
-          {summary.since && <span className="note">{t('profile.since', { date: day(summary.since) })}</span>}
-        </div>
-        <SportTable rows={summary.all_time} label={t('profile.allTime')} />
-      </section>
-      <section className="panel">
-        <div className="ph">
-          <h2>{t('profile.records')}</h2>
-        </div>
-        {summary.records.length ? (
-          <TableScroll label={t('profile.records')}>
-            <table className="num">
-              <tbody>
-                {summary.records
-                  .filter((r) => effortShown(r.distance_key, format.unit))
-                  .map((r) => (
-                    <tr key={r.distance_key}>
-                      <th scope="row">{effortLabel(r.distance_key) ?? format.distance(r.distance_m)}</th>
-                      <td>{formatHoursMinutesOrClock(r.time_s)}</td>
-                      <td>{format.pace(r.distance_m / r.time_s)}</td>
-                      <td>
-                        <Link to={`/activities/${r.activity_id}`}>{day(r.date)}</Link>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </TableScroll>
-        ) : (
-          <p className="note">{t('profile.noRecords')}</p>
-        )}
-      </section>
-      <section className="panel">
-        {/* As on the app: an eye hides what you would rather not show (age, weight…), and remembers it. */}
-        <CardTitle
-          right={
-            <button
-              type="button"
-              className="mapbtn flat"
-              aria-label={t(hidden ? 'profile.showPhysical' : 'profile.hidePhysical')}
-              title={t(hidden ? 'profile.showPhysical' : 'profile.hidePhysical')}
-              aria-pressed={hidden}
-              onClick={() => {
-                writeHidden(!hidden);
-                setHidden(!hidden);
-              }}
-            >
-              <MaterialIcon name={hidden ? 'visibility_off' : 'visibility'} />
-            </button>
-          }
-        >
-          {t('profile.physical')}
-        </CardTitle>
-        <dl className="pairs">
-          {physical.map(([label, value]) => (
-            <div key={label}>
-              <dt>{t(label)}</dt>
-              <dd className={hidden ? 'masked' : undefined}>{hidden ? '•••' : value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    </div>
-  );
-}
-
-function formatHoursMinutesOrClock(seconds: number): string {
-  const s = Math.round(seconds);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const x = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 }
 
 function EditProfile({ me, onDone }: { me: Me; onDone: () => void }) {
@@ -455,15 +252,7 @@ function EditProfile({ me, onDone }: { me: Me; onDone: () => void }) {
 
 /** How you sign in (email, code, passkeys, Google) and signing out: Settings › Account (OS-914). */
 export function Account({ me }: { me: Me }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  const signOut = async () => {
-    await api.POST('/api/auth/logout');
-    queryClient.clear();
-    await forgetOfflineData();
-    void navigate('/sign-in', { replace: true });
-  };
+  const signOut = useSignOut();
 
   return (
     <section className="panel">

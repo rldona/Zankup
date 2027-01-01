@@ -72,7 +72,7 @@ export function HealthSources() {
 
   return (
     <section className="panel">
-      <CardTitle id="health">{t('health.settings')}</CardTitle>
+      <CardTitle id="health">{t('profile.sources')}</CardTitle>
       {result && (
         <p className={result.ok ? 'ok' : 'warn'} role="status">
           {t(result.text)}

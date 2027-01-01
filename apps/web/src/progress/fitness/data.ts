@@ -79,12 +79,13 @@ export function useToday() {
 
 const RANGE_KEY = 'zankup-fitness-range';
 
-export function savedFitnessRange(): FitnessRange {
+/** The range chosen last here; `initial` until one is. */
+export function savedFitnessRange(initial: FitnessRange = '1m'): FitnessRange {
   try {
     const saved = localStorage.getItem(RANGE_KEY);
-    return FITNESS_RANGES.includes(saved as FitnessRange) ? (saved as FitnessRange) : '1m';
+    return FITNESS_RANGES.includes(saved as FitnessRange) ? (saved as FitnessRange) : initial;
   } catch {
-    return '1m';
+    return initial;
   }
 }
 

@@ -132,6 +132,8 @@ export async function fakeApi(page: Page) {
         garmin_key: true,
         estimate: false,
         import: true,
+        health_reauth: true,
+        weekly: true,
       },
     },
   };
@@ -531,7 +533,7 @@ export async function signIn(page: Page, lang: 'en' | 'es') {
   await page.getByLabel(word(lang, 'signIn.email')).fill('runner@example.com');
   await page.getByLabel(word(lang, 'signIn.password'), { exact: true }).fill('a long and unique passphrase');
   await page.getByRole('button', { name: word(lang, 'signIn.submit'), exact: true }).click();
-  await page.getByRole('heading', { name: word(lang, 'signIn.codeTitle') }).waitFor();
-  await page.getByLabel(word(lang, 'signIn.digit', { n: '1' })).pressSequentially('123456');
+  await page.getByRole('heading', { name: word(lang, 'access.codeTitle') }).waitFor();
+  await page.getByLabel(word(lang, 'access.code')).pressSequentially('123456');
   await page.waitForURL('/');
 }

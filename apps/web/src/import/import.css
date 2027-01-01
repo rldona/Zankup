@@ -1,0 +1,377 @@
+/* Import: Garmin at the top, a deep band to bring files from elsewhere, and how the last ones went. */
+.importtop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 56px;
+  padding-block: 8px 40px;
+}
+
+.importtop > div:first-child {
+  flex: 1 1 420px;
+  display: grid;
+  gap: 8px;
+}
+
+.importtop h1 {
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.importtop p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 18px;
+  text-wrap: pretty;
+}
+
+.importsync {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.importsync .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-inline: 24px;
+}
+
+.importsync svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.importtop .importsync p {
+  max-width: 44ch;
+  font-size: 15px;
+}
+
+/* --- the band --- */
+.importband .wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 36px 72px;
+}
+
+.importhow {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.importhow h2 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.15;
+}
+
+.importhow .fitranges {
+  margin-inline: -4px;
+}
+
+.importhow h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.importhow :is(ol, ul) {
+  display: grid;
+  gap: 8px;
+  max-width: 60ch;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.importhow a {
+  color: var(--field-accent);
+  font-weight: 600;
+}
+
+.importband .importnote {
+  max-width: 60ch;
+  color: var(--field-muted);
+}
+
+.importband :is(button, a):focus-visible {
+  outline-color: var(--field-accent);
+}
+
+.dropfiles {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 280px;
+  padding: 28px 24px;
+  border: 2px dashed var(--field-muted);
+  border-radius: 28px;
+  text-align: center;
+}
+
+.dropfiles.over {
+  border-color: var(--field-accent);
+  background: color-mix(in srgb, var(--field-accent) 12%, transparent);
+}
+
+.dropfiles > svg.i {
+  width: 38px;
+  height: 38px;
+  color: var(--field-accent);
+}
+
+.dropfiles button.primary,
+.dropfiles button.primary:hover:not(:disabled) {
+  min-height: 48px;
+  padding-inline: 24px;
+  background: var(--field-accent);
+  color: var(--field);
+}
+
+.dropfiles p {
+  max-width: 46ch;
+  color: var(--field-muted);
+  overflow-wrap: anywhere;
+}
+
+.dropfiles > div {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 360px);
+}
+
+.dropfiles progress {
+  width: 100%;
+  accent-color: var(--field-accent);
+}
+
+.dropfiles .dropfailed {
+  color: var(--field-fg);
+  font-weight: 600;
+}
+
+/* --- the last import --- */
+.lastimport progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.lastimport > .soft {
+  overflow-wrap: anywhere;
+}
+
+.importbar {
+  display: flex;
+  gap: 3px;
+  height: 36px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.importbar i {
+  flex: 0 1 0;
+  min-width: 5px;
+}
+
+.importkey {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.importkey li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.importkey i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.lastimport i.created {
+  background: var(--accent);
+}
+
+.lastimport i.merged {
+  /* A tint of the same colour: on the blue themes the ride blue is the accent's. */
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface));
+}
+
+.lastimport i.skipped {
+  background: var(--muted);
+}
+
+.lastimport i.failed {
+  background: var(--zone-5);
+}
+
+.importfailed {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.importfailed h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.importfailed ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.importfailed li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  overflow-wrap: anywhere;
+}
+
+.importpage summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- against Strava --- */
+.compare-strava .youhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.importpage .compare-strava .fitranges {
+  margin-inline: -4px;
+}
+
+.compare-strava .fitranges button {
+  color: var(--fg);
+}
+
+.compare-strava .fitranges button:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.compare-strava .fitranges button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.comparebody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px 28px;
+}
+
+.comparebody dl {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.comparebody dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.comparebody dt {
+  max-width: 16ch;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.comparebody dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+/* --- Garmin's whole history --- */
+.importhistory {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-top: 56px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.importhistory > div {
+  flex: 1 1 320px;
+  max-width: 68ch;
+}
+
+.importhistory h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.importhistory p {
+  margin: 0;
+}
+
+.importhistory button {
+  min-height: 48px;
+  padding-inline: 24px;
+}
+
+@media (max-width: 759px) {
+  .importtop {
+    padding-bottom: 28px;
+  }
+
+  .importtop h1 {
+    font-size: 32px;
+  }
+
+  .importtop p {
+    font-size: 16px;
+  }
+
+  .importhow h2 {
+    font-size: 28px;
+  }
+
+  .dropfiles {
+    min-height: 220px;
+  }
+
+  .comparebody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparebody dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .importhistory {
+    margin-top: 44px;
+  }
+}

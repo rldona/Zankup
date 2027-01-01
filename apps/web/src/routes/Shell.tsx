@@ -1,71 +1,62 @@
 import {
   aiStatusQuery,
+  isoDay,
   MATERIAL_ICONS,
+  meQuery,
   type MaterialIcon as MaterialIconName,
   type MessageKey,
+  type SyncRun,
 } from '@zankup/core';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router';
 
 import { api } from '../api';
+import { Offline } from '../empty/Offline';
 import { LatestActivity } from '../LatestActivity';
 import { MaterialIcon } from '../MaterialIcon';
-import { t } from '../i18n';
-import { Mark } from '../Mark';
-import { useSync } from '../sync';
+import { locale, t } from '../i18n';
+import { initials } from '../initials';
+import { keyRejected, useSync } from '../sync';
 import { SyncNow } from '../syncSheet';
 import { useOnline } from '../offline';
 import { SyncProgress } from '../SyncProgress';
 import { useServerLanguage, useServerTheme } from '../theme';
+import { Wordmark } from '../Wordmark';
 
 type Item = { to: string; icon: MaterialIconName; label: MessageKey };
 
 /**
- * The sections, as the app's tabs (OS-903, OS-1001): Home, Activities, Progress, Health and You, in the
- * rail from 600 px and the tab bar below it. Goals live in Progress.
+ * The sections, in the header from 600 px and in the tab bar below it. You is the avatar in the header,
+ * and the training calendar is the other view of Activities.
  */
 const SECTIONS: Item[] = [
-  { to: '/', icon: 'home', label: 'nav.home' },
+  { to: '/', icon: 'home', label: 'nav.today' },
   { to: '/activities', icon: 'cards_stack', label: 'nav.feed' },
-  { to: '/progress', icon: 'show_chart', label: 'nav.progress' },
+  { to: '/progress', icon: 'show_chart', label: 'nav.form' },
   { to: '/health', icon: 'favorite', label: 'nav.health' },
-  { to: '/profile', icon: 'person', label: 'nav.you' },
 ];
 
-/**
- * The rail has room for one more than the app's tab bar: the training calendar, under Health, as
- * another way to see the activities. On a phone it stays in the Activities header.
- */
-const CALENDAR: Item = { to: '/stats/calendar', icon: 'calendar_month', label: 'stats.calendar' };
-const RAIL: Item[] = [...SECTIONS.slice(0, 4), CALENDAR, ...SECTIONS.slice(4)];
-
-/**
- * The foot of the rail: what the app reaches from Home's header (the Coach, the notifications) and from
- * You (Settings). On a phone they stay where the app has them.
- */
+/** The header's icons at every size: the Coach (when it is on) and the notifications. */
 const SHORTCUTS: (Item & { owns: RegExp })[] = [
   { to: '/coach', icon: 'wand_stars', label: 'nav.coach', owns: /^\/coach(\/|$)/ },
   { to: '/notifications', icon: 'notifications', label: 'home.notifications', owns: /^\/notifications$/ },
-  { to: '/settings', icon: 'settings', label: 'nav.settings', owns: /^\/settings(\/|$)/ },
 ];
 
 /** Where each section's screens live, so it stays marked on them (an activity under Activities…). */
 const OWNS: Record<string, RegExp> = {
-  '/': /^\/(notifications|coach)?$/,
-  '/activities': /^\/(activities|search|sync)(\/|$)/,
+  '/': /^\/$/,
+  '/activities': /^\/(activities|search|sync|stats\/calendar|routes|segments)(\/|$)/,
   '/health': /^\/health(\/|$)/,
   '/progress': /^\/(progress|goals)(\/|$)/,
-  '/stats/calendar': /^\/stats\/calendar$/,
-  '/profile': /^\/(profile|stats|estimates|gear|settings|review|routes|segments)(\/|$)/,
 };
+/** What hangs from the avatar: You, and what is opened from it. */
+const ACCOUNT = /^\/(profile|stats(?!\/calendar)|estimates|gear|settings|review)(\/|$)/;
 
-/** Screens pushed over a section, as the app's: on a phone they have no tab bar. */
+/** Screens pushed over a section, as the app's: on a phone they have neither the header nor the tab bar. */
 const PUSHED = /^\/activities\/\d+/;
 
 const sectionOf = (pathname: string) => SECTIONS.find((s) => OWNS[s.to]?.test(pathname));
-/** In the rail the calendar is its own section, checked before You (which owns the rest of Stats). */
-const railSectionOf = (pathname: string) => RAIL.find((s) => OWNS[s.to]?.test(pathname));
 const shortcutOf = (pathname: string) => SHORTCUTS.find((s) => s.owns.test(pathname));
 
 /** An icon, filled while it is the current one, as on the app. */
@@ -74,9 +65,18 @@ function NavIcon({ icon, on }: { icon: MaterialIconName; on: boolean }) {
   return <MaterialIcon name={on && filled in MATERIAL_ICONS ? (filled as MaterialIconName) : icon} />;
 }
 
-/** A section with its label under the icon, or (at the rail's foot) the icon alone. */
-function NavLink({ item, current, bare }: { item: Item; current: string | undefined; bare?: boolean }) {
+/** A section: its name in the header, its icon over the name in the tab bar, or the icon alone. */
+function NavLink({
+  item,
+  current,
+  show,
+}: {
+  item: Item;
+  current: string | undefined;
+  show: 'name' | 'both' | 'icon';
+}) {
   const on = item.to === current;
+  const bare = show === 'icon';
   return (
     <Link
       to={item.to}
@@ -85,37 +85,90 @@ function NavLink({ item, current, bare }: { item: Item; current: string | undefi
       aria-label={bare ? t(item.label) : undefined}
       title={bare ? t(item.label) : undefined}
     >
-      <NavIcon icon={item.icon} on={on} />
+      {show !== 'name' && <NavIcon icon={item.icon} on={on} />}
       {!bare && <span>{t(item.label)}</span>}
     </Link>
   );
 }
 
 /**
+ * When Garmin last synced, leading to its runs, or to a new key when it refuses the one there is; nothing
+ * until it has synced once.
+ */
+function SyncStatus({ runs, offline }: { runs: SyncRun[]; offline: boolean }) {
+  if (offline)
+    return (
+      <span className="syncstatus">
+        <MaterialIcon name="cloud_off" />
+        {t('nav.offline')}
+      </span>
+    );
+  const run = runs.find((r) => r.trigger !== 'import');
+  if (!run) return null;
+  if (keyRejected(runs))
+    return (
+      <Link to="/garmin-key" className="syncstatus stopped">
+        <MaterialIcon name="cloud_off" />
+        {t('nav.garminStopped')}
+      </Link>
+    );
+  const at = new Date(run.finished_at ?? run.started_at);
+  const text =
+    run.status === 'error'
+      ? t('nav.syncFailed')
+      : run.status !== 'success'
+        ? t('nav.syncing')
+        : isoDay(at) === isoDay(new Date())
+          ? t('nav.synced', { time: at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })
+          : t('nav.syncedOn', { date: at.toLocaleDateString(locale, { day: 'numeric', month: 'short' }) });
+  return (
+    <Link to="/sync" className="syncstatus">
+      <MaterialIcon name="cloud_sync" />
+      {text}
+    </Link>
+  );
+}
+
+/** You: the person's photo, or their initials. */
+function Avatar({ on }: { on: boolean }) {
+  const me = useQuery(meQuery(api));
+  return (
+    <Link
+      to="/profile"
+      className="me"
+      aria-label={t('nav.account')}
+      title={t('nav.you')}
+      aria-current={on ? 'page' : undefined}
+    >
+      {me.data?.avatar_url ? (
+        <img src={me.data.avatar_url} alt="" referrerPolicy="no-referrer" />
+      ) : me.data ? (
+        <span aria-hidden="true">{initials(me.data)}</span>
+      ) : (
+        <MaterialIcon name="person" />
+      )}
+    </Link>
+  );
+}
+
+/**
  * Where each screen leads back to, above its title, and where that link shows: the screen it was
- * opened from (Stats for its calendar, heatmap, reviews, routes and segments; Settings for its
+ * opened from (Activities for the routes and segments; Stats for its heatmap and reviews; Settings for its
  * sections; You for Stats, Estimates and Gear). `show` keeps it to the sizes where nothing else on
- * screen leads back: a phone (the rail names the Coach, the notifications and Settings) or below 1024 px
- * (Settings' list sits beside its sections from there). An activity has its own way back, in the feed.
+ * screen leads back: below 1024 px for Settings, whose list sits beside its sections from there. An activity has its own way back, in the feed.
  */
 const PARENTS: {
   match: RegExp;
   to: string;
   label: MessageKey;
-  show?: 'phone' | 'compact';
+  show?: 'compact';
 }[] = [
-  { match: /^\/(search|sync)$/, to: '/activities', label: 'nav.feed' },
-  { match: /^\/(progress\/.|goals$)/, to: '/progress', label: 'nav.progress' },
-  { match: /^\/(coach|notifications)$/, to: '/', label: 'nav.home', show: 'phone' },
+  { match: /^\/(search|sync|routes.*|segments.*)$/, to: '/activities', label: 'nav.feed' },
+  { match: /^\/(progress\/.|goals$)/, to: '/progress', label: 'nav.form' },
   { match: /^\/settings\/import$/, to: '/settings', label: 'nav.settings' },
   { match: /^\/settings\/./, to: '/settings', label: 'nav.settings', show: 'compact' },
-  { match: /^\/settings$/, to: '/profile', label: 'nav.you', show: 'phone' },
-  // The calendar is a section of the rail from 600 px: the way back to Stats only on a phone.
-  { match: /^\/stats\/calendar$/, to: '/stats', label: 'nav.stats', show: 'phone' },
-  { match: /^\/(stats\/|review\/|routes$|segments$)/, to: '/stats', label: 'nav.stats' },
-  { match: /^\/routes\/./, to: '/routes', label: 'routes.title' },
-  { match: /^\/segments\/./, to: '/segments', label: 'segments.title' },
-  { match: /^\/(stats|estimates|gear)$/, to: '/profile', label: 'nav.you' },
+  { match: /^\/(stats\/(?!calendar)|review\/)/, to: '/stats', label: 'nav.stats' },
+  { match: /^\/(stats|estimates|gear|settings)$/, to: '/profile', label: 'nav.you' },
   { match: /^\/health\/weight$/, to: '/health', label: 'nav.health' },
 ];
 
@@ -132,12 +185,6 @@ function Back({ pathname }: { pathname: string }) {
   );
 }
 
-/**
- * The signed-in frame (OS-202), in three sizes as the app (docs/prototypes/web): below 600 px the
- * app's bottom tab bar and one header per screen; from 600 px a narrow rail with the sections on top and
- * the Coach, the notifications and Settings at its foot; from 1200 px the content centred at one width.
- * Safe areas respected.
- */
 /** Android's press ripple on a card that opens something (`.tap`): a circle from the pointer that grows until it covers it. */
 function ripple(event: PointerEvent<HTMLElement>) {
   if (event.button !== 0) return;
@@ -241,6 +288,11 @@ function useScrollMemory(main: RefObject<HTMLElement | null>) {
   }, [key, path, type, main]);
 }
 
+/**
+ * The signed-in frame (OS-202): a header at every size with the wordmark, the Coach, the notifications
+ * and You; from 600 px it also names the sections, which a phone has in a tab bar at the bottom.
+ * Safe areas respected.
+ */
 export function Shell() {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
@@ -248,6 +300,10 @@ export function Shell() {
   useServerTheme();
   useServerLanguage();
   const online = useOnline();
+  // The server can answer while the browser thinks there is no connection: trying again finds out.
+  const [reached, setReached] = useState(false);
+  if (online && reached) setReached(false);
+  const offline = !online && !reached;
   const sync = useSync();
   const ai = useQuery({ ...aiStatusQuery(api), retry: false });
   const coach = !!(ai.data?.available && ai.data.enabled);
@@ -258,36 +314,32 @@ export function Shell() {
   };
   const shortcut = shortcutOf(pathname)?.to;
   const section = sectionOf(pathname)?.to;
-  const railSection = railSectionOf(pathname)?.to;
 
   return (
     <SyncNow.Provider value={{ start: syncNow, running: sync.running }}>
       <div className={`app${PUSHED.test(pathname) ? ' pushed' : ''}`}>
-        <aside className="rail">
+        <header className="topbar">
           <Link to="/" className="brand" aria-label="Zankup">
-            <Mark height="2rem" />
+            <Wordmark height="1rem" />
           </Link>
           <nav aria-label={t('nav.main')}>
-            {RAIL.map((item) => (
-              <NavLink key={item.to} item={item} current={shortcut ? undefined : railSection} />
+            {SECTIONS.map((item) => (
+              <NavLink key={item.to} item={item} current={section} show="name" />
             ))}
           </nav>
-          <div className="grow" />
-          <div className="railfoot">
+          <div className="topend">
+            <SyncStatus runs={sync.runs} offline={offline} />
             {SHORTCUTS.filter((s) => coach || s.to !== '/coach').map((item) => (
-              <NavLink key={item.to} item={item} current={shortcut} bare />
+              <NavLink key={item.to} item={item} current={shortcut} show="icon" />
             ))}
+            <Avatar on={ACCOUNT.test(pathname)} />
           </div>
-        </aside>
+        </header>
 
         <LatestActivity />
 
         <main className="main" ref={main} onPointerDown={ripple}>
-          {!online && (
-            <p className="offline" role="status">
-              {t('offline.notice')}
-            </p>
-          )}
+          {offline && <Offline onBack={() => setReached(true)} />}
           <Back pathname={pathname} />
           <Outlet />
         </main>
@@ -312,7 +364,7 @@ export function Shell() {
 
         <nav className="tabbar" aria-label={t('nav.main')}>
           {SECTIONS.map((item) => (
-            <NavLink key={item.to} item={item} current={section} />
+            <NavLink key={item.to} item={item} current={section} show="both" />
           ))}
         </nav>
       </div>

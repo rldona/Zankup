@@ -1,6 +1,5 @@
 /**
- * Training zones on Progress (OS-1004), as the app's: the card says where most of the last month's
- * time went (heart rate, every sport) beside a bar per zone; the page has the zones in full for 7 days
+ * Training zones on Progress (OS-1004), as the app's: the page has the zones in full for 7 days
  * to a year, every sport or one, heart rate in reds, pace in blues and power in purples, the zone with
  * most time, how its share moved and a sentence on what moved most. The pencil opens the zones'
  * settings.
@@ -30,7 +29,7 @@ import { api } from '../../api';
 import { t } from '../../i18n';
 import { MaterialIcon } from '../../MaterialIcon';
 import { usePrefs } from '../../prefs';
-import { Bone, CardSkeleton, Pulse } from '../../Skeleton';
+import { Bone } from '../../Skeleton';
 import { SportGlyph } from '../../SportIcon';
 import { CardTitle, InfoTip } from '../../ui';
 import { asSport, longDate, useToday } from './data';
@@ -48,68 +47,6 @@ function ShareBadge({ points }: { points: number }) {
       <i aria-hidden="true">{points >= 0 ? '▲' : '▼'}</i>
       {Math.abs(points)} %
     </span>
-  );
-}
-
-export function ZonesCard() {
-  const today = useToday();
-  const { current } = volumeRange('1m', today);
-  const zones = useQuery(zonesQuery(api, 'hr', current));
-  if (zones.isPending)
-    return (
-      <Pulse>
-        <CardSkeleton lines={3} />
-      </Pulse>
-    );
-  const seconds = zones.data?.seconds ?? [];
-  const top = topZone(seconds);
-  const change = top ? shareChange(seconds, zones.data?.previous ?? [], top.index) : null;
-  const most = Math.max(1, ...seconds);
-  const colours = zoneScale('hr', seconds.length);
-  return (
-    <Link to="/progress/zones" className="panel pz-card tap">
-      <CardTitle
-        right={
-          <span className="pz-more">
-            {t('progress.lastMonth')}
-            <MaterialIcon name="chevron_right" />
-          </span>
-        }
-      >
-        <MaterialIcon name="monitor_heart" />
-        {t('progress.zones')}
-      </CardTitle>
-      {!top ? (
-        <p className="note">{t('progress.noZones')}</p>
-      ) : (
-        <div className="pz-cardbody">
-          <div>
-            <span>{t('progress.mostTime')}</span>
-            <div className="pz-figure">
-              <b className="num">{t('progress.zonesTop', { share: top.share, zone: top.index + 1 })}</b>
-              {change != null && change !== 0 && <ShareBadge points={change} />}
-            </div>
-          </div>
-          {/* A bar per zone, the highest on top: the one with the most time in its colour. */}
-          <ol className="pz-mini" aria-hidden="true">
-            {seconds
-              .map((s, i) => ({ s, i }))
-              .reverse()
-              .map(({ s, i }) => (
-                <li key={i}>
-                  <small>{i === top.index ? `Z${i + 1}` : ''}</small>
-                  <i
-                    style={{
-                      width: `${Math.max(12, (s / most) * 100) * 0.8}%`,
-                      background: i === top.index ? colours[i] : undefined,
-                    }}
-                  />
-                </li>
-              ))}
-          </ol>
-        </div>
-      )}
-    </Link>
   );
 }
 

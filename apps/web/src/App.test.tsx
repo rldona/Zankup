@@ -139,7 +139,7 @@ describe('app skeleton', () => {
     db.signedIn = false;
     const router = renderAt('/activities/7');
     expect(await screen.findByRole('heading', { name: 'Welcome back!' })).toBeInTheDocument();
-    expect(screen.getByText('Your sports and health data together.')).toBeInTheDocument();
+    expect(screen.getByText('Your sports and health data, in your own Zankup')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/sign-in');
     expect(router.state.location.search).toBe('?next=%2Factivities%2F7');
   });
@@ -202,10 +202,11 @@ describe('app skeleton', () => {
     expect(screen.queryByRole('region', { name: 'In 2026' })).not.toBeInTheDocument();
     const months = screen.getAllByRole('heading', { level: 2 }).filter((h) => h.className === 'mhead');
     expect(months.map((h) => h.textContent)).toEqual([
-      'November 20263 activities · 21 km · 2 h 3 min',
+      // November is in the title.
       'October 20269 activities · 98 km · 8 h 20 min',
     ]);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities · 12 since 2026');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^November( 2026)?: 3 activities$/);
+    expect(screen.getByText(/^21 km in 2 h 3 min\..*12 since 2026\.$/)).toBeInTheDocument();
     const run = screen.getByRole('link', { name: /Morning run/ });
     expect(run).toHaveTextContent('6.00 km');
     expect(run).toHaveTextContent('4:52 /km'); // 6 km in 29:10 moving
@@ -217,11 +218,102 @@ describe('app skeleton', () => {
     expect(router.state.location.search).toBe('?sport=ride');
     expect(calls).toContain('GET /api/activities?limit=30&sport=ride');
     expect(calls).toContain('GET /api/activities/months?sport=ride');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Activities · 12 since 2026');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^October( 2026)?: 1 activity$/);
     expect(screen.getByRole('link', { name: /Long ride/ })).toHaveAttribute(
       'href',
       '/activities/5?sport=ride',
     );
+  });
+
+  it('says where the month before ended while this one is under way', async () => {
+    const now = new Date();
+    const month = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const before = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    server.use(
+      signedInAs(),
+      feed([RUN]),
+      route('get', '/api/activities/months', () =>
+        json('/api/activities/months', 'get', [
+          { month: month(now), count: 1, distance_m: 0, moving_s: 3600, ascent_m: 0 },
+          { month: month(before), count: 5, distance_m: 50000, moving_s: 18000, ascent_m: 0 },
+        ]),
+      ),
+    );
+    renderAt('/activities');
+    // No distance (only strength, say): the time alone.
+    expect(
+      await screen.findByText(/^1 h 0 min in all\. \w+( \d{4})? ended at 5 h 0 min\./),
+    ).toBeInTheDocument();
+  });
+
+  it("shows each activity's effort, and on a desktop a preview of the one pointed at", async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1200px)',
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const ride: Summary = {
+      ...RUN,
+      id: 5,
+      name: 'Long ride',
+      sport: 'ride',
+      start_utc: '2026-10-12T07:00:00Z',
+    };
+    const asked: string[] = [];
+    server.use(
+      signedInAs(),
+      feed([RUN, ride]),
+      route('get', '/api/stats/calendar', ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        asked.push(`${query.get('from')} ${query.get('to')}`);
+        const october = query.get('from') === '2026-10-01';
+        return json('/api/stats/calendar', 'get', [
+          {
+            day: october ? '2026-10-12' : '2026-11-05',
+            tsb: null,
+            activities: [
+              {
+                id: october ? 5 : 7,
+                sport: 'run',
+                name: null,
+                load: october ? 151.6 : 80,
+                distance_m: null,
+                moving_s: 60,
+                start: '2026-10-12T07:00:00Z',
+              },
+            ],
+          },
+        ]);
+      }),
+    );
+    const router = renderAt('/activities');
+    const preview = within(await screen.findByRole('complementary', { name: 'Preview' }));
+    expect(preview.getByRole('heading', { name: 'Morning run' })).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: /Long ride/ });
+    await waitFor(() => expect(row).toHaveTextContent('Effort 152'));
+    expect(asked.sort()).toEqual(['2026-10-01 2026-11-01', '2026-11-01 2026-12-01']);
+    await userEvent.hover(row);
+    expect(preview.getByRole('heading', { name: 'Long ride' })).toBeInTheDocument();
+    expect(preview.getByText('152')).toBeInTheDocument();
+    await userEvent.click(preview.getByRole('link', { name: 'See the activity' }));
+    expect(router.state.location.pathname).toBe('/activities/5');
+  });
+
+  it('switches between the list and the calendar, both under Activities', async () => {
+    server.use(signedInAs(), feed([RUN]));
+    const router = renderAt('/activities');
+    const view = async () => within(await screen.findByRole('navigation', { name: 'View' }));
+    expect((await view()).getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click((await view()).getByRole('link', { name: 'Calendar' }));
+    expect(await screen.findByRole('heading', { name: 'Training calendar' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/stats/calendar');
+    expect((await view()).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
+    const [sections] = screen.getAllByRole('navigation', { name: 'Main' });
+    expect(sections?.querySelector('a.on')).toHaveTextContent('Feed');
+    expect(document.querySelector('.crumb')).toBeNull();
+    await userEvent.click((await view()).getByRole('link', { name: 'List' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/activities'));
   });
 
   it('opens an activity from the feed', async () => {
@@ -305,12 +397,13 @@ describe('app skeleton', () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    // A desktop: the heart-rate zones in the main column, the labelled buttons beside the title.
+    // A desktop: the heart-rate zones in their tab, the labelled buttons beside the title.
     media(1440);
     api();
     renderAt('/activities/7');
     const wide = await screen.findByRole('article');
-    expect(await within(wide).findByRole('heading', { name: 'Heart rate zones' })).toBeInTheDocument();
+    await userEvent.click(await within(wide).findByRole('tab', { name: 'Heart rate' }));
+    expect(within(wide).getByRole('heading', { name: 'Heart rate zones' })).toBeInTheDocument();
     expect(within(wide).getByRole('button', { name: 'Edit' })).not.toHaveClass('floatbtn');
   });
 
@@ -376,27 +469,30 @@ describe('app skeleton', () => {
     expect(await kpis.findByRole('heading', { name: 'Morning run' })).toBeInTheDocument();
     expect(detail).toHaveTextContent('fēnix 6X Pro');
     expect(kpis.getByText('6.00 km').previousElementSibling).toHaveTextContent('Distance');
-    expect(kpis.getAllByText('171 bpm')).toHaveLength(2); // the figures, and the heart rate chart's footer
+    const open = async (name: string) => userEvent.click(await kpis.findByRole('tab', { name }));
 
     // One card per chart, each with its own footer (OS-907).
-    const hr = kpis.getByRole('heading', { name: 'Heart rate' }).closest('article');
-    expect(hr).toHaveTextContent('Maximum171 bpm');
+    await open('Pace');
     expect(kpis.getByRole('heading', { name: 'Pace' })).toBeInTheDocument();
     expect(kpis.getByRole('heading', { name: 'Grade-adjusted pace' })).toBeInTheDocument();
     expect(kpis.getByRole('heading', { name: 'Elevation' }).closest('article')).toHaveTextContent('Ascent');
 
     // Without WebGL (jsdom), the route's shape stands in for the map.
     expect(await kpis.findByText(/The map needs WebGL/)).toBeInTheDocument();
-    // What the route is coloured by lives in the map's options, on the map (OS-908).
-    await userEvent.click(kpis.getByRole('button', { name: 'Map options' }));
-    expect(kpis.getByRole('group', { name: 'Colour by' })).toHaveTextContent('PaceHeart rateAltitude');
+    // The metric chosen beside the map colours the route and draws the profile.
+    expect(kpis.getByRole('group', { name: 'Colour by' })).toHaveTextContent('PaceHeart rateElevation');
     expect(kpis.getByRole('group', { name: 'Replay speed' })).toHaveTextContent('10×30×100×');
 
+    await open('Heart rate');
+    const hr = kpis.getByRole('heading', { name: 'Heart rate' }).closest('article');
+    expect(hr).toHaveTextContent('Maximum171 bpm');
     const zones = kpis.getByRole('heading', { name: 'Heart rate zones' }).closest('section');
     // As the app's (#283): a thick bar per zone, the time beside it, the range on the right.
     expect(zones).toHaveTextContent('Z25:00114–132 bpm'); // 120 bpm, 300 s
     expect(zones).toHaveTextContent('Z45:00152–170 bpm'); // 170 bpm, 300 s
+    await open('Compare');
     expect(kpis.getByRole('row', { name: /5 km 24:10 4:50 \/km/ })).toBeInTheDocument();
+    await open('Laps');
     expect(kpis.getByRole('heading', { name: 'Laps' }).closest('section')).toHaveTextContent(
       '3.00 km15:005:00 /km',
     );
@@ -409,13 +505,15 @@ describe('app skeleton', () => {
   it("says when an activity does not exist or is someone else's", async () => {
     server.use(signedInAs(), details());
     renderAt('/activities/999');
-    expect(await screen.findByText('This activity does not exist or is not yours.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
   });
 
   it('has a not-found page inside the app', async () => {
     server.use(signedInAs());
     renderAt('/nowhere');
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search your activities' })).toHaveAttribute('href', '/search');
+    expect(screen.getByRole('banner')).toBeInTheDocument();
   });
 
   it('signs out and goes back to sign-in', async () => {
@@ -434,50 +532,73 @@ describe('app skeleton', () => {
     expect(calls).toContain('POST /api/auth/logout');
   });
 
-  it('has every section in the rail and the tab bar', async () => {
-    server.use(signedInAs(), feed([]));
+  it('has every section in the header and the tab bar', async () => {
+    server.use(signedInAs(), feed([RUN]));
     const router = renderAt('/');
-    const [sidebar, tabbar] = await screen.findAllByRole('navigation', { name: 'Main' });
-    if (!sidebar || !tabbar) throw new Error('missing navigation');
+    const [sections, tabbar] = await screen.findAllByRole('navigation', { name: 'Main' });
+    if (!sections || !tabbar) throw new Error('missing navigation');
     const names = (nav: HTMLElement) => Array.from(nav.querySelectorAll('a')).map((a) => a.textContent);
-    // The app's tabs (OS-903) in the tab bar; the rail adds the training calendar under Activities.
-    expect(names(tabbar)).toEqual(['Home', 'Feed', 'Progress', 'Health', 'You']);
-    expect(names(sidebar)).toEqual(['Home', 'Feed', 'Progress', 'Health', 'Calendar', 'You']);
-    expect(sidebar.querySelector('a.on')?.textContent).toBe('Home');
-    // The rail's foot has the notifications and Settings (and the Coach when there is a model), not
-    // a sync button: that is in the Activities header, as in the app.
-    const rail = sidebar.closest('aside');
-    if (!rail) throw new Error('missing rail');
-    expect(within(rail).getByRole('link', { name: 'Notifications' })).toHaveAttribute(
-      'href',
-      '/notifications',
-    );
-    expect(within(rail).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
-    expect(within(rail).queryByRole('link', { name: 'Coach' })).not.toBeInTheDocument();
-    expect(within(rail).queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument();
+    expect(names(sections)).toEqual(['Today', 'Feed', 'Fitness', 'Health']);
+    expect(names(tabbar)).toEqual(names(sections));
+    expect(sections.querySelector('a.on')?.textContent).toBe('Today');
+    // Beside them, the notifications and You (and the Coach when there is a model), at every size.
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications');
+    const you = header.getByRole('link', { name: /^You:/ });
+    expect(you).toHaveAttribute('href', '/profile');
+    expect(header.queryByRole('link', { name: 'Coach' })).not.toBeInTheDocument();
 
     await userEvent.click(within(tabbar).getByRole('link', { name: 'Feed' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/activities'));
+    // The training calendar opens from Activities.
+    expect(await screen.findByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/stats/calendar');
     // Search is reached from the search bar under the Activities title, and stays under Activities.
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Search' }), 'hill{Enter}');
     await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
     expect(router.state.location.search).toBe('?q=hill');
-    await waitFor(() => expect(sidebar.querySelector('a.on')?.textContent).toBe('Feed'));
+    await waitFor(() => expect(sections.querySelector('a.on')?.textContent).toBe('Feed'));
 
-    // Settings marks its own icon in the rail; the tab bar keeps You marked, as on the app.
-    await userEvent.click(within(rail).getByRole('link', { name: 'Settings' }));
+    // You and what opens from it mark the avatar, and no section.
+    await userEvent.click(you);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile'));
+    await waitFor(() => expect(you).toHaveAttribute('aria-current', 'page'));
+    expect(sections.querySelector('a.on')).toBeNull();
+    await userEvent.click(await screen.findByRole('link', { name: /^Settings/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
-    await waitFor(() =>
-      expect(within(rail).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page'),
-    );
-    await waitFor(() => expect(sidebar.querySelector('a.on')).toBeNull());
-    expect(tabbar.querySelector('a.on')?.textContent).toBe('You');
+    expect(you).toHaveAttribute('aria-current', 'page');
+  });
 
-    // The calendar is a section of the rail: marked there, while the tab bar keeps You.
-    await userEvent.click(within(sidebar).getByRole('link', { name: 'Calendar' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/stats/calendar'));
-    await waitFor(() => expect(sidebar.querySelector('a.on')?.textContent).toBe('Calendar'));
-    expect(tabbar.querySelector('a.on')?.textContent).toBe('You');
+  it('says in the header when Garmin last synced', async () => {
+    const run = (status: 'success' | 'error', at: string) =>
+      route('get', '/api/sync', () =>
+        json('/api/sync', 'get', [
+          {
+            id: 1,
+            trigger: 'cron',
+            status,
+            started_at: at,
+            finished_at: at,
+            new_count: 0,
+            progress: { listed: 0, downloaded: 0, skipped: 0, window: 1, windows: 1 },
+            pending_imports: 0,
+            error: null,
+          } as Res<'/api/sync', 'get'>[number],
+        ]),
+      );
+    server.use(signedInAs(), run('success', new Date().toISOString()));
+    renderAt('/activities');
+    expect(await screen.findByRole('link', { name: /^Garmin up to date, \d/ })).toHaveAttribute(
+      'href',
+      '/sync',
+    );
+    cleanup();
+    server.use(run('success', '2026-01-05T10:00:00Z'));
+    renderAt('/activities');
+    expect(await screen.findByRole('link', { name: /^Garmin last synced .*5/ })).toBeInTheDocument();
+    cleanup();
+    server.use(run('error', new Date().toISOString()));
+    renderAt('/activities');
+    expect(await screen.findByRole('link', { name: 'Garmin could not sync' })).toBeInTheDocument();
   });
 
   it("says notifications arrive in this browser, and puts Stats' calendar and heatmap in its header", async () => {
@@ -507,13 +628,13 @@ describe('app skeleton', () => {
     const cases: [string, string, string, string][] = [
       ['/review/month/2026-11', 'Stats', '/stats', 'always'],
       ['/stats/heatmap', 'Stats', '/stats', 'always'],
-      ['/routes', 'Stats', '/stats', 'always'],
-      ['/routes/3', 'Your routes', '/routes', 'always'],
+      ['/routes', 'Feed', '/activities', 'always'],
+      ['/segments', 'Feed', '/activities', 'always'],
       ['/estimates', 'You', '/profile', 'always'],
       ['/settings/import', 'Settings', '/settings', 'always'],
       ['/settings/account', 'Settings', '/settings', 'compact'],
       ['/search', 'Feed', '/activities', 'always'],
-      ['/notifications', 'Home', '/', 'phone'],
+      ['/settings', 'You', '/profile', 'always'],
     ];
     for (const [path, name, to, show] of cases) {
       renderAt(path);
@@ -544,12 +665,10 @@ describe('app skeleton', () => {
     );
   });
 
-  it('marks the open activity in the feed and stays in Activities', async () => {
+  it("opens an activity in the list's place and stays in Activities", async () => {
     server.use(signedInAs(), feed([RUN]), details(detailOf(RUN)));
     renderAt('/activities/7');
     expect(await screen.findByRole('heading', { name: 'Morning run' })).toBeInTheDocument();
-    const item = screen.getByRole('link', { name: /Morning run/ });
-    expect(item).toHaveClass('on'); // the open activity is marked in the list
     expect(document.querySelector('.feedwrap')).toHaveClass('detail'); // the detail takes the list's place
     for (const nav of screen.getAllByRole('navigation', { name: 'Main' })) {
       expect(nav.querySelector('a.on')).toHaveAttribute('href', '/activities'); // still in Activities

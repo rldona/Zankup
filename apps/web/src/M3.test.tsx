@@ -245,7 +245,7 @@ describe('phase 3 screens', () => {
     );
     // Year by year and the comparison with Strava are no longer on Stats.
     expect(screen.queryByText('2025')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: COMPARE_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Strava/ })).not.toBeInTheDocument();
     // Year by year, from Stats' menu, on its own page: a click on a year makes it stand out.
     await userEvent.click(screen.getByRole('link', { name: 'Year over year' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/stats/years'));
@@ -285,17 +285,23 @@ describe('phase 3 screens', () => {
       ),
     );
     renderAt('/settings/import');
-    expect(await screen.findByRole('heading', { name: COMPARE_TITLE })).toBeInTheDocument();
+    // A high R² and 3 % apart: they match. The other metrics have nothing to compare.
+    expect(
+      await screen.findByRole('heading', { name: "Your numbers and Strava's match" }),
+    ).toBeInTheDocument();
     expect(screen.getByText('0.912')).toBeInTheDocument(); // R²
+    expect(screen.getByText('+3%')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Calories' }));
+    expect(screen.getByRole('heading', { name: COMPARE_TITLE })).toBeInTheDocument();
   });
 
-  it('notifications: the bell on Home opens what the engine noticed (OS-916)', async () => {
+  it('notifications: the bell in the header opens what the engine noticed (OS-916)', async () => {
     mockApi();
     const router = renderAt('/');
-    const header = within(await screen.findByRole('main'));
+    const header = within(await screen.findByRole('banner'));
     await userEvent.click(await header.findByRole('link', { name: 'Notifications' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'));
-    expect(await screen.findByText('New 5 km record: 25:00')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: '5 km record' })).toBeInTheDocument();
   });
 
   it("goals: add one from Goals (You's old Goals tab leads there)", async () => {
@@ -388,46 +394,6 @@ describe('phase 3 screens', () => {
     expect(screen.getByText('-5')).toBeInTheDocument();
     expect(screen.getAllByText('10.00 km').length).toBe(1);
     expect(screen.getAllByText('50 min · 1 activity').length).toBe(1);
-  });
-
-  it('routes and segments lists', async () => {
-    mockApi(
-      route('get', '/api/routes', () =>
-        json('/api/routes', 'get', [
-          {
-            id: 4,
-            sport: 'run',
-            name: 'River loop',
-            route: null,
-            count: 3,
-            best: {
-              id: 5,
-              name: 'River loop',
-              day: '2026-10-01',
-              moving_s: 1500,
-              distance_m: 5000,
-              avg_hr: 150,
-            },
-            latest: {
-              id: 6,
-              name: 'River loop',
-              day: '2026-11-01',
-              moving_s: 1600,
-              distance_m: 5000,
-              avg_hr: 148,
-            },
-          },
-        ]),
-      ),
-      route('get', '/api/segments', () =>
-        json('/api/segments', 'get', [
-          { id: 2, name: 'The hill', track: '', distance_m: 800, ascent_m: 40, efforts: 4, best_s: 230 },
-        ]),
-      ),
-    );
-    renderAt('/routes');
-    expect(await screen.findByText(/3 times/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /River loop/ })).toHaveAttribute('href', '/routes/4');
   });
 
   it('settings: the zone model recomputes, with the estimates as hints', async () => {

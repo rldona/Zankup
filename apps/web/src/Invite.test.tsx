@@ -23,38 +23,43 @@ const EMAIL = 'ana@example.com';
 async function fillDetails(password = true, email = EMAIL) {
   await userEvent.type(await screen.findByLabelText('Your name'), 'Ana');
   await userEvent.type(screen.getByLabelText('E-mail'), email);
-  if (password) await userEvent.type(screen.getByLabelText(/^Password/), 'a long and unique passphrase');
+  if (password) await userEvent.type(screen.getByLabelText('Password'), 'a long and unique passphrase');
   await userEvent.click(screen.getByRole('checkbox'));
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
 
-const emailCode = () => screen.findByLabelText(/^Code from the e-mail/);
+const emailCode = () => screen.findByLabelText(/^Code we sent to/);
 
 beforeEach(() => sessionStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('opening an account with an invitation (OS-804)', () => {
-  it('with a password: details, both codes, recovery codes, all set', async () => {
+  it('with a password: details, both codes, recovery codes, and on to the Welcome', async () => {
     const router = renderAt(`/invite#${invited()}`);
     await fillDetails();
-    expect(await screen.findByText(/We sent 6 digits to ana@example.com/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('Code we sent to ana@example.com')).toBeInTheDocument();
+
+    // The app's code waits for the e-mail's instead of being spent without it.
+    await userEvent.type(screen.getByLabelText('Code from the app'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter the 6 digits from the e-mail.');
+    expect(screen.getByLabelText('Code from the app')).toHaveValue('123456');
+    await userEvent.clear(screen.getByLabelText('Code from the app'));
 
     // A wrong code from the e-mail is told apart from the app's.
     await userEvent.type(await emailCode(), '000000');
-    await userEvent.type(screen.getByLabelText('Digit 1'), '123456');
+    await userEvent.type(screen.getByLabelText('Code from the app'), '123456');
     expect(await screen.findByText('The code from the e-mail is not right.')).toBeInTheDocument();
     await userEvent.clear(await emailCode());
     await userEvent.type(await emailCode(), '123456');
-    await userEvent.type(screen.getByLabelText('Digit 1'), '123456');
+    await userEvent.type(screen.getByLabelText('Code from the app'), '123456');
 
-    expect(await screen.findByRole('heading', { name: 'Recovery codes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Keep these \d+ codes$/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox'));
-    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(await screen.findByText(/a few questions about you/)).toBeInTheDocument();
     expect(sessionStorage).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'));
-    expect(await screen.findByRole('heading', { name: 'Welcome to Zankup' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Tell us who trains' })).toBeInTheDocument();
   });
 
   it('with a passkey, made only once when a code is mistyped', async () => {
@@ -68,7 +73,7 @@ describe('opening an account with an invitation (OS-804)', () => {
     vi.stubGlobal('PublicKeyCredential', vi.fn());
     Object.defineProperty(navigator, 'credentials', { value: { get: vi.fn(), create }, configurable: true });
     renderAt(`/invite#${invited()}`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Use a passkey instead of a password' }));
+    expect(await screen.findByRole('radio', { name: /^Passkey/ })).toBeChecked(); // the quickest, first
     await fillDetails(false);
     await userEvent.type(await emailCode(), '000000');
     await userEvent.click(screen.getByRole('button', { name: 'Create passkey' }));
@@ -76,7 +81,7 @@ describe('opening an account with an invitation (OS-804)', () => {
     await userEvent.clear(await emailCode());
     await userEvent.type(await emailCode(), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Create passkey' }));
-    expect(await screen.findByRole('heading', { name: 'All set' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Your account is ready' })).toBeInTheDocument();
     expect(create).toHaveBeenCalledTimes(1);
   });
 
@@ -92,7 +97,17 @@ describe('opening an account with an invitation (OS-804)', () => {
     renderAt('/invite?error=taken');
     expect(await screen.findByText(/already an account with that e-mail/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
-    expect(await screen.findByText('Accept how your data is handled to continue.')).toBeInTheDocument();
+    expect(await screen.findByText('Tick the box about your data to continue.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument(); // Google says who it is
+  });
+
+  it('keeps the details when going back to change them', async () => {
+    renderAt(`/invite#${invited()}`);
+    await fillDetails();
+    await userEvent.click(await screen.findByRole('button', { name: 'Change my details' }));
+    expect(await screen.findByLabelText('Your name')).toHaveValue('Ana');
+    expect(screen.getByLabelText('E-mail')).toHaveValue(EMAIL);
+    expect(screen.getByLabelText('Password')).toHaveValue('');
   });
 
   it('tells when the address already has an account', async () => {
