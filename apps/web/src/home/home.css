@@ -342,25 +342,16 @@
   text-decoration: underline;
 }
 
-.todaypage .col .route,
+.todaypage .col .routepicture {
+  border-radius: 16px;
+}
+
 .todaypage .col .noroute {
-  display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 400 / 260;
   border-radius: 16px;
   background: var(--bg);
-}
-
-.todaypage .col .route polyline {
-  fill: none;
-  stroke: var(--sport);
-  stroke-width: 5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.todaypage .col .noroute {
   display: grid;
   place-items: center;
   color: var(--sport);

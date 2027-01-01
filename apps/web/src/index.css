@@ -1003,6 +1003,38 @@ svg.i.m {
   margin: 0 0 8px;
 }
 
+/* A route's small picture (detail/RoutePicture.tsx): its shape, and the map over it once loaded. */
+.routepicture {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.routepicture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.routepicture polyline {
+  fill: none;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* MapLibre makes its box position: relative. */
+.routepicture > .rpmap {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.routepicture > .rpmap[data-ready='true'] {
+  visibility: visible;
+}
+
 .map.fallback {
   height: auto;
   padding: 8px;

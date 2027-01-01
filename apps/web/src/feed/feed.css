@@ -383,19 +383,6 @@
   height: 88px;
 }
 
-.fpicture .froute {
-  width: 100%;
-  height: 100%;
-}
-
-.froute polyline {
-  fill: none;
-  stroke: var(--field-accent);
-  stroke-width: 5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
 .fpicture .bodythumb {
   width: 100%;
   height: 100%;
