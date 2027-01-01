@@ -24,6 +24,7 @@ import { Link } from 'react-router';
 
 import { api } from '../api';
 import { useActivityIntent } from '../detail/prefetch';
+import { RoutePicture } from '../detail/RoutePicture';
 import { locale, t } from '../i18n';
 import { MaterialIcon } from '../MaterialIcon';
 import { asSport, goalValue, type Format } from '../progress/more/data';
@@ -66,7 +67,6 @@ export function LastActivity({
   const sport = asSport(a.sport);
   const name = a.name ?? t(`sport.${sport}`);
   const when = relativeDay(last.day, today);
-  const route = routeThumbnail(a.route, 400, 260, 18);
   const moving = a.moving_s ?? a.duration_s;
   const pace = sport === 'run' || sport === 'walk';
   const figures: [MessageKey, string][] = [];
@@ -89,10 +89,8 @@ export function LastActivity({
             ? t('today.lastYesterday', { name })
             : t('today.lastOn', { name, date: shortDay(last.day) })}
       </h2>
-      {route ? (
-        <svg className="route" viewBox="0 0 400 260" role="img" aria-label={t('today.route')}>
-          <polyline points={route} />
-        </svg>
+      {a.route && routeThumbnail(a.route) ? (
+        <RoutePicture route={a.route} sport={sport} width={400} height={260} />
       ) : (
         <div className="noroute" aria-hidden="true">
           <SportGlyph sport={sport} />

@@ -10,6 +10,7 @@ import {
 import { Link } from 'react-router';
 
 import { BodyThumb } from '../detail/BodyMap';
+import { RoutePicture } from '../detail/RoutePicture';
 import { locale, t } from '../i18n';
 import { asSport, type Format } from '../progress/more/data';
 import { SportGlyph } from '../SportIcon';
@@ -28,7 +29,6 @@ export function Preview({
 }) {
   const sport = asSport(a.sport);
   const { distance, time, rate, hr } = rowFigures(a, sport, format);
-  const route = routeThumbnail(a.route, 380, 274, 22);
   const muscles = musclesFor(musclesFromExercises(a.exercises), a.workout_type);
   const figures = [
     distance,
@@ -43,10 +43,8 @@ export function Preview({
       <div className="fpicture">
         {a.photo ? (
           <img src={`/api/photos/${a.photo}?thumb=true`} alt="" />
-        ) : route ? (
-          <svg className="froute" viewBox="0 0 380 274" role="img" aria-label={t('today.route')}>
-            <polyline points={route} />
-          </svg>
+        ) : a.route && routeThumbnail(a.route) ? (
+          <RoutePicture route={a.route} sport={sport} width={380} height={274} />
         ) : muscles.size > 0 ? (
           <BodyThumb worked={muscles} />
         ) : (
