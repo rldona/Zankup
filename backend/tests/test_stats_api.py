@@ -2,16 +2,25 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import func, select, update
 
 from tests.test_activities import Ctx, ctx  # noqa: F401 - three imported FITs and a signed-in client
 from tests.test_engine import drain, recent
 from zankup.db.models import Activity, Job
+from zankup.engine.user import local_day
 
 
 def ready(context: Ctx) -> None:
     recent(context)
     drain(context)
+
+
+def run_in(context: Ctx, year: int) -> float:
+    """The metres of a year. recent() goes back three days: in early January, some are last year's."""
+    with context.sessions() as db:
+        mine = db.scalars(select(Activity).where(Activity.id.in_(context.ids.values()))).all()
+    return sum(a.distance_m or 0 for a in mine if local_day(a.start_utc, a.timezone).year == year)
 
 
 def test_fitness_summary_and_volume(ctx: Ctx) -> None:  # noqa: F811
@@ -48,8 +57,11 @@ def test_curves_records_and_estimates(ctx: Ctx) -> None:  # noqa: F811
 def test_progress_calendar_heatmap_and_efficiency(ctx: Ctx) -> None:  # noqa: F811
     ready(ctx)
     lines = ctx.http.get("/api/stats/progress", params={"years": 2}).json()
-    assert len(lines) == 2 and lines[-1]["cumulative_m"][-1] > 0
     today = datetime.now(UTC).date()
+    assert [line["year"] for line in lines] == [today.year - 1, today.year]
+    totals = [line["cumulative_m"][-1] for line in lines]
+    assert sum(totals) > 0
+    assert totals == [pytest.approx(run_in(ctx, line["year"]), abs=1) for line in lines]
     days = ctx.http.get(
         "/api/stats/calendar",
         params={
@@ -104,7 +116,8 @@ def test_segments_routes_goals_events_and_engine(ctx: Ctx) -> None:  # noqa: F81
     goal = ctx.http.post(
         "/api/goals", json={"period": "year", "metric": "distance", "target": 1_000_000}
     ).json()
-    assert goal["current"] > 0 and goal["projection"] >= goal["current"]
+    assert goal["current"] == pytest.approx(run_in(ctx, datetime.now(UTC).year), abs=1)
+    assert goal["projection"] >= goal["current"]
     assert [g["id"] for g in ctx.http.get("/api/goals").json()] == [goal["id"]]
     climb = ctx.http.post("/api/goals", json={"period": "month", "metric": "ascent", "target": 2000})
     assert climb.status_code == 201 and climb.json()["current"] >= 0
