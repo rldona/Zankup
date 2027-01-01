@@ -1012,6 +1012,8 @@ svg.i.m {
 }
 
 .routepicture > svg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -1028,11 +1030,19 @@ svg.i.m {
 .routepicture > .rpmap {
   position: absolute;
   inset: 0;
-  visibility: hidden;
+  opacity: 0;
 }
 
+/* It fades in over the made-up streets, and goes at once: it still shows the route before. */
 .routepicture > .rpmap[data-ready='true'] {
-  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routepicture > .rpmap[data-ready='true'] {
+    transition: none;
+  }
 }
 
 .map.fallback {
