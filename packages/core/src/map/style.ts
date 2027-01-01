@@ -16,15 +16,23 @@ const GREEN = '#4f9a5a';
 
 type Layer = Record<string, unknown>;
 
-export function mapStyle(theme: Theme): Record<string, unknown> {
+/** The map's colours in a theme, also for what stands in for it while it loads. */
+export function mapColours(theme: Theme) {
   const dark = theme.scheme === 'dark';
   const land = theme.bg;
-  const water = mix(land, WATER, dark ? 0.35 : 0.3);
-  const green = mix(land, GREEN, dark ? 0.18 : 0.16);
-  const building = mix(land, theme.fg, dark ? 0.1 : 0.07);
-  const minor = dark ? mix(land, theme.fg, 0.16) : theme.surface;
-  const major = dark ? mix(land, theme.fg, 0.26) : mix(theme.surface, theme.line, 0.4);
-  const casing = mix(land, theme.fg, dark ? 0.06 : 0.18);
+  return {
+    land,
+    water: mix(land, WATER, dark ? 0.35 : 0.3),
+    green: mix(land, GREEN, dark ? 0.18 : 0.16),
+    building: mix(land, theme.fg, dark ? 0.1 : 0.07),
+    minor: dark ? mix(land, theme.fg, 0.16) : theme.surface,
+    major: dark ? mix(land, theme.fg, 0.26) : mix(theme.surface, theme.line, 0.4),
+    casing: mix(land, theme.fg, dark ? 0.06 : 0.18),
+  };
+}
+
+export function mapStyle(theme: Theme): Record<string, unknown> {
+  const { land, water, green, building, minor, major, casing } = mapColours(theme);
   const label = theme.muted;
   const halo = land;
   const width = (base: number) => [

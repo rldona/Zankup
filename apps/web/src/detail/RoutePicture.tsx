@@ -1,4 +1,12 @@
-import { decodePolyline, mapStyle, routeThumbnail, themes, type Sport, type Theme } from '@zankup/core';
+import {
+  decodePolyline,
+  mapColours,
+  mapStyle,
+  routeThumbnail,
+  themes,
+  type Sport,
+  type Theme,
+} from '@zankup/core';
 import type { GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -8,6 +16,9 @@ import { hasWebGL, loadMapLibre } from './maplibre';
 
 /** The pointer runs over the list: the map only follows once it rests on a row. */
 const REST_MS = 60;
+
+/** Around the route, in the shape and in the map: the route does not move when the map arrives. */
+const PAD = 24;
 
 /** How far below the screen a picture may be when its map starts: it is there on scrolling to it. */
 const AHEAD = '800px';
@@ -46,9 +57,45 @@ function styleWith(theme: Theme, points: Point[], colour: string) {
 }
 
 /**
+ * Stands in for the map while it loads: streets and parks of nowhere, in the map's own colours and
+ * without names or water, so that the real one changes little when it comes.
+ */
+function Streets({ theme, width, height }: { theme: Theme; width: number; height: number }) {
+  const { land, green, minor, major } = mapColours(theme);
+  return (
+    <svg
+      className="streets"
+      viewBox="0 0 400 280"
+      width={width}
+      height={height}
+      preserveAspectRatio="xMidYMid slice"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path fill={land} d="M0 0h400v280H0z" />
+      <path
+        fill={green}
+        opacity={0.6}
+        d="M0 0h118l-14 40-38 22-20 44-46 12zM262 96l58-14 22 38-16 42-56 6-20-34zM150 280l18-46 52-10 34 24 6 32z"
+      />
+      <path
+        stroke={minor}
+        strokeWidth={1.6}
+        d="M0 62l92 14 84-22 96 18 128-26M0 150l70-10 88 22 92-16 150 24M0 232l104-18 96 20 88-22 112 16M48 0l14 84-22 92 16 104M132 0l-10 76 24 84-18 120M214 0l16 64-20 88 22 128M296 0l-14 74 20 82-12 124M360 0l8 92-18 84 14 104"
+      />
+      <path
+        stroke={major}
+        strokeWidth={2.6}
+        d="M0 190c70-8 116-46 176-52s122 30 224-8M176 0c-8 52 20 92 4 138s-14 96 12 142"
+      />
+    </svg>
+  );
+}
+
+/**
  * A small picture of a route on its map, which cannot be moved: Today's last activity and the preview
- * beside the list. The route's shape is there at once; the map covers it when it has loaded, so without
- * WebGL or while it loads the shape stays. One map is kept for all the routes it is given.
+ * beside the list. The route's shape is there at once, over made-up streets; the map fades in over them
+ * when it has loaded. Without WebGL there is only the shape. One map is kept for all the routes it is given.
  */
 export function RoutePicture({
   route,
@@ -102,7 +149,7 @@ export function RoutePicture({
     loadMapLibre().then(
       (maplibre) => {
         if (disposed) return;
-        const fit = { padding: 24, animate: false };
+        const fit = { padding: PAD, animate: false };
         const start = latest.current;
         const created = new maplibre.Map({
           container: element,
@@ -146,7 +193,7 @@ export function RoutePicture({
       setDrawn(null);
       void map.getSource<GeoJSONSource>('route')?.setData(line(points));
       map.setPaintProperty('route', 'line-color', colour);
-      map.fitBounds(boundsOf(points), { padding: 24, animate: false });
+      map.fitBounds(boundsOf(points), { padding: PAD, animate: false });
       map.once('idle', done);
     }, REST_MS);
     return () => {
@@ -155,10 +202,13 @@ export function RoutePicture({
     };
   }, [map, points, colour, key]);
 
+  const shape = routeThumbnail(route, width, height, PAD) ?? '';
   return (
     <div className="routepicture" style={{ aspectRatio: `${width} / ${height}` }}>
+      {webgl && <Streets theme={themes[theme]} width={width} height={height} />}
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t('today.route')}>
-        <polyline points={routeThumbnail(route, width, height, 20) ?? ''} style={{ stroke: colour }} />
+        <polyline points={shape} style={{ stroke: themes[theme].surface, strokeWidth: 7 }} />
+        <polyline points={shape} style={{ stroke: colour }} />
       </svg>
       {webgl && <div ref={box} className="rpmap" data-ready={map !== null && drawn === key} />}
     </div>

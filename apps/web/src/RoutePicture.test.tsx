@@ -81,6 +81,8 @@ describe('RoutePicture', () => {
   it('shows the shape, then the map, and keeps one map for the next route', async () => {
     const { container, rerender, unmount } = render(picture(RUN, 'run'));
     expect(screen.getByRole('img', { name: 'Route of the activity' })).toBeInTheDocument();
+    // Made-up streets stand in for the map.
+    expect(container.querySelector('.streets')).toBeInTheDocument();
     act(() => show(false));
     expect(maps).toHaveLength(0);
 
@@ -123,5 +125,6 @@ describe('RoutePicture', () => {
     const { container } = render(picture(RUN, 'run'));
     expect(screen.getByRole('img', { name: 'Route of the activity' })).toBeInTheDocument();
     expect(container.querySelector('.rpmap')).toBeNull();
+    expect(container.querySelector('.streets')).toBeNull();
   });
 });
